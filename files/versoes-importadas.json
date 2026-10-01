@@ -1,0 +1,13 @@
+{
+  "conferido": "2026-10-01",
+  "nota": "Só há versão para pacote que este ambiente importou. numpy e pillow permanecem como já importados. forge3d 1.40.0 importou no .venv (Python 3.14.6) em 2026-10-01. opencv-python não foi importado nesta conferência; não há linha de versão para ele.",
+  "pacotes": [
+    {"import": "numpy", "distribuicao": "numpy", "versao": "2.4.6"},
+    {"import": "PIL", "distribuicao": "pillow", "versao": "12.3.0"},
+    {"import": "forge3d", "distribuicao": "forge3d", "versao": "1.40.0"}
+  ],
+  "comandos_vistas_gravadas": [
+    "python sitio_forge3d.py sitio-araca-dados.json imagem-base.jpg --vista geral --saida geral.jpg",
+    "python sitio_forge3d.py sitio-araca-dados.json imagem-base.jpg --vista construcoes --saida construcoes.jpg"
+  ]
+}

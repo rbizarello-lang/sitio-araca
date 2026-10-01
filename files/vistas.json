@@ -1,0 +1,39 @@
+{
+  "sistema": "plano local da planta",
+  "unidade": "metro",
+  "nota": "As duas primeiras poses são as do script que gravou os stills. A direção é o deslocamento já usado para colocar a câmera; não é um alvo novo. A terceira pose repete alvo, distância, fov e direção da vista geral, e troca só o exagero vertical do relevo.",
+  "vistas": [
+    {
+      "nome": "geral",
+      "rotulo": "geral",
+      "sistema": "plano local da planta",
+      "unidade": "metro",
+      "alvo": [2, 4, 4],
+      "distancia": 330,
+      "fov_y": 36,
+      "direcao": [0.26, 0.86, 1.0]
+    },
+    {
+      "nome": "construcoes",
+      "rotulo": "construções",
+      "sistema": "plano local da planta",
+      "unidade": "metro",
+      "alvo": [4, 9, 42],
+      "distancia": 120,
+      "fov_y": 40,
+      "direcao": [0.95, 0.95, 0.75]
+    },
+    {
+      "nome": "geral sem exagero",
+      "rotulo": "geral sem exagero",
+      "sistema": "plano local da planta",
+      "unidade": "metro",
+      "alvo": [2, 4, 4],
+      "distancia": 330,
+      "fov_y": 36,
+      "direcao": [0.26, 0.86, 1.0],
+      "exagero_vertical": 1.0,
+      "nota": "Mesma câmera da vista geral. O fator 1,0 aplica-se só ao relevo. Não é outro lugar."
+    }
+  ]
+}

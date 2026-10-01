@@ -1,0 +1,1 @@
+﻿{"type":"FeatureCollection","name":"coordenada-do-sol-no-script","features":[{"type":"Feature","properties":{"nome":"Coordenada do sol no script","aviso":"Usada só para calcular o sol em sitio_forge3d.py. Não é o limite do sítio e pode ser o centro de Ijuí.","longitude":-53.92,"latitude":-28.39},"geometry":{"type":"Point","coordinates":[-53.92,-28.39]}}]}
