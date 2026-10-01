@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Medida do caminho</name>
+    <description>Copiado de Meus lugares do Google Earth Pro, desenho de 27/09/2026. É o caminho medido naquele dia. Não é o limite do sítio, nem açude, construção, estrada ou mata.</description>
+    <Placemark>
+      <name>Medida do caminho</name>
+      <LineString>
+        <tessellate>1</tessellate>
+        <coordinates>
+          -53.8774528976246,-28.4530596021602,0
+          -53.8789213155997,-28.4504402725374,0
+          -53.8782056014116,-28.4500096181287,0
+          -53.8788767968224,-28.4478379359473,0
+          -53.8788179896231,-28.4477737626374,0
+          -53.8768643489383,-28.4499658251521,0
+          -53.8774343917555,-28.4505412955806,0
+          -53.8770069469838,-28.4511517508304,0
+          -53.8772430703774,-28.4512895897851,0
+          -53.8768595254112,-28.4518939836442,0
+          -53.8763195832999,-28.4525133545367,0
+          -53.8766287220131,-28.452704820354,0
+          -53.876768799057,-28.4527680444607,0
+          -53.8774535978671,-28.4530695401919,0
+        </coordinates>
+      </LineString>
+    </Placemark>
+  </Document>
+</kml>

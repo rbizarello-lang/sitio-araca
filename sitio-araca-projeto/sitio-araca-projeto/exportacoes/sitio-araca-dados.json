@@ -1,0 +1,1957 @@
+{
+ "formato": "sitio-araca-planta",
+ "versao": 1,
+ "exportadoEm": "2026-10-01T14:12:36.657Z",
+ "dados": {
+  "v": 1,
+  "rev": 1,
+  "salvoEm": null,
+  "nome": "Sítio Araçá",
+  "local": "Ijuí, RS",
+  "img": {
+   "w": 1170,
+   "h": 2106
+  },
+  "escala": 0.1,
+  "escalaFonte": "estimada",
+  "norte": 31,
+  "georef": null,
+  "itens": [
+   {
+    "id": "i01",
+    "tipo": "mata",
+    "nome": "Mata norte",
+    "status": "existente",
+    "notas": "Faixa de mata junto ao ponto mais baixo do terreno. Pode ser mata ciliar de um córrego — confirme no local.",
+    "pts": [
+     [
+      0,
+      0
+     ],
+     [
+      1170,
+      0
+     ],
+     [
+      1170,
+      106
+     ],
+     [
+      877,
+      117
+     ],
+     [
+      830,
+      170
+     ],
+     [
+      790,
+      250
+     ],
+     [
+      764,
+      344
+     ],
+     [
+      809,
+      413
+     ],
+     [
+      968,
+      458
+     ],
+     [
+      1170,
+      492
+     ],
+     [
+      1170,
+      870
+     ],
+     [
+      1040,
+      870
+     ],
+     [
+      960,
+      830
+     ],
+     [
+      850,
+      800
+     ],
+     [
+      800,
+      750
+     ],
+     [
+      795,
+      630
+     ],
+     [
+      740,
+      560
+     ],
+     [
+      600,
+      520
+     ],
+     [
+      500,
+      515
+     ],
+     [
+      470,
+      480
+     ],
+     [
+      420,
+      465
+     ],
+     [
+      330,
+      465
+     ],
+     [
+      295,
+      430
+     ],
+     [
+      285,
+      170
+     ],
+     [
+      270,
+      115
+     ],
+     [
+      60,
+      120
+     ],
+     [
+      0,
+      125
+     ]
+    ],
+    "fotos": [],
+    "altura": 13
+   },
+   {
+    "id": "i02",
+    "tipo": "mata",
+    "nome": "Mata leste",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      1170,
+      870
+     ],
+     [
+      1170,
+      1460
+     ],
+     [
+      1120,
+      1450
+     ],
+     [
+      1000,
+      1460
+     ],
+     [
+      960,
+      1430
+     ],
+     [
+      900,
+      1370
+     ],
+     [
+      870,
+      1290
+     ],
+     [
+      860,
+      1200
+     ],
+     [
+      850,
+      1120
+     ],
+     [
+      870,
+      1020
+     ],
+     [
+      930,
+      930
+     ],
+     [
+      1040,
+      870
+     ]
+    ],
+    "fotos": [],
+    "altura": 12
+   },
+   {
+    "id": "i03",
+    "tipo": "mata",
+    "nome": "Mata oeste",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      0,
+      1070
+     ],
+     [
+      110,
+      1060
+     ],
+     [
+      150,
+      970
+     ],
+     [
+      170,
+      870
+     ],
+     [
+      160,
+      770
+     ],
+     [
+      235,
+      755
+     ],
+     [
+      262,
+      850
+     ],
+     [
+      255,
+      1050
+     ],
+     [
+      250,
+      1290
+     ],
+     [
+      245,
+      1490
+     ],
+     [
+      230,
+      1585
+     ],
+     [
+      190,
+      1600
+     ],
+     [
+      170,
+      1670
+     ],
+     [
+      150,
+      1750
+     ],
+     [
+      0,
+      1750
+     ]
+    ],
+    "fotos": [],
+    "altura": 11
+   },
+   {
+    "id": "i04",
+    "tipo": "mata",
+    "nome": "Arvoredo da casa",
+    "status": "existente",
+    "notas": "Árvores grandes a oeste das casas.",
+    "pts": [
+     [
+      0,
+      1950
+     ],
+     [
+      120,
+      1945
+     ],
+     [
+      150,
+      1830
+     ],
+     [
+      200,
+      1730
+     ],
+     [
+      250,
+      1670
+     ],
+     [
+      330,
+      1660
+     ],
+     [
+      420,
+      1700
+     ],
+     [
+      470,
+      1750
+     ],
+     [
+      478,
+      1860
+     ],
+     [
+      462,
+      1980
+     ],
+     [
+      420,
+      2030
+     ],
+     [
+      300,
+      2038
+     ],
+     [
+      150,
+      2035
+     ],
+     [
+      0,
+      2038
+     ]
+    ],
+    "fotos": [],
+    "altura": 10
+   },
+   {
+    "id": "i05",
+    "tipo": "mata",
+    "nome": "Árvores entre açudes",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      432,
+      570
+     ],
+     [
+      505,
+      532
+     ],
+     [
+      510,
+      825
+     ],
+     [
+      472,
+      865
+     ],
+     [
+      440,
+      850
+     ],
+     [
+      432,
+      750
+     ]
+    ],
+    "fotos": [],
+    "altura": 9
+   },
+   {
+    "id": "i06",
+    "tipo": "mata",
+    "nome": "Renque de árvores",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      350,
+      1060
+     ],
+     [
+      395,
+      1065
+     ],
+     [
+      400,
+      1170
+     ],
+     [
+      398,
+      1370
+     ],
+     [
+      402,
+      1510
+     ],
+     [
+      356,
+      1510
+     ],
+     [
+      350,
+      1320
+     ]
+    ],
+    "fotos": [],
+    "altura": 8
+   },
+   {
+    "id": "i07",
+    "tipo": "mata",
+    "nome": "Cerca viva",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      505,
+      832
+     ],
+     [
+      700,
+      827
+     ],
+     [
+      800,
+      832
+     ],
+     [
+      880,
+      860
+     ],
+     [
+      862,
+      882
+     ],
+     [
+      700,
+      876
+     ],
+     [
+      560,
+      872
+     ],
+     [
+      500,
+      867
+     ]
+    ],
+    "fotos": [],
+    "altura": 8
+   },
+   {
+    "id": "i08",
+    "tipo": "lavoura",
+    "nome": "Lavoura central",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      311,
+      876
+     ],
+     [
+      686,
+      871
+     ],
+     [
+      930,
+      900
+     ],
+     [
+      915,
+      1070
+     ],
+     [
+      880,
+      1170
+     ],
+     [
+      766,
+      1176
+     ],
+     [
+      656,
+      1126
+     ],
+     [
+      506,
+      1056
+     ],
+     [
+      306,
+      966
+     ]
+    ],
+    "fotos": []
+   },
+   {
+    "id": "i09",
+    "tipo": "lavoura",
+    "nome": "Lavoura norte",
+    "status": "existente",
+    "notas": "Pode ser de vizinho. Confirme a divisa.",
+    "pts": [
+     [
+      877,
+      117
+     ],
+     [
+      1170,
+      106
+     ],
+     [
+      1170,
+      492
+     ],
+     [
+      968,
+      458
+     ],
+     [
+      809,
+      413
+     ],
+     [
+      764,
+      344
+     ],
+     [
+      790,
+      250
+     ],
+     [
+      830,
+      170
+     ]
+    ],
+    "fotos": []
+   },
+   {
+    "id": "i10",
+    "tipo": "pasto",
+    "nome": "Pasto noroeste",
+    "status": "existente",
+    "notas": "Há animais pastando na imagem.",
+    "pts": [
+     [
+      60,
+      122
+     ],
+     [
+      268,
+      117
+     ],
+     [
+      290,
+      165
+     ],
+     [
+      293,
+      470
+     ],
+     [
+      292,
+      645
+     ],
+     [
+      240,
+      662
+     ],
+     [
+      150,
+      642
+     ],
+     [
+      80,
+      592
+     ],
+     [
+      60,
+      510
+     ],
+     [
+      62,
+      370
+     ],
+     [
+      60,
+      210
+     ]
+    ],
+    "fotos": []
+   },
+   {
+    "id": "i11",
+    "tipo": "pasto",
+    "nome": "Potreiro oeste",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      0,
+      752
+     ],
+     [
+      90,
+      742
+     ],
+     [
+      152,
+      770
+     ],
+     [
+      163,
+      870
+     ],
+     [
+      143,
+      970
+     ],
+     [
+      108,
+      1058
+     ],
+     [
+      0,
+      1068
+     ]
+    ],
+    "fotos": []
+   },
+   {
+    "id": "i12",
+    "tipo": "horta",
+    "nome": "Horta",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      835,
+      1648
+     ],
+     [
+      965,
+      1648
+     ],
+     [
+      965,
+      1775
+     ],
+     [
+      835,
+      1775
+     ]
+    ],
+    "fotos": []
+   },
+   {
+    "id": "i13",
+    "tipo": "pomar",
+    "nome": "Pomar",
+    "status": "existente",
+    "notas": "Linhas regulares de plantas. A parte mais à direita foi reconstruída na imagem (os botões do app cobriam o trecho).",
+    "pts": [
+     [
+      965,
+      1660
+     ],
+     [
+      1165,
+      1660
+     ],
+     [
+      1165,
+      2048
+     ],
+     [
+      805,
+      2048
+     ],
+     [
+      800,
+      1775
+     ],
+     [
+      965,
+      1775
+     ]
+    ],
+    "fotos": [],
+    "espac": 5,
+    "altura": 4
+   },
+   {
+    "id": "i14",
+    "tipo": "acude",
+    "nome": "Açude 1",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      330,
+      479
+     ],
+     [
+      395,
+      474
+     ],
+     [
+      404,
+      520
+     ],
+     [
+      404,
+      588
+     ],
+     [
+      330,
+      588
+     ],
+     [
+      322,
+      550
+     ]
+    ],
+    "fotos": [],
+    "prof": 1.5
+   },
+   {
+    "id": "i15",
+    "tipo": "acude",
+    "nome": "Açude 2",
+    "status": "existente",
+    "notas": "O maior açude. A sombra escura sobre a água é de árvores.",
+    "pts": [
+     [
+      512,
+      531
+     ],
+     [
+      566,
+      523
+     ],
+     [
+      628,
+      550
+     ],
+     [
+      697,
+      565
+     ],
+     [
+      747,
+      615
+     ],
+     [
+      782,
+      689
+     ],
+     [
+      785,
+      735
+     ],
+     [
+      739,
+      758
+     ],
+     [
+      697,
+      781
+     ],
+     [
+      666,
+      827
+     ],
+     [
+      582,
+      831
+     ],
+     [
+      516,
+      823
+     ],
+     [
+      508,
+      704
+     ]
+    ],
+    "fotos": [],
+    "prof": 2
+   },
+   {
+    "id": "i16",
+    "tipo": "acude",
+    "nome": "Açude 3",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      351,
+      685
+     ],
+     [
+      416,
+      692
+     ],
+     [
+      432,
+      742
+     ],
+     [
+      428,
+      833
+     ],
+     [
+      347,
+      836
+     ],
+     [
+      341,
+      720
+     ]
+    ],
+    "fotos": [],
+    "prof": 1.5
+   },
+   {
+    "id": "i17",
+    "tipo": "acude",
+    "nome": "Açude 4",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      1045,
+      700
+     ],
+     [
+      1095,
+      692
+     ],
+     [
+      1118,
+      720
+     ],
+     [
+      1110,
+      765
+     ],
+     [
+      1060,
+      770
+     ],
+     [
+      1040,
+      740
+     ]
+    ],
+    "fotos": [],
+    "prof": 1.2
+   },
+   {
+    "id": "i18",
+    "tipo": "acude",
+    "nome": "Açude 5",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      274,
+      1075
+     ],
+     [
+      343,
+      1071
+     ],
+     [
+      348,
+      1170
+     ],
+     [
+      338,
+      1205
+     ],
+     [
+      275,
+      1207
+     ],
+     [
+      262,
+      1170
+     ],
+     [
+      262,
+      1110
+     ]
+    ],
+    "fotos": [],
+    "prof": 1.5
+   },
+   {
+    "id": "i19",
+    "tipo": "acude",
+    "nome": "Açude 6",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      412,
+      1187
+     ],
+     [
+      462,
+      1178
+     ],
+     [
+      516,
+      1187
+     ],
+     [
+      578,
+      1222
+     ],
+     [
+      628,
+      1264
+     ],
+     [
+      666,
+      1302
+     ],
+     [
+      684,
+      1318
+     ],
+     [
+      655,
+      1345
+     ],
+     [
+      547,
+      1352
+     ],
+     [
+      439,
+      1356
+     ],
+     [
+      408,
+      1341
+     ],
+     [
+      402,
+      1264
+     ]
+    ],
+    "fotos": [],
+    "prof": 1.8
+   },
+   {
+    "id": "i20",
+    "tipo": "acude",
+    "nome": "Açude 7",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      258,
+      1300
+     ],
+     [
+      338,
+      1295
+     ],
+     [
+      345,
+      1310
+     ],
+     [
+      346,
+      1455
+     ],
+     [
+      335,
+      1464
+     ],
+     [
+      265,
+      1465
+     ],
+     [
+      256,
+      1450
+     ]
+    ],
+    "fotos": [],
+    "prof": 1.5
+   },
+   {
+    "id": "i21",
+    "tipo": "acude",
+    "nome": "Tanque",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      716,
+      1433
+     ],
+     [
+      770,
+      1436
+     ],
+     [
+      780,
+      1470
+     ],
+     [
+      781,
+      1550
+     ],
+     [
+      720,
+      1556
+     ],
+     [
+      712,
+      1510
+     ]
+    ],
+    "fotos": [],
+    "prof": 1.2
+   },
+   {
+    "id": "i22",
+    "tipo": "caminho",
+    "nome": "Estrada",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      0,
+      2068
+     ],
+     [
+      300,
+      2066
+     ],
+     [
+      600,
+      2075
+     ],
+     [
+      900,
+      2084
+     ],
+     [
+      1170,
+      2090
+     ]
+    ],
+    "fotos": [],
+    "largura": 8
+   },
+   {
+    "id": "i23",
+    "tipo": "caminho",
+    "nome": "Acesso",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      690,
+      2075
+     ],
+     [
+      684,
+      1990
+     ],
+     [
+      678,
+      1870
+     ],
+     [
+      668,
+      1770
+     ],
+     [
+      650,
+      1700
+     ]
+    ],
+    "fotos": [],
+    "largura": 4
+   },
+   {
+    "id": "i24",
+    "tipo": "caminho",
+    "nome": "Trilha da lavoura",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      680,
+      1660
+     ],
+     [
+      688,
+      1560
+     ],
+     [
+      690,
+      1470
+     ],
+     [
+      730,
+      1370
+     ],
+     [
+      806,
+      1246
+     ],
+     [
+      860,
+      1170
+     ]
+    ],
+    "fotos": [],
+    "largura": 3
+   },
+   {
+    "id": "i25",
+    "tipo": "cerca",
+    "nome": "Cerca do pasto",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      292,
+      120
+     ],
+     [
+      293,
+      470
+     ],
+     [
+      292,
+      660
+     ],
+     [
+      280,
+      750
+     ]
+    ],
+    "fotos": []
+   },
+   {
+    "id": "i26",
+    "tipo": "rede",
+    "nome": "Rede elétrica",
+    "status": "existente",
+    "notas": "Traçado aproximado, pela linha fina visível na imagem.",
+    "pts": [
+     [
+      1170,
+      1106
+     ],
+     [
+      1076,
+      1256
+     ],
+     [
+      984,
+      1360
+     ],
+     [
+      645,
+      1929
+     ],
+     [
+      600,
+      2005
+     ]
+    ],
+    "fotos": []
+   },
+   {
+    "id": "i27",
+    "tipo": "construcao",
+    "nome": "Galpão 1",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      350,
+      1558
+     ],
+     [
+      482,
+      1545
+     ],
+     [
+      485,
+      1599
+     ],
+     [
+      355,
+      1619
+     ]
+    ],
+    "fotos": [],
+    "altura": 4,
+    "telhado": "metal",
+    "paredes": "madeira"
+   },
+   {
+    "id": "i28",
+    "tipo": "construcao",
+    "nome": "Galpão 2",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      514,
+      1551
+     ],
+     [
+      657,
+      1550
+     ],
+     [
+      659,
+      1657
+     ],
+     [
+      516,
+      1658
+     ]
+    ],
+    "fotos": [],
+    "altura": 4.5,
+    "telhado": "metal",
+    "paredes": "madeira"
+   },
+   {
+    "id": "i29",
+    "tipo": "construcao",
+    "nome": "Depósito",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      208,
+      1592
+     ],
+     [
+      283,
+      1622
+     ],
+     [
+      276,
+      1668
+     ],
+     [
+      200,
+      1648
+     ]
+    ],
+    "fotos": [],
+    "altura": 3,
+    "telhado": "metal",
+    "paredes": "alvenaria"
+   },
+   {
+    "id": "i30",
+    "tipo": "construcao",
+    "nome": "Casa 2",
+    "status": "existente",
+    "notas": "Telhado marrom. Pode ser casa ou depósito — renomeie.",
+    "pts": [
+     [
+      528,
+      1762
+     ],
+     [
+      624,
+      1762
+     ],
+     [
+      624,
+      1805
+     ],
+     [
+      528,
+      1805
+     ]
+    ],
+    "fotos": [],
+    "altura": 3,
+    "telhado": "ceramica",
+    "paredes": "madeira"
+   },
+   {
+    "id": "i31",
+    "tipo": "construcao",
+    "nome": "Anexo",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      493,
+      1795
+     ],
+     [
+      533,
+      1795
+     ],
+     [
+      533,
+      1828
+     ],
+     [
+      493,
+      1828
+     ]
+    ],
+    "fotos": [],
+    "altura": 2.6,
+    "telhado": "fibrocimento",
+    "paredes": "alvenaria"
+   },
+   {
+    "id": "i32",
+    "tipo": "construcao",
+    "nome": "Casa",
+    "status": "existente",
+    "notas": "Telhado cerâmico. Nome provisório.",
+    "pts": [
+     [
+      474,
+      1872
+     ],
+     [
+      605,
+      1872
+     ],
+     [
+      605,
+      1974
+     ],
+     [
+      474,
+      1974
+     ]
+    ],
+    "fotos": [],
+    "altura": 3,
+    "telhado": "ceramica",
+    "paredes": "alvenaria"
+   },
+   {
+    "id": "i33",
+    "tipo": "construcao",
+    "nome": "Galpão 3",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      600,
+      1852
+     ],
+     [
+      654,
+      1852
+     ],
+     [
+      654,
+      1970
+     ],
+     [
+      600,
+      1970
+     ]
+    ],
+    "fotos": [],
+    "altura": 3.5,
+    "telhado": "metal",
+    "paredes": "madeira"
+   },
+   {
+    "id": "i34",
+    "tipo": "construcao",
+    "nome": "Estufa",
+    "status": "existente",
+    "notas": "Cobertura clara em arcos; parece estufa.",
+    "pts": [
+     [
+      887,
+      1480
+     ],
+     [
+      943,
+      1480
+     ],
+     [
+      943,
+      1641
+     ],
+     [
+      887,
+      1641
+     ]
+    ],
+    "fotos": [],
+    "altura": 3,
+    "telhado": "plastico",
+    "paredes": "aberto"
+   },
+   {
+    "id": "i35",
+    "tipo": "construcao",
+    "nome": "Anexo da estufa",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      848,
+      1592
+     ],
+     [
+      889,
+      1592
+     ],
+     [
+      889,
+      1639
+     ],
+     [
+      848,
+      1639
+     ]
+    ],
+    "fotos": [],
+    "altura": 2.6,
+    "telhado": "metal",
+    "paredes": "madeira"
+   },
+   {
+    "id": "i36",
+    "tipo": "construcao",
+    "nome": "Casinha",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      789,
+      1555
+     ],
+     [
+      810,
+      1555
+     ],
+     [
+      810,
+      1577
+     ],
+     [
+      789,
+      1577
+     ]
+    ],
+    "fotos": [],
+    "altura": 2,
+    "telhado": "ceramica",
+    "paredes": "madeira"
+   },
+   {
+    "id": "i37",
+    "tipo": "construcao",
+    "nome": "Construção leste",
+    "status": "existente",
+    "notas": "Só aparece a ponta na imagem.",
+    "pts": [
+     [
+      1136,
+      1376
+     ],
+     [
+      1170,
+      1376
+     ],
+     [
+      1170,
+      1421
+     ],
+     [
+      1136,
+      1421
+     ]
+    ],
+    "fotos": [],
+    "altura": 3,
+    "telhado": "metal",
+    "paredes": "alvenaria"
+   },
+   {
+    "id": "i38",
+    "tipo": "construcao",
+    "nome": "Abrigo na mata",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      946,
+      941
+     ],
+     [
+      981,
+      941
+     ],
+     [
+      981,
+      971
+     ],
+     [
+      946,
+      971
+     ]
+    ],
+    "fotos": [],
+    "altura": 2.5,
+    "telhado": "ceramica",
+    "paredes": "madeira"
+   },
+   {
+    "id": "i39",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      424,
+      1711
+     ]
+    ],
+    "fotos": [],
+    "raio": 2.4,
+    "altura": 6,
+    "forma": "redonda",
+    "especie": ""
+   },
+   {
+    "id": "i40",
+    "tipo": "arvore",
+    "nome": "Árvore grande",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      535,
+      1697
+     ]
+    ],
+    "fotos": [],
+    "raio": 4.5,
+    "altura": 9,
+    "forma": "redonda",
+    "especie": ""
+   },
+   {
+    "id": "i41",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      643,
+      1774
+     ]
+    ],
+    "fotos": [],
+    "raio": 2.5,
+    "altura": 6,
+    "forma": "redonda",
+    "especie": ""
+   },
+   {
+    "id": "i42",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      705,
+      1325
+     ]
+    ],
+    "fotos": [],
+    "raio": 3,
+    "altura": 8,
+    "forma": "redonda",
+    "especie": ""
+   },
+   {
+    "id": "i43",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      902,
+      1052
+     ]
+    ],
+    "fotos": [],
+    "raio": 3.5,
+    "altura": 20,
+    "forma": "alta",
+    "especie": ""
+   },
+   {
+    "id": "i44",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      924,
+      1106
+     ]
+    ],
+    "fotos": [],
+    "raio": 3.5,
+    "altura": 21,
+    "forma": "alta",
+    "especie": ""
+   },
+   {
+    "id": "i45",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      884,
+      1158
+     ]
+    ],
+    "fotos": [],
+    "raio": 3,
+    "altura": 18,
+    "forma": "alta",
+    "especie": ""
+   },
+   {
+    "id": "i46",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      760,
+      1610
+     ]
+    ],
+    "fotos": [],
+    "raio": 2.2,
+    "altura": 5,
+    "forma": "redonda",
+    "especie": ""
+   },
+   {
+    "id": "i47",
+    "tipo": "arvore",
+    "nome": "Árvore",
+    "status": "existente",
+    "notas": "",
+    "pts": [
+     [
+      600,
+      1415
+     ]
+    ],
+    "fotos": [],
+    "raio": 2.6,
+    "altura": 7,
+    "forma": "redonda",
+    "especie": ""
+   },
+   {
+    "id": "i48",
+    "tipo": "nota",
+    "nome": "Imagem refeita",
+    "status": "existente",
+    "notas": "Os botões do app de mapas cobriam esta faixa na captura. A imagem aqui foi preenchida por aproximação.",
+    "pts": [
+     [
+      1010,
+      1755
+     ]
+    ],
+    "fotos": []
+   }
+  ],
+  "cotas": [
+   {
+    "id": "c01",
+    "x": 100,
+    "y": 2065,
+    "z": 14,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c02",
+    "x": 600,
+    "y": 2075,
+    "z": 14.5,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c03",
+    "x": 1100,
+    "y": 2082,
+    "z": 14,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c04",
+    "x": 700,
+    "y": 1915,
+    "z": 13.3,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c05",
+    "x": 690,
+    "y": 1635,
+    "z": 12.2,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c06",
+    "x": 420,
+    "y": 1660,
+    "z": 11.9,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c07",
+    "x": 985,
+    "y": 1560,
+    "z": 12,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c08",
+    "x": 240,
+    "y": 1720,
+    "z": 12.3,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c09",
+    "x": 300,
+    "y": 1380,
+    "z": 9.6,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c10",
+    "x": 305,
+    "y": 1140,
+    "z": 8.1,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c11",
+    "x": 545,
+    "y": 1270,
+    "z": 9.9,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c12",
+    "x": 745,
+    "y": 1495,
+    "z": 10.9,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c13",
+    "x": 450,
+    "y": 950,
+    "z": 7.2,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c14",
+    "x": 760,
+    "y": 1030,
+    "z": 8.6,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c15",
+    "x": 880,
+    "y": 1170,
+    "z": 9.6,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c16",
+    "x": 388,
+    "y": 760,
+    "z": 4.6,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c17",
+    "x": 365,
+    "y": 530,
+    "z": 3.1,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c18",
+    "x": 650,
+    "y": 670,
+    "z": 3.4,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c19",
+    "x": 1075,
+    "y": 730,
+    "z": 3.6,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c20",
+    "x": 560,
+    "y": 230,
+    "z": 0,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c21",
+    "x": 250,
+    "y": 290,
+    "z": 3.8,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c22",
+    "x": 160,
+    "y": 570,
+    "z": 5.2,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c23",
+    "x": 980,
+    "y": 290,
+    "z": 4.8,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c24",
+    "x": 1110,
+    "y": 150,
+    "z": 6.6,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c25",
+    "x": 1080,
+    "y": 990,
+    "z": 7.1,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c26",
+    "x": 1100,
+    "y": 1320,
+    "z": 10.2,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c27",
+    "x": 90,
+    "y": 880,
+    "z": 7.4,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c28",
+    "x": 80,
+    "y": 1470,
+    "z": 11.2,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c29",
+    "x": 80,
+    "y": 1870,
+    "z": 13.1,
+    "fonte": "estimada",
+    "nota": ""
+   },
+   {
+    "id": "c30",
+    "x": 700,
+    "y": 30,
+    "z": 1.6,
+    "fonte": "estimada",
+    "nota": ""
+   }
+  ],
+  "fotos": {}
+ }
+}

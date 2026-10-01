@@ -1,0 +1,45 @@
+{
+  "aviso": "Superfície de cota estimada, exagero 1. Não é a sombra medida do sítio.",
+  "instantes": [
+    {
+      "nome": "manha de inverno, instante 1",
+      "hora_local": "2026-06-21 08:00",
+      "azimute_forge3d": 59.58,
+      "azimute_grade": 0.58,
+      "elevacao_graus": 5.46,
+      "celulas_finitas": 477730,
+      "celulas_sombra": 222163,
+      "fracao_sombra": 0.4650388294643418
+    },
+    {
+      "nome": "manha de inverno, instante 2",
+      "hora_local": "2026-06-21 10:00",
+      "azimute_forge3d": 40.22,
+      "azimute_grade": 341.22,
+      "elevacao_graus": 25.75,
+      "celulas_finitas": 477730,
+      "celulas_sombra": 172296,
+      "fracao_sombra": 0.3606556004437653
+    },
+    {
+      "nome": "tarde de verao, instante 1",
+      "hora_local": "2026-12-21 14:00",
+      "azimute_forge3d": 279.55,
+      "azimute_grade": 220.55,
+      "elevacao_graus": 69.99,
+      "celulas_finitas": 477730,
+      "celulas_sombra": 34110,
+      "fracao_sombra": 0.07140016327214117
+    },
+    {
+      "nome": "tarde de verao, instante 2",
+      "hora_local": "2026-12-21 16:00",
+      "azimute_forge3d": 263.81,
+      "azimute_grade": 204.81,
+      "elevacao_graus": 43.7,
+      "celulas_finitas": 477730,
+      "celulas_sombra": 108683,
+      "fracao_sombra": 0.22749879639126702
+    }
+  ]
+}

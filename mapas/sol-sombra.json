@@ -1,0 +1,36 @@
+{
+  "latitude": -28.452738888888888,
+  "longitude": -53.87703611111111,
+  "fonte": "forge3d.sun_position_utc",
+  "aviso": "Horas escolhidas para formar os dois pares. A máscara de sombra do sítio não foi calculada: não há superfície medida.",
+  "instantes": [
+    {
+      "nome": "manha de inverno, instante 1",
+      "hora_local": "2026-06-21 08:00",
+      "fuso": "UTC-3",
+      "azimute_graus": 59.58,
+      "elevacao_graus": 5.46
+    },
+    {
+      "nome": "manha de inverno, instante 2",
+      "hora_local": "2026-06-21 10:00",
+      "fuso": "UTC-3",
+      "azimute_graus": 40.22,
+      "elevacao_graus": 25.75
+    },
+    {
+      "nome": "tarde de verao, instante 1",
+      "hora_local": "2026-12-21 14:00",
+      "fuso": "UTC-3",
+      "azimute_graus": 279.55,
+      "elevacao_graus": 69.99
+    },
+    {
+      "nome": "tarde de verao, instante 2",
+      "hora_local": "2026-12-21 16:00",
+      "fuso": "UTC-3",
+      "azimute_graus": 263.81,
+      "elevacao_graus": 43.7
+    }
+  ]
+}

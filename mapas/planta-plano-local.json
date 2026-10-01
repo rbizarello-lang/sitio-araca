@@ -1,0 +1,353 @@
+{
+  "aviso": "Metros do plano local, escala estimada de 0,1 m por pixel. Não é a área do imóvel e não é levantamento.",
+  "escala_m_por_px": 0.1,
+  "escala_fonte": "estimada",
+  "itens": [
+    {
+      "tipo": "Mata",
+      "nome": "Mata norte",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 4795.6,
+      "comprimento_m": 446.7
+    },
+    {
+      "tipo": "Mata",
+      "nome": "Mata leste",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 1611.0,
+      "comprimento_m": 161.8
+    },
+    {
+      "tipo": "Mata",
+      "nome": "Mata oeste",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 1888.1,
+      "comprimento_m": 235.1
+    },
+    {
+      "tipo": "Mata",
+      "nome": "Arvoredo da casa",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 1205.5,
+      "comprimento_m": 148.4
+    },
+    {
+      "tipo": "Mata",
+      "nome": "Árvores entre açudes",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 223.3,
+      "comprimento_m": 74.6
+    },
+    {
+      "tipo": "Mata",
+      "nome": "Renque de árvores",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 213.3,
+      "comprimento_m": 98.7
+    },
+    {
+      "tipo": "Mata",
+      "nome": "Cerca viva",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 159.8,
+      "comprimento_m": 80.6
+    },
+    {
+      "tipo": "Lavoura",
+      "nome": "Lavoura central",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 1319.3,
+      "comprimento_m": 160.7
+    },
+    {
+      "tipo": "Lavoura",
+      "nome": "Lavoura norte",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 1266.9,
+      "comprimento_m": 138.9
+    },
+    {
+      "tipo": "Pasto",
+      "nome": "Pasto noroeste",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 1182.2,
+      "comprimento_m": 144.6
+    },
+    {
+      "tipo": "Pasto",
+      "nome": "Potreiro oeste",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 455.7,
+      "comprimento_m": 88.0
+    },
+    {
+      "tipo": "Horta",
+      "nome": "Horta",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 165.1,
+      "comprimento_m": 51.4
+    },
+    {
+      "tipo": "Pomar",
+      "nome": "Pomar",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 1219.6,
+      "comprimento_m": 150.1
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Açude 1",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 85.0,
+      "comprimento_m": 36.4
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Açude 2",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 647.9,
+      "comprimento_m": 98.9
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Açude 3",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 121.6,
+      "comprimento_m": 44.3
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Açude 4",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 47.8,
+      "comprimento_m": 25.9
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Açude 5",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 105.5,
+      "comprimento_m": 40.4
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Açude 6",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 357.0,
+      "comprimento_m": 76.5
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Açude 7",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 146.4,
+      "comprimento_m": 49.3
+    },
+    {
+      "tipo": "Açude",
+      "nome": "Tanque",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 76.1,
+      "comprimento_m": 35.5
+    },
+    {
+      "tipo": "Caminho",
+      "nome": "Estrada",
+      "id": null,
+      "geometria": "LineString",
+      "area_m2": null,
+      "comprimento_m": 117.0
+    },
+    {
+      "tipo": "Caminho",
+      "nome": "Acesso",
+      "id": null,
+      "geometria": "LineString",
+      "area_m2": null,
+      "comprimento_m": 37.8
+    },
+    {
+      "tipo": "Caminho",
+      "nome": "Trilha da lavoura",
+      "id": null,
+      "geometria": "LineString",
+      "area_m2": null,
+      "comprimento_m": 53.7
+    },
+    {
+      "tipo": "Cerca",
+      "nome": "Cerca do pasto",
+      "id": null,
+      "geometria": "LineString",
+      "area_m2": null,
+      "comprimento_m": 63.1
+    },
+    {
+      "tipo": "Rede elétrica",
+      "nome": "Rede elétrica",
+      "id": null,
+      "geometria": "LineString",
+      "area_m2": null,
+      "comprimento_m": 106.7
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Galpão 1",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 76.0,
+      "comprimento_m": 37.9
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Galpão 2",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 153.0,
+      "comprimento_m": 50.0
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Depósito",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 40.4,
+      "comprimento_m": 26.2
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Casa 2",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 41.3,
+      "comprimento_m": 27.8
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Anexo",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 13.2,
+      "comprimento_m": 14.6
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Casa",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 133.6,
+      "comprimento_m": 46.6
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Galpão 3",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 63.7,
+      "comprimento_m": 34.4
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Estufa",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 90.2,
+      "comprimento_m": 43.4
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Anexo da estufa",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 19.3,
+      "comprimento_m": 17.6
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Casinha",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 4.6,
+      "comprimento_m": 8.6
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Construção leste",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 15.3,
+      "comprimento_m": 15.8
+    },
+    {
+      "tipo": "Construção",
+      "nome": "Abrigo na mata",
+      "id": null,
+      "geometria": "Polygon",
+      "area_m2": 10.5,
+      "comprimento_m": 13.0
+    }
+  ],
+  "por_tipo": {
+    "Mata": {
+      "area_m2": 10096.6,
+      "comprimento_m": 1245.9
+    },
+    "Lavoura": {
+      "area_m2": 2586.2,
+      "comprimento_m": 299.6
+    },
+    "Pasto": {
+      "area_m2": 1637.9,
+      "comprimento_m": 232.6
+    },
+    "Horta": {
+      "area_m2": 165.1,
+      "comprimento_m": 51.4
+    },
+    "Pomar": {
+      "area_m2": 1219.6,
+      "comprimento_m": 150.1
+    },
+    "Açude": {
+      "area_m2": 1587.3,
+      "comprimento_m": 407.2
+    },
+    "Caminho": {
+      "area_m2": null,
+      "comprimento_m": 208.5
+    },
+    "Cerca": {
+      "area_m2": null,
+      "comprimento_m": 63.1
+    },
+    "Rede elétrica": {
+      "area_m2": null,
+      "comprimento_m": 106.7
+    },
+    "Construção": {
+      "area_m2": 661.1,
+      "comprimento_m": 335.9
+    }
+  }
+}

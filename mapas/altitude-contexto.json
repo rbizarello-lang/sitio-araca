@@ -1,0 +1,10 @@
+{
+  "fonte": "Open-Meteo elevation, 01/10/2026",
+  "aviso": "Altitude de modelo grosso, da ordem de 30 m. Não é cota do sítio e não entra na superfície do render.",
+  "pontos": [
+    {"nome": "marcador de 01/10/2026", "latitude": -28.45274, "longitude": -53.87704, "elevacao_m": 375},
+    {"nome": "caminho, um vértice", "latitude": -28.45044, "longitude": -53.87892, "elevacao_m": 370},
+    {"nome": "caminho, outro vértice", "latitude": -28.44784, "longitude": -53.87888, "elevacao_m": 385},
+    {"nome": "caminho, outro vértice", "latitude": -28.45306, "longitude": -53.87745, "elevacao_m": 375}
+  ]
+}

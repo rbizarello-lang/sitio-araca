@@ -16,9 +16,12 @@ Arquivos:
 - `files/vistas.json`
 - `files/cenarios.py`
 - `files/imagem-base.jpg`
-- `kml/` — KML futuro
+- `kml/` — KML. `delimitacao-esboco.kml` é o traço vermelho da foto, não levantamento
+- `mapas/delimitacao-esboco.geojson` — o mesmo traço, linha aberta, sem área em hectares
+- `mapas/sol-sombra.json` — quatro instantes de sol no marcador
+- `fotos/` — fotos de chão dos próximos dias, quando existirem
 
-Sem o JSON Dados completos não há render do sítio e não se reconstrói cota a partir do JPEG.
+O JSON da planta está em `sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json`. São 30 cotas, todas `fonte=estimada`, de 0 m a 14,5 m. Escala 0,1 m por pixel, `escalaFonte=estimada`. Norte 31°, lido da captura. `georef` é nulo. Os 8 açudes não têm `nivel`. Sem cota medida, o render padrão continua sem superfície. Não promover essas cotas a `fonte=medida`. O `sitio_forge3d.py` dentro desse pacote é o script original; não substitui `files/sitio_forge3d.py`.
 
 Default: só cota `fonte=medida` entra na superfície. `--usar-estimadas` é opt-in e a faixa tem de dizer que o relevo é estimado. Nunca gravar `fonte=medida` em cota que não foi medida.
 
@@ -30,4 +33,4 @@ QGIS, QGIS MCP, IEDE, CAR e SIGEF estão em outro chat. Esta skill não manda in
 
 KML do Google Earth Pro é desenho sobre a foto, não levantamento. Não publicar panorama no Street View nem no Mapillary.
 
-Não decidir por Roger: método de captura, mapa-base, órbita ou caminhada, qual obra entra primeiro.
+Já decidido: câmeras fixas; o primeiro cenário é sombra de inverno e verão, ainda sem máscara enquanto não houver superfície medida; o voo de drone e o WebODM ficam por último. Não instalar o WebODM agora. Não esperar o desenho dele no Earth nem as fotos de chão para seguir com o que a web já permite.

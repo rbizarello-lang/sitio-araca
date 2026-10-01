@@ -1,0 +1,20 @@
+{
+  "n_cotas": 30,
+  "contagem_por_fonte": {
+    "estimada": 30
+  },
+  "sem_opcao": {
+    "n_na_superficie": 0,
+    "n_anotacoes": 30,
+    "celulas_finitas": 0,
+    "celulas_nan": 616005
+  },
+  "com_opcao": {
+    "n_na_superficie": 30,
+    "n_anotacoes": 0,
+    "celulas_finitas": 477730,
+    "celulas_nan": 138275
+  },
+  "arquivo_inalterado": true,
+  "aviso": "Sem a opção --usar-estimadas o terreno fica vazio porque todas as cotas são estimadas."
+}

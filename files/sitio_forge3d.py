@@ -622,6 +622,12 @@ def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hor
     if az is None:
         az, el = sol["azimuth"], sol["elevation"]
     AZ = (az + norte - 90) % 360
+    fora = ~np.isfinite(DSM)
+    dsm_render = np.array(DSM, dtype=np.float32, copy=True)
+    plano_fora = bool(fora.any() and np.isfinite(dsm_render).any())
+    if plano_fora:
+        dsm_render[fora] = float(np.nanmin(dsm_render))
+        ALB[fora, :3] = np.array([0.75, 0.78, 0.76], dtype=np.float32)
     Wf, Hf = largura, altura
     rgba = np.zeros((Hf, Wf, 4), np.uint8)
     dep = np.full((Hf, Wf), np.nan, np.float32)
@@ -630,7 +636,7 @@ def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hor
         for x0 in range(0, Wf, bw):
             tw, th = min(bw, Wf - x0), min(bh, Hf - y0)
             r = f3d.hybrid_render_terrain_reference(
-                DSM, tw, th, cam, spacing=(resolucao, resolucao), albedo_map=ALB, albedo_sampling="bilinear",
+                dsm_render, tw, th, cam, spacing=(resolucao, resolucao), albedo_map=ALB, albedo_sampling="bilinear",
                 sun_azimuth_deg=AZ, sun_elevation_deg=float(el), sun_intensity=3.2, env_map=ceu, env_intensity=0.9,
                 turbidity=1.6, full_width=Wf, full_height=Hf, pixel_offset=(x0, y0), min_frames=quadros,
                 max_frames=quadros, variance_threshold=0.05, earth_model="flat", refraction_model="none",
@@ -645,6 +651,10 @@ def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hor
         st.get("nome"), st.get("local"), data, hora, exagero, resolucao, n_est, n_sem,
         usar_estimadas=usar_estimadas,
     )
+    if plano_fora:
+        linhas.append(
+            "Fora do fecho das cotas o quadro é um plano na cota mínima, só para o render aceitar a grade. Não é relevo."
+        )
     norte_graus, informado = norte_do_arquivo(st)
     final = compor_faixa(Image.fromarray(quadro), linhas, norte_graus, informado)
     final.save(saida, quality=93)
