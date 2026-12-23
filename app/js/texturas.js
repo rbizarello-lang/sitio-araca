@@ -1,0 +1,87 @@
+// Texturas desenhadas em canvas: folhas, telhas, tábuas, água.
+import * as T from 'three';
+import { sorte } from './base.js';
+
+function tela(w, h, desenhar, repetir = true, cor = true) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  desenhar(c.getContext('2d', { willReadFrequently: false }), w, h);
+  const t = new T.CanvasTexture(c);
+  if (repetir) t.wrapS = t.wrapT = T.RepeatWrapping;
+  if (cor) t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+const guarda = {};
+const uma = (n, f) => guarda[n] ??= f();
+
+// Tufo de folhas visto de frente. O alfa recorta a copa.
+export const folhas = (tipo = 'folha') => uma('f' + tipo, () => tela(256, 256, (g, w) => {
+  const r = sorte(tipo.length * 77 + 5);
+  const forma = (x, y, c, l, a, cor) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = cor; g.beginPath(); g.moveTo(-c, 0); g.quadraticCurveTo(0, -l, c, 0); g.quadraticCurveTo(0, l, -c, 0); g.fill(); g.restore(); };
+  if (tipo === 'palma') {
+    for (const lado of [-1, 1]) for (let i = 0; i < 46; i++) {
+      const y = 8 + i * 5.2, c = 104 * Math.sin(Math.min(1, (i + 5) / 40) * 2.6) + 12, v = 150 + r() * 70;
+      g.strokeStyle = `rgb(${v * .8},${v},${v * .55})`; g.lineWidth = 4.2; g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + lado * c * .5, y + 4, w / 2 + lado * c, y + 24); g.stroke();
+    }
+    g.fillStyle = '#b9b27a'; g.fillRect(w / 2 - 3, 0, 6, w); return;
+  }
+  if (tipo === 'agulha') {
+    for (let k = 0; k < 15; k++) {
+      const a = r() * 6.28, x = w / 2 + Math.cos(a) * r() * 60, y = w / 2 + Math.sin(a) * r() * 60, b = r() * 6.28;
+      for (let i = 0; i < 26; i++) { const v = 120 + r() * 100; g.strokeStyle = `rgb(${v * .75},${v},${v * .72})`; g.lineWidth = 2.6; const q = i * 2.6 - 34, X = x + Math.cos(b) * q, Y = y + Math.sin(b) * q, s = i % 2 ? 1 : -1; g.beginPath(); g.moveTo(X, Y); g.lineTo(X + Math.cos(b + s) * 19, Y + Math.sin(b + s) * 19); g.stroke(); }
+    }
+    return;
+  }
+  const n = tipo === 'arbusto' ? 150 : 185;
+  for (let i = 0; i < n; i++) {
+    const a = r() * 6.28, d = Math.pow(r(), .62) * 104, x = w / 2 + Math.cos(a) * d, y = w / 2 + Math.sin(a) * d * .92, luz = 118 + i / n * 92 + r() * 40;
+    let cor = `rgb(${luz * .90 | 0},${luz | 0},${luz * .74 | 0})`;
+    if (tipo === 'fruta' && i > n - 13) { g.fillStyle = `rgb(255,${140 + r() * 50 | 0},30)`; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fill(); continue; }
+    if (tipo === 'flor') cor = `rgb(${200 + r() * 55 | 0},${120 + r() * 70 | 0},${190 + r() * 50 | 0})`;
+    forma(x, y, 11 + r() * 8, 7 + r() * 4, a + (r() - .5) * 2, cor);
+  }
+}, false));
+
+export const capim = () => uma('capim', () => tela(128, 128, (g, w) => {
+  const r = sorte(9);
+  for (let i = 0; i < 34; i++) { const x = 14 + r() * 100, h = 50 + r() * 72, v = 125 + r() * 110, k = (r() - .5) * 44; g.fillStyle = `rgb(${v * .93},${v},${v * .62})`; g.beginPath(); g.moveTo(x - 2.6, w); g.quadraticCurveTo(x - 1 + k * .3, w - h * .6, x + k, w - h); g.quadraticCurveTo(x + 2 + k * .3, w - h * .5, x + 2.8, w); g.fill(); }
+}, false));
+export const lavouraTex = tipo => uma('lav' + tipo, () => tela(128, 128, (g, w) => {
+  const r = sorte(tipo.length * 13);
+  if (tipo === 'soja') { for (let i = 0; i < 60; i++) { const x = 64 + (r() - .5) * 84, y = 30 + r() * 84, v = 130 + r() * 90; g.fillStyle = `rgb(${v * .72},${v},${v * .5})`; g.beginPath(); g.ellipse(x, y, 11, 8, r() * 3, 0, 7); g.fill(); } return; }
+  for (let i = 0; i < 46; i++) { const x = 6 + r() * 116, h = 84 + r() * 34, v = 160 + r() * 80, k = (r() - .5) * 18; g.strokeStyle = `rgb(${v},${v},${v * .72})`; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, w); g.lineTo(x + k, w - h); g.stroke(); g.lineWidth = 6; g.beginPath(); g.moveTo(x + k * .8, w - h * .8); g.lineTo(x + k, w - h); g.stroke(); }
+}, false));
+
+const grao = (g, w, h, n, f, semente = 4) => { const r = sorte(semente); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},${r() * f})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); } };
+export const telha = () => uma('telha', () => tela(256, 256, (g, w, h) => {
+  const r = sorte(3);
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) {
+    const x = i * w / 12, y = j * h / 8, l = .78 + r() * .3, d = g.createLinearGradient(x, 0, x + w / 12, 0), c = k => `rgb(${Math.min(255, 192 * l * k) | 0},${116 * l * k | 0},${82 * l * k | 0})`;
+    d.addColorStop(0, c(.5)); d.addColorStop(.45, c(1.12)); d.addColorStop(1, c(.5)); g.fillStyle = d; g.fillRect(x, y, w / 12 + 1, h / 8 + 1);
+    g.fillStyle = 'rgba(30,10,5,.5)'; g.fillRect(x, y, w / 12 + 1, 4);
+  }
+  grao(g, w, h, 900, .12);
+}));
+export const zinco = (tom = [186, 190, 190]) => uma('zinco' + tom, () => tela(256, 256, (g, w, h) => {
+  for (let i = 0; i < 16; i++) { const d = g.createLinearGradient(i * 16, 0, i * 16 + 16, 0), c = k => `rgb(${tom.map(v => Math.min(255, v * k) | 0)})`; d.addColorStop(0, c(.72)); d.addColorStop(.5, c(1.12)); d.addColorStop(1, c(.72)); g.fillStyle = d; g.fillRect(i * 16, 0, 17, h); }
+  const r = sorte(8); for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(126,72,40,${r() * .16})`; g.fillRect(r() * w, r() * h, 6 + r() * 26, 20 + r() * 90); }
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, w, 3); grao(g, w, h, 500, .1);
+}));
+export const tabuas = () => uma('tabuas', () => tela(256, 256, (g, w, h) => {
+  const r = sorte(12);
+  for (let i = 0; i < 10; i++) { const v = .74 + r() * .36, x = i * w / 10; g.fillStyle = `rgb(${142 * v | 0},${112 * v | 0},${84 * v | 0})`; g.fillRect(x, 0, w / 10 + 1, h); g.strokeStyle = 'rgba(40,25,15,.16)'; for (let k = 0; k < 7; k++) { const q = x + r() * 25; g.beginPath(); g.moveTo(q, 0); g.bezierCurveTo(q + 4, h * .3, q - 4, h * .6, q + 2, h); g.stroke(); } g.fillStyle = 'rgba(25,15,8,.75)'; g.fillRect(x, 0, 2, h); }
+  grao(g, w, h, 500, .1);
+}));
+export const reboco = () => uma('reboco', () => tela(128, 128, (g, w, h) => { g.fillStyle = '#e9e1d0'; g.fillRect(0, 0, w, h); grao(g, w, h, 1500, .05); }));
+export const casca = () => uma('casca', () => tela(64, 128, (g, w, h) => { g.fillStyle = '#7d6a55'; g.fillRect(0, 0, w, h); const r = sorte(6); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${r() < .6 ? '35,25,18' : '190,175,150'},${.12 + r() * .25})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 8 + r() * 26); } }));
+
+// Relevo miúdo da água, em mosaico perfeito: soma de ondas com período inteiro.
+export const ondas = () => uma('ondas', () => {
+  const n = 128, d = new Uint8Array(n * n * 4), r = sorte(21), w = Array.from({ length: 22 }, () => [Math.round((r() - .5) * 18), Math.round((r() - .5) * 18), r() * 6.28]);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    let x = 0, y = 0;
+    for (const [a, b, f] of w) { const c = Math.cos((a * i + b * j) / n * 2 * Math.PI + f) / (4 + Math.hypot(a, b)); x += a * c; y += b * c; }
+    const k = (j * n + i) * 4; d[k] = 128 + x * 9; d[k + 1] = 128 + y * 9; d[k + 2] = 255; d[k + 3] = 255;
+  }
+  const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+});

@@ -1,0 +1,219 @@
+// Vegetação: árvores com copa de folhas, lavoura, taboa e capim perto da câmera.
+import * as T from 'three';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+import { sitio, L, P, altura, sorte, dentro, area, limitar, distPoligono, afastar } from './base.js';
+import { folhas, casca, capim, lavouraTex } from './texturas.js';
+import { alturaEntorno } from './terreno.js';
+
+export const uVento = { value: 0 }, uForca = { value: 1 };
+const VENTO = `vec4 oi=instanceMatrix*vec4(0.,0.,0.,1.);float fase=oi.x*.21+oi.z*.17;float am=uForca*.018*position.y*(.6+.4*sin(tVento*.5+fase*.3));
+  transformed.x+=sin(tVento*1.5+fase+position.y*.5)*am;transformed.z+=cos(tVento*1.2+fase*1.3+position.x)*am*.7;`;
+
+function materialFolha(tipo, queda = 0) {
+  const m = new T.MeshStandardMaterial({ map: folhas(tipo), alphaTest: 0.3, side: T.DoubleSide, roughness: 0.82, vertexColors: true, envMapIntensity: 0.55, alphaToCoverage: true });
+  m.userData.queda = { value: queda };
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, { tVento: uVento, uForca, queda: m.userData.queda });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cartao;uniform float tVento,uForca,queda;varying float vLuz;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+        ${VENTO}
+        float sz=fract(sin(dot(oi.xz,vec2(12.9,78.2)))*43758.5);
+        // o miolo (cartao.w = 2) some de perto e quando a árvore perde as folhas
+        float miolo=step(1.5,cartao.w),perto=1.-smoothstep(28.,60.,distance((modelMatrix*oi).xyz,cameraPosition));
+        float cai=mix(step(cartao.w,queda*step(.42,sz)),max(perto,step(.3,queda*step(.42,sz))),miolo);transformed=mix(transformed,cartao.xyz,cai);
+        #endif
+        vLuz=.55+.45*min(cartao.w,1.);`);
+    // copa iluminada como volume: a normal não vira nas costas da folha, e a luz atravessa um pouco
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuz;')
+      .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS>0
+        reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*vec3(1.1,1.0,.45)*pow(max(dot(-directionalLights[0].direction,normalize(vViewPosition)),0.),3.)*.10*vLuz;
+        #endif`);
+  };
+  return m;
+}
+const mCasca = new T.MeshStandardMaterial({ map: casca(), roughness: 1, vertexColors: true, envMapIntensity: 0.4 });
+
+const V = (x, y, z) => new T.Vector3(x, y, z);
+function galho(a, b, r0, r1, cor = [1, 1, 1], lados = 6) {
+  const d = b.clone().sub(a), g = new T.CylinderGeometry(r1, r0, d.length(), lados, 1, true);
+  g.applyMatrix4(new T.Matrix4().compose(a.clone().add(b).multiplyScalar(.5), new T.Quaternion().setFromUnitVectors(V(0, 1, 0), d.clone().normalize()), V(1, 1, 1)));
+  const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 2, u.getY(i) * d.length() * .6);
+  return pintar(g, cor);
+}
+function pintar(g, cor) { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) c.set(cor, i * 3); g.setAttribute('color', new T.BufferAttribute(c, 3)); return g; }
+
+// Cartões de folha espalhados por lóbulos. Normal aponta para fora do lóbulo.
+function copa(lobos, n, tam, r, sombra = .45) {
+  const pos = [], nor = [], uv = [], cor = [], car = [], ix = [], total = lobos.reduce((s, l) => s + l[3] * l[4], 0);
+  const cartoes = [];
+  const ymin = Math.min(...lobos.map(l => l[1] - l[4])), ymax = Math.max(...lobos.map(l => l[1] + l[4]));
+  for (const l of lobos) for (let i = 0, k = Math.max(3, Math.round(n * l[3] * l[4] / total)); i < k; i++) {
+    const a = r() * 6.283, c = r() * 2 - 1, s = Math.sqrt(1 - c * c), d = V(Math.cos(a) * s, c, Math.sin(a) * s), f = .62 + .42 * Math.sqrt(r());
+    cartoes.push([V(l[0] + d.x * l[3] * f, l[1] + d.y * l[4] * f, l[2] + d.z * l[3] * f), d, f]);
+  }
+  for (let i = cartoes.length - 1; i > 0; i--) { const j = r() * (i + 1) | 0;[cartoes[i], cartoes[j]] = [cartoes[j], cartoes[i]]; }
+  const e = new T.Euler(), q = new T.Quaternion();
+  cartoes.forEach(([p, d, f], k) => {
+    const t = tam * (.75 + r() * .5), alto = (p.y - ymin) / (ymax - ymin), w = r(), claro = (sombra + (1 - sombra) * (.35 * f + .65 * alto)) * (.95 + r() * .22);
+    q.setFromEuler(e.set(r() * 6.28, r() * 6.28, r() * 6.28));
+    const nrm = d.clone().multiplyScalar(.75).add(V(p.x * .12, .45, p.z * .12)).normalize();
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const v = V(x * t / 2, y * t / 2, 0).applyQuaternion(q).add(p); pos.push(v.x, v.y, v.z); nor.push(nrm.x, nrm.y, nrm.z); uv.push((x + 1) / 2, (y + 1) / 2); cor.push(claro, claro, claro); car.push(p.x, p.y, p.z, w);
+    }
+    ix.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+  });
+  return montar(pos, nor, uv, cor, car, ix);
+}
+// Miolo opaco dos lóbulos, para a copa não ficar vazada de longe
+function miolo(g, lobos, r, k = .5) {
+  const l = lobos.map(l => { const e = new T.IcosahedronGeometry(1, 1), p = e.attributes.position, n = p.count, u = new Float32Array(n * 2).fill(.5), c = new Float32Array(n * 3), q = new Float32Array(n * 4); const nn = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = k * (.86 + .2 * Math.sin(x * 5 + l[0]) * Math.cos(z * 6 + l[1])); nn.set([x, y * .8 + .35, z], i * 3); p.setXYZ(i, l[0] + x * l[3] * f, l[1] + y * l[4] * f, l[2] + z * l[3] * f); const v = .16 + .20 * (y * .5 + .5); c.set([v, v, v], i * 3); q.set([l[0], l[1], l[2], 2], i * 4); }
+    e.setAttribute('uv', new T.BufferAttribute(u, 2)); e.setAttribute('color', new T.BufferAttribute(c, 3)); e.setAttribute('cartao', new T.BufferAttribute(q, 4)); e.setAttribute('normal', new T.BufferAttribute(nn, 3)); e.setIndex(Array.from({ length: n }, (_, i) => i)); return e; });
+  return mergeGeometries([...l, g]);
+}
+function montar(pos, nor, uv, cor, car, ix) {
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(cor, 3)); g.setAttribute('cartao', new T.Float32BufferAttribute(car, 4)); g.setIndex(ix); return g;
+}
+function palmas(topo, n, comp, r) {
+  const pos = [], nor = [], uv = [], cor = [], car = [], ix = [];
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.4 + r(), sobe = 1.0 - k / n * 1.25, c = comp * (.85 + r() * .3), lx = -Math.sin(a), lz = Math.cos(a), w = r(), b0 = pos.length / 3;
+    for (let i = 0; i <= 5; i++) {
+      const t = i / 5, x = Math.cos(a) * c * t * .85, z = Math.sin(a) * c * t * .85, y = topo + c * (sobe * t - (1.05 + sobe * .35) * t * t), m = .52 * comp * .3;
+      for (const s of [-1, 1]) { pos.push(x + lx * m * s, y - .18 * t, z + lz * m * s); nor.push(Math.cos(a) * .3, .9, Math.sin(a) * .3); uv.push((s + 1) / 2, 1 - t); const v = .6 + .4 * t; cor.push(v, v, v); car.push(0, topo, 0, 1); }
+      if (i) { const q = b0 + i * 2; ix.push(q - 2, q - 1, q, q, q - 1, q + 1); }
+    }
+  }
+  return montar(pos, nor, uv, cor, car, ix);
+}
+
+// Cada modelo: altura e raio nominais, tronco e folhas.
+function modelo(esp, sem) {
+  const r = sorte(sem * 101 + esp * 7 + 3), tr = [], lob = [];
+  const tronco = (h, e, cor, ab = .04) => { let a = V(0, -.3, 0); for (let i = 1; i <= 4; i++) { const b = V((r() - .5) * h * ab, h * i / 4, (r() - .5) * h * ab); tr.push(galho(a, b, e * (1 - (i - 1) * .17), e * (1 - i * .17), cor)); a = b; } return a; };
+  if (esp === 0 || esp === 3 || esp === 1) {
+    const H = 10, R = esp === 1 ? 2.3 : 3.2, h0 = esp === 1 ? 4.6 : 3.2, topo = tronco(h0, .2, esp === 3 ? [.85, .78, .7] : [1, .95, .85]);
+    const n = esp === 1 ? 7 : 8;
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + r(), q = i / (n - 1), d = R * .62 * Math.sin(Math.PI * (.22 + .62 * (1 - q))) * (.8 + r() * .35), y = h0 + .6 + (H - h0 - 1.7) * q, s = R * (.62 - .16 * q) * (.85 + r() * .3), c = V(Math.cos(a) * d, y, Math.sin(a) * d);
+      lob.push([c.x, c.y, c.z, s, s * .82]); tr.push(galho(topo.clone().setY(h0 * (.72 + .28 * q)), c, .085, .03));
+    }
+    return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, esp === 3 ? 160 : 210, 1.5, r), lob, r) };
+  }
+  if (esp === 7) { const H = 20, R = 3.3, topo = tronco(17, .26, [1.5, 1.42, 1.25], .025); for (let i = 0; i < 11; i++) { const a = i * 2.4, y = 9.5 + i * .95, d = 1.7 * (1 - i / 16), c = V(Math.cos(a) * d, y, Math.sin(a) * d); lob.push([c.x, y, c.z, 1.25, 1.0]); tr.push(galho(V(topo.x * y / 17, y - 1.4, topo.z * y / 17), c, .06, .02, [1.3, 1.2, 1.1])); } return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 150, 1.45, r, .5), lob, r) }; }
+  if (esp === 2) {
+    const H = 14, R = 3.6; tronco(12.6, .27, [.8, .7, .62], .01);
+    for (let k = 0; k < 5; k++) { const y = 9 + k * 1.05, c = 3.3 - Math.abs(k - 2.2) * .5, m = 7; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + k * .5, p = V(Math.cos(a) * c, y + .75 + r() * .3, Math.sin(a) * c); tr.push(galho(V(0, y, 0), p, .055, .03, [.7, .62, .55], 4)); lob.push([p.x, p.y + .12, p.z, .62, .34], [p.x * .72, p.y - .02, p.z * .72, .45, .26]); } }
+    return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 230, 1.0, r, .5), lob, r) };
+  }
+  if (esp === 4) { const H = 9, R = 3; tronco(7.2, .15, [1.25, 1.2, 1.12], .012); return { H, R, tr, folha: palmas(7.1, 17, 3.3, r) }; }
+  if (esp === 5) { const H = 4, R = 1.7; const topo = tronco(1.1, .09, [.9, .85, .75]); for (let i = 0; i < 6; i++) { const a = i * 1.05, c = V(Math.cos(a) * .62, 1.7 + (i % 3) * .55, Math.sin(a) * .62); lob.push([c.x, c.y, c.z, .85, .8]); tr.push(galho(topo, c, .04, .02)); } lob.push([0, 3, 0, .8, .75]); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 100, .8, r, .42), lob, r) }; }
+  const H = 2, R = 1.1; for (let i = 0; i < 4; i++) { const a = i * 1.7; lob.push([Math.cos(a) * .4, .75 + r() * .5, Math.sin(a) * .4, .62, .6]); } tr.push(galho(V(0, -.2, 0), V(0, .9, 0), .05, .02)); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 26, .85, r, .4), lob, r) };
+}
+
+const TOM = { 0: [0x8fb45a, 0xa9c465, 0x7fa551], 1: [0x86aa5c, 0x9bbb62, 0x76995a], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x9dba62, 0xabc46c, 0x90ae5c], 5: [0x78a850, 0x86b456, 0x6e9d4a], 6: [0x8db05c, 0xa6bd69, 0x7a9c52], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e] };
+export const NOMES = ['Copa larga', 'Copa alta', 'Araucária', 'Ipê', 'Jerivá', 'Frutífera', 'Arbusto', 'Eucalipto'];
+
+export function criarPlantas(cena, texAlt, texMasc, leve) {
+  const grupo = new T.Group(), dentroMata = new T.Group(); cena.add(grupo, dentroMata); grupo.add(dentroMata);
+  const mats = { folha: materialFolha('folha'), arbusto: materialFolha('arbusto'), agulha: materialFolha('agulha'), palma: materialFolha('palma'), fruta: materialFolha('fruta'), flor: materialFolha('flor') };
+  const matDe = [mats.folha, mats.folha, mats.agulha, materialFolha('folha'), mats.palma, materialFolha('folha'), mats.arbusto, mats.folha];
+  const lotes = [], bruta = [...sitio.vegetacao];
+  // vizinhança ilustrativa: manchas de árvore além da borda
+  const r = sorte(12), fora = [];
+  for (let i = 0; i < (leve ? 260 : 620); i++) { const a = r() * 6.28, d = 14 + r() ** 1.4 * 330, x = Math.cos(a) * (L / 2 + d), z = Math.sin(a) * (P / 2 + d); if (Math.abs(x) < L / 2 + 6 && Math.abs(z) < P / 2 + 6) continue; if (z > P / 2 - 6 && z < P / 2 + 14) continue; if (Math.sin(x * .028) + Math.sin(z * .021 + 2) < .15 && r() > .06) continue; const h = 8 + r() * 6; fora.push([x, z, h, h * .3, r() < .6 ? 0 : 1, r() * 6]); }
+  const novas = []; // árvores das propostas
+  for (let esp = 0; esp < 8; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
+    const mod = modelo(esp, v), tr = mergeGeometries(mod.tr), da = bruta.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v), df = fora.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v);
+    if (leve) { const f = (mod.fixo || 0) * 3; mod.folha.setDrawRange(0, f + Math.round((mod.folha.index.count - f) / 6 * .8) * 6); }
+    const fz = (lista, extra) => {
+      const n = lista.length + extra; if (!n) return null;
+      const a = new T.InstancedMesh(mod.folha, matDe[esp], n), b = new T.InstancedMesh(tr, mCasca, n);
+      for (const m of [a, b]) { m.castShadow = true; m.receiveShadow = m === a ? !leve : true; m.frustumCulled = false; }
+      return { esp, H: mod.H, R: mod.R, lista, a, b, v };
+    };
+    const l = fz(da, esp === 6 ? 0 : 60), f = fz(df, 0);
+    if (l) { lotes.push(l); grupo.add(l.a, l.b); } if (f) { f.fora = true; lotes.push(f); f.a.castShadow = f.b.castShadow = false; }
+  }
+  const foraG = new T.Group(); lotes.filter(l => l.fora).forEach(l => foraG.add(l.a, l.b));
+
+  const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Vector3(), O = new T.Vector3(), Y = V(0, 1, 0), C = new T.Color();
+  function plantar(obras = [], extras = []) { // refaz posições; esconde o que está debaixo de obra
+    const livres = obras.filter(o => o.pol);
+    let tiradas = 0;
+    for (const l of lotes) {
+      const todos = l.fora ? l.lista : [...l.lista, ...extras.filter((e, i) => e[4] === l.esp && i % (leve ? 2 : 3) === l.v)];
+      let n = 0;
+      for (const [x, z, h, raio, , giro] of todos) {
+        if (!l.fora && l.esp !== 9 && livres.some(o => Math.hypot(o.x - x, o.z - z) < o.alcance && (dentro(o.pol, x, z) || distPoligono(o.pol, x, z) < 1.1))) { if (l.esp !== 6) tiradas++; continue; }
+        M.compose(O.set(x, (l.fora ? alturaEntorno(x, z) : altura(x, z)) - .05, z), Q.setFromAxisAngle(Y, giro), E.set(raio / l.R, h / l.H, raio / l.R));
+        const s = Math.abs(Math.sin(x * 12.9 + z * 78.2)); C.set(TOM[l.esp][s * 3 | 0]).multiplyScalar(.92 + s * .3 % .3);
+        l.a.setMatrixAt(n, M); l.b.setMatrixAt(n, M); l.a.setColorAt(n, C); n++;
+        if (n >= l.a.instanceMatrix.count) break;
+      }
+      l.a.count = l.b.count = n; l.a.instanceMatrix.needsUpdate = l.b.instanceMatrix.needsUpdate = true; if (l.a.instanceColor) l.a.instanceColor.needsUpdate = true;
+    }
+    return tiradas;
+  }
+
+  // lavoura em linha
+  const cult = new T.Group(); grupo.add(cult);
+  const cruz = (w, h, n = 2) => mergeGeometries(Array.from({ length: n }, (_, i) => new T.PlaneGeometry(w, h).translate(0, h / 2, 0).rotateY(i * Math.PI / n + .3)));
+  const gCult = cruz(.95, .8), nc = gCult.attributes.normal; for (let i = 0; i < nc.count; i++) nc.setXYZ(i, 0, 1, 0);
+  const pes = [], rl = sorte(5);
+  for (const it of sitio.itens.filter(i => i.tipo === 'lavoura')) { const xs = it.pts.map(p => p[0]), zs = it.pts.map(p => p[1]), px = leve ? 1.1 : .72, pz = leve ? 1.25 : .9; for (let z = Math.min(...zs); z < Math.max(...zs); z += pz) for (let x = Math.min(...xs); x < Math.max(...xs); x += px) if (dentro(it.pts, x, z) && Math.abs(x) < L / 2 - .5) pes.push([x + (rl() - .5) * .2, z + (rl() - .5) * .12, rl()]); }
+  const mCult = new T.MeshStandardMaterial({ alphaTest: .4, side: T.DoubleSide, roughness: .9, envMapIntensity: .5, map: lavouraTex('soja') });
+  mCult.onBeforeCompile = s => { Object.assign(s.uniforms, { tVento: uVento, uForca }); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float tVento,uForca;').replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\nvec4 oi=instanceMatrix*vec4(0.,0.,0.,1.);transformed.x+=sin(tVento*2.+oi.x*.35+oi.z*.2)*.09*uForca*position.y;\n#endif`); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;'); };
+  const mPes = new T.InstancedMesh(gCult, mCult, pes.length); mPes.receiveShadow = true; mPes.frustumCulled = false; cult.add(mPes);
+  let est = null;
+  function plantarLavoura(e, obras = []) {
+    est = e; const porte = e.porte, soja = e.cultura === 'soja', livres = obras.filter(o => o.pol);
+    mCult.map = lavouraTex(soja ? 'soja' : 'trigo'); mCult.needsUpdate = true;
+    mCult.color.set(soja ? 0x7fa04c : e.cultura === 'trigoMaduro' ? 0xd6bd83 : e.cultura === 'palha' ? 0xc2a878 : 0x86a852);
+    mPes.visible = e.cultura !== 'nua'; if (!mPes.visible) return;
+    let n = 0;
+    for (const [x, z, k] of pes) { if (livres.some(o => Math.hypot(o.x - x, o.z - z) < o.alcance && dentro(o.pol, x, z))) continue; const h = Math.max(.18, porte * (soja ? 1 : 1.15)) * (.8 + k * .4); M.compose(O.set(x, altura(x, z) - .03, z), Q.setFromAxisAngle(Y, k * 6.28), E.set(soja ? .5 + porte * .6 : .95, h, soja ? .5 + porte * .6 : .95)); mPes.setMatrixAt(n++, M); }
+    mPes.count = n; mPes.instanceMatrix.needsUpdate = true;
+  }
+
+  // taboa e capim alto na beira dos açudes
+  const gT = cruz(1.1, 1.5, 3), nt = gT.attributes.normal; for (let i = 0; i < nt.count; i++) nt.setXYZ(i, 0, 1, 0);
+  const beira = [], rb = sorte(31);
+  for (const it of sitio.itens.filter(i => i.tipo === 'acude')) { const p = afastar(it.pts, .5); p.forEach((a, i) => { const b = p[(i + 1) % p.length], c = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < c; d += .55) { if (Math.sin(d * .35 + i * 2.1 + it.pts.length) < -.15) continue; const t = d / c, o = (rb() - .5) * 1.1; beira.push([a[0] + (b[0] - a[0]) * t + o, a[1] + (b[1] - a[1]) * t + (rb() - .5) * 1.1, rb()]); } }); }
+  const mT = new T.MeshStandardMaterial({ map: capim(), alphaTest: .4, side: T.DoubleSide, color: 0x8fa352, roughness: .9, envMapIntensity: .5 }); mT.onBeforeCompile = mCult.onBeforeCompile;
+  const iT = new T.InstancedMesh(gT, mT, beira.length); iT.receiveShadow = true; iT.castShadow = false; iT.frustumCulled = false; grupo.add(iT);
+  beira.forEach(([x, z, k], i) => iT.setMatrixAt(i, M.compose(O.set(x, altura(x, z) - .05, z), Q.setFromAxisAngle(Y, k * 6), E.set(.7 + k * .5, .5 + k * .75, .7 + k * .5))));
+
+  // capim que acompanha a câmera; altura e lugar saem de textura, sem custo no processador
+  const nCap = leve ? 7000 : 26000, RAIO = 30, gC = cruz(.62, .42, 2), nn = gC.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0);
+  const ig = new T.InstancedBufferGeometry(); ig.index = gC.index; for (const k of ['position', 'normal', 'uv']) ig.setAttribute(k, gC.attributes[k]);
+  const s4 = new Float32Array(nCap * 4), rc = sorte(2); for (let i = 0; i < s4.length; i++) s4[i] = rc(); ig.setAttribute('sorteio', new T.InstancedBufferAttribute(s4, 4)); ig.instanceCount = nCap;
+  const uC = { foco: { value: new T.Vector3() }, tAlt: { value: texAlt }, tMasc: { value: texMasc } };
+  const mC = new T.MeshStandardMaterial({ map: capim(), alphaTest: .42, side: T.DoubleSide, color: 0x93a850, roughness: .9, envMapIntensity: .5 });
+  mC.onBeforeCompile = s => {
+    Object.assign(s.uniforms, uC, { tVento: uVento, uForca });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 sorteio;uniform vec3 foco;uniform sampler2D tAlt,tMasc;uniform float tVento,uForca;varying float vTom;
+      float alt(vec2 p){vec2 g=(p/vec2(${L.toFixed(3)},${P.toFixed(3)})+.5)*vec2(textureSize(tAlt,0)-1);ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);return mix(mix(texelFetch(tAlt,i,0).r,texelFetch(tAlt,i+ivec2(1,0),0).r,f.x),mix(texelFetch(tAlt,i+ivec2(0,1),0).r,texelFetch(tAlt,i+ivec2(1,1),0).r,f.x),f.y);}`)
+      .replace('#include <begin_vertex>', `vec2 c=sorteio.xy*${(RAIO * 2).toFixed(1)};c=foco.xz+mod(c-foco.xz,${(RAIO * 2).toFixed(1)})-${RAIO.toFixed(1)};
+        vec2 q=c/vec2(${L.toFixed(3)},${P.toFixed(3)})+.5;float d=length(c-foco.xz);vec3 mm=texture2D(tMasc,vec2(q.x,1.-q.y)).rgb;
+        float k=step(sorteio.z,mm.r*.95+mm.g*.12)*(1.-smoothstep(${(RAIO * .6).toFixed(1)},${RAIO.toFixed(1)},d))*step(0.,min(min(q.x,q.y),min(1.-q.x,1.-q.y)))*foco.y;
+        float a=sorteio.w*6.283;vec3 transformed=position*k*(.55+.9*fract(sorteio.w*7.3));transformed.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*transformed.xz;
+        transformed.x+=sin(tVento*2.2+c.x*.6+c.y*.4)*.10*uForca*transformed.y;transformed+=vec3(c.x,alt(c)-.02,c.y);vTom=fract(sorteio.w*3.7);`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTom;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=.72+.5*vTom;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
+  };
+  const relva = new T.Mesh(ig, mC); relva.frustumCulled = false; relva.receiveShadow = true; grupo.add(relva);
+
+  function estacaoPlantas(e, obras) {
+    for (const k of ['folha', 'arbusto']) mats[k].userData.queda.value = e.frio * .45;
+    const flor = e.florIpe > .3;
+    for (const l of lotes) { if (l.esp === 3) { l.a.material = flor ? mats.flor : matDe[3]; l.a.material.userData.queda.value = flor ? 0 : e.frio * .8; l.a.material.color.set(flor ? 0xffffff : 0xffffff); } if (l.esp === 5) l.a.material = e.fruta > .4 ? mats.fruta : matDe[5]; }
+    mats.flor.color.setRGB(2.1, 1.25, 2.0);
+    mats.folha.color.set(0xffffff).lerp(new T.Color(0xd9c79a), e.frio * .4);
+    mC.color.set(0x93a850).lerp(new T.Color(0xc0aa6c), e.frio * .7); mT.color.set(0x8fa352).lerp(new T.Color(0xc4ad72), e.frio * .75);
+    plantarLavoura(e, obras);
+  }
+  return { grupo, foraG, plantar, estacaoPlantas, relvaFoco: uC.foco.value, total: bruta.filter(p => p[4] !== 6).length };
+}

@@ -1,0 +1,353 @@
+// Liga a cena, os modos e os painéis.
+import * as T from 'three';
+import { OrbitControls } from '../vendor/OrbitControls.js';
+import * as B from './base.js';
+import { criarCeu, tempo, estacao } from './ceu.js';
+import { criarTerreno, criarEntorno, criarAcudes, malhaAgua, materialAgua, uChao } from './terreno.js';
+import { criarPlantas, uVento, uForca, NOMES } from './plantas.js';
+import { criarConstrucoes, criarLinhas, criarTraco, criarAnimais, predio, painelSolar, caixaDagua, mJanela } from './obras.js';
+import { CATALOGO, projeto, carregar, marcar, concluir, desfazer, pode, comPoligono, mudas, copia, validar } from './projeto.js';
+import { som } from './som.js';
+
+const { sitio, L, P, altura, num } = B, $ = s => document.querySelector(s), tela = $('#cena');
+const V = (x, y, z) => new T.Vector3(x, y, z), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const celular = matchMedia('(pointer:coarse)').matches, leve = celular || innerWidth < 760, calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const passo = (t, p) => { $('#espera-texto').textContent = t; $('#espera-barra').style.width = p + '%'; return new Promise(r => setTimeout(r, 16)); };
+
+let render;
+try { render = new T.WebGLRenderer({ canvas: tela, antialias: true, powerPreference: 'high-performance' }); }
+catch { $('#espera-texto').textContent = 'Este navegador não abriu a parte 3D. Ative a aceleração de hardware ou tente pelo Chrome, Edge ou Safari atual.'; throw new Error('sem WebGL'); }
+let nitidez = Math.min(devicePixelRatio, leve ? 1.6 : 1.75);
+render.setPixelRatio(nitidez); render.shadowMap.enabled = true; render.shadowMap.type = T.PCFSoftShadowMap; render.toneMapping = T.ACESFilmicToneMapping;
+const cena = new T.Scene(), cam = new T.PerspectiveCamera(42, 1, .3, 2600);
+
+const carregarTex = (u, cor = true) => new Promise((ok, erro) => new T.TextureLoader().load(u, t => { if (cor) t.colorSpace = T.SRGBColorSpace; t.anisotropy = render.capabilities.getMaxAnisotropy(); ok(t); }, undefined, erro));
+await passo('Abrindo o terreno', 15);
+let tex;
+try { const [solo, foto, mascaras] = await Promise.all([carregarTex('dados/solo.jpg'), carregarTex('dados/foto.jpg'), carregarTex('dados/mascaras.png', false)]); tex = { solo, foto, mascaras }; }
+catch { $('#espera-texto').textContent = 'As imagens do terreno não carregaram. Recarregue a página.'; throw new Error('sem texturas'); }
+const ceu = criarCeu(cena, render); ceu.luz.shadow.mapSize.setScalar(leve ? 2048 : 4096);
+const terreno = criarTerreno(cena, tex), entorno = criarEntorno(cena), agua = criarAcudes(cena);
+await passo('Plantando as matas', 45);
+const plantas = criarPlantas(cena, terreno.texAlt, tex.mascaras, leve); entorno.add(plantas.foraG);
+await passo('Erguendo as construções', 75);
+const construcoes = criarConstrucoes(cena), linhas = criarLinhas(cena), traco = criarTraco(cena), animais = criarAnimais(cena), gObras = new T.Group(); cena.add(gObras);
+const foraDoCorte = v => { terreno.corte.visible = terreno.tampa.visible = !v; entorno.visible = v; };
+
+// ---------- tempo ----------
+let atual, contas = {}, tiradas = 0;
+function mudarTempo(completo = true) {
+  atual = ceu.atualizar(completo); mJanela.emissiveIntensity = atual.noite * 2.2; som.hora(atual.noite);
+}
+function mudarEstacao() { const e = estacao(tempo.mes); uChao.frio.value = e.frio; plantas.estacaoPlantas(e, comPoligono()); }
+
+// ---------- propostas na cena ----------
+const TIPO = { mata: 'Mata', lavoura: 'Lavoura', pasto: 'Pasto', horta: 'Horta', pomar: 'Pomar', acude: 'Açude', caminho: 'Caminho', cerca: 'Cerca', rede: 'Rede elétrica', construcao: 'Construção', arvore: 'Árvore' };
+const soltar = g => g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+function refazerObras() {
+  gObras.children.slice().forEach(c => { gObras.remove(c); soltar(c); });
+  const ativas = projeto.visivel ? projeto.obras : [], pol = comPoligono();
+  contas = B.moldarTerreno(ativas); terreno.refazer();
+  for (const o of ativas) {
+    let g; const c = contas[o.id];
+    if (o.tipo === 'lago') { if (!c) continue; g = new T.Group(); const m = malhaAgua(B.afastar(B.poligonoObra(o), .6), materialAgua(0x46584a)); m.position.y = c.nivel; g.add(m); }
+    else if (o.tipo === 'painel') g = painelSolar(o); else if (o.tipo === 'caixa') g = caixaDagua(o);
+    else if (o.uso) g = predio({ ...o, fundo: o.plato ? 1.4 : 3 });
+    else { const p = B.poligonoObra(o); g = new T.Group(); g.userData.area = p; }
+    if (o.tipo !== 'lago' && !g.userData.area) { const alto = o.plato && c ? c.piso : Math.max(...B.poligonoObra(o).map(p => altura(...p)), altura(o.x, o.z)); g.position.set(o.x, alto + (o.uso ? .12 : 0), o.z); g.rotation.y = o.giro; }
+    g.userData.obra = o; g.traverse(q => q.userData.dono = g); gObras.add(g);
+  }
+  tiradas = plantas.plantar(pol, mudas()); plantas.estacaoPlantas(estacao(tempo.mes), pol); ceu.luz.shadow.needsUpdate = true;
+}
+
+// ---------- destaque da seleção ----------
+const marca = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .95, side: T.DoubleSide, depthTest: false })); marca.renderOrder = 5; cena.add(marca);
+function fita(pts, fechado, larg = .35, alto = .25) {
+  const q = [], n = pts.length;
+  for (let i = 0; i < (fechado ? n : n - 1); i++) { const a = pts[i], b = pts[(i + 1) % n], c = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(c / 1)); for (let j = 0; j < k; j++) q.push([a[0] + (b[0] - a[0]) * j / k, a[1] + (b[1] - a[1]) * j / k]); }
+  if (fechado) q.push(q[0]); else q.push(pts[n - 1]);
+  const pos = [], ix = [];
+  q.forEach(([x, z], i) => { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l * larg / 2, nz = (b[0] - a[0]) / l * larg / 2; for (const s of [1, -1]) { const X = x + nx * s, Z = z + nz * s; pos.push(X, altura(X, Z) + alto, Z); } if (i) { const k = i * 2; ix.push(k - 2, k - 1, k, k, k - 1, k + 1); } });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); return g;
+}
+const circulo = (x, z, r) => Array.from({ length: 32 }, (_, i) => [x + Math.cos(i / 32 * 6.2832) * r, z + Math.sin(i / 32 * 6.2832) * r]);
+let escolhido = null, obra = null;
+function destacar() {
+  marca.geometry.dispose(); let g = null, acima = .25;
+  if (obra && projeto.visivel) g = fita(B.poligonoObra(obra), true, .3);
+  else if (escolhido) { const p = escolhido.pts; const cx = distCam() > 120 ? .8 : .35; g = p.length === 1 ? fita(circulo(...p[0], escolhido.raio || 2), true, cx, acima) : fita(p, !['caminho', 'cerca', 'rede'].includes(escolhido.tipo), cx, acima); }
+  marca.geometry = g || new T.BufferGeometry(); marca.visible = !!g;
+}
+
+// ---------- câmera ----------
+const orb = new OrbitControls(cam, tela);
+Object.assign(orb, { enableDamping: !calmo, dampingFactor: .08, minDistance: 7, maxDistance: 620, maxPolarAngle: 1.52, zoomToCursor: true, screenSpacePanning: false });
+orb.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.PAN };
+const distCam = () => cam.position.distanceTo(orb.target);
+let voo = null;
+function voar(pos, alvo, dur = 1.6, fim) {
+  if (calmo) dur = 0;
+  voo = { p0: cam.position.clone(), a0: orb.target.clone(), p1: pos, a1: alvo, t: 0, dur, fim };
+  if (!dur) { cam.position.copy(pos); orb.target.copy(alvo); cam.lookAt(alvo); voo = null; fim?.(); }
+}
+const em = (x, z, dy = 0) => V(x, altura(x, z) + dy, z);
+// Vista de um ponto: distância, ângulo na planta (0 olha para o alto da planta) e altura do olhar em graus
+function vista(x, z, d, giro = 0, sobe = 35) { const a = giro * Math.PI / 180, e = sobe * Math.PI / 180, t = em(x, z, 1.5); return [t.clone().add(V(Math.sin(a) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d)), t]; }
+const item = n => sitio.itens.find(i => i.nome === n), c = n => B.centro(item(n).pts);
+const encaixe = () => Math.max(1, 1.02 / Math.max(.4, cam.aspect));
+const VISTAS = {
+  Geral: () => cam.aspect < .8 ? vista(0, 6, 640 * Math.max(1, .46 / cam.aspect), 16, 48) : vista(2, 14, 405 * encaixe(), 40, 33), Construções: () => vista(-4, 82, 74 * encaixe(), 32, 27), Açudes: () => vista(-10, -52, 92 * encaixe(), 24, 27),
+  Lavoura: () => vista(...c('Lavoura central'), 62 * encaixe(), -35, 20), Mata: () => vista(2, -112, 100 * encaixe(), -28, 24), 'De cima': () => vista(0, 14, 500 * Math.max(1, .52 / cam.aspect), 0, 89.9),
+};
+let modo = 'explorar';
+const andar = { yaw: 0, pitch: 0, vel: V(0, 0, 0), alt: 1.65 }, teclas = new Set(), joy = { x: 0, y: 0 };
+const barrado = (x, z) => sitio.itens.some(i => i.tipo === 'construcao' && i.telhado !== 'plastico' && Math.abs(i.pts[0][0] - x) < 40 && (B.dentro(i.pts, x, z) || B.distPoligono(i.pts, x, z) < .4)) || sitio.itens.some(i => i.tipo === 'acude' && B.dentro(i.pts, x, z) && altura(x, z) < i.nivelAtual - .35) || comPoligono().some(o => o.uso && !['estufa', 'quiosque'].includes(o.uso) && B.dentro(o.pol, x, z));
+function comecarCaminhada(x, z, olhar) {
+  [x, z] = [B.limitar(x, -L / 2 + 2, L / 2 - 2), B.limitar(z, -P / 2 + 2, P / 2 - 2)];
+  for (let r = 1; barrado(x, z) && r < 60; r++) { const a = r * 2.4; const q = [x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5]; if (B.dentroDoModelo(...q) && !barrado(...q)) [x, z] = q; }
+  const d = olhar ? V(olhar[0] - x, 0, olhar[1] - z) : orb.target.clone().sub(cam.position); andar.yaw = Math.atan2(-d.x, -d.z); andar.pitch = -.04;
+  const p = em(x, z, andar.alt), f = V(-Math.sin(andar.yaw), -.04, -Math.cos(andar.yaw)); foraDoCorte(true);
+  voar(p, p.clone().addScaledVector(f, 5), 1.8);
+}
+
+// ---------- modos ----------
+const dica = t => { const d = $('#dica'); d.textContent = t; d.classList.toggle('some', !t); clearTimeout(dica.r); if (t) dica.r = setTimeout(() => d.classList.add('some'), 9000); };
+const DICAS = {
+  explorar: celular ? 'Arraste para girar, use dois dedos para aproximar e mover. Toque em algo para saber o que é.' : 'Arraste para girar, role para aproximar, botão direito para mover. Clique em algo para saber o que é.',
+  caminhar: celular ? 'Use a alavanca para andar e arraste a tela para olhar. Toque no chão para ir até lá.' : 'W A S D ou setas para andar, Shift para correr. Arraste para olhar. Clique no chão para ir até lá.',
+  medir: 'Clique no terreno para marcar pontos. Dois pontos dão a distância e o perfil. Três ou mais dão a área.', projetar: 'Escolha uma obra e clique no terreno para colocá-la.',
+};
+function mudarModo(m, opc = {}) {
+  if (modo === 'passeio' && m !== 'passeio') pararPasseio();
+  const antes = modo; modo = m; escolhido = null; obra = null; colocar = null;
+  document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === m));
+  orb.enabled = m !== 'caminhar'; $('#alavanca').hidden = !(m === 'caminhar' && celular); cam.fov = m === 'caminhar' ? 62 : 42; enquadrar();
+  tela.classList.toggle('mira', m === 'medir'); limparMedida(m === 'medir'); destacar();
+  if (m === 'caminhar') { fecharPainel(); let t = orb.target; if (!opc.em) opc.em = distCam() > 140 ? [12, 134] : [t.x, t.z]; comecarCaminhada(...opc.em, distCam() > 140 ? [8, 96] : null); }
+  else if (antes === 'caminhar') { foraDoCorte(camadas.entorno); const p = cam.position, f = V(-Math.sin(andar.yaw), 0, -Math.cos(andar.yaw)), t = p.clone().addScaledVector(f, 10); t.y = altura(t.x, t.z); orb.target.copy(t); voar(t.clone().addScaledVector(f, -38).add(V(0, 26, 0)), t, 1.4); }
+  if (m === 'passeio') { fecharPainel(); comecarPasseio(); } else if (m === 'projetar') { abrirPainel('projetar'); } else if (m === 'medir') { abrirPainel('medir'); } else if (m === 'explorar' && ['projetar', 'medir', 'item'].includes(aberto)) fecharPainel();
+  dica(DICAS[m] || '');
+}
+
+// ---------- passeio guiado ----------
+const PARADAS = [
+  ['O sítio inteiro', 'A estrada passa na parte alta. O terreno desce uns 15 metros até a mata, pelas cotas estimadas.', () => VISTAS.Geral()],
+  ['Chegada', 'O acesso sai da estrada e corta o terreiro entre a casa e os galpões.', () => vista(10, 128, 46, 12, 20)],
+  ['Casas e galpões', 'Doze construções na planta. Os nomes ainda são provisórios.', () => vista(-6, 86, 58, 40, 24)],
+  ['Pomar e estufa', 'O Google Earth mostra esta parte diferente: um cercado de terra no lugar da estufa. Falta saber qual das duas fotos é a atual.', () => vista(42, 88, 66, 24, 28)],
+  ['Açudes do meio', 'Três açudes em degrau. A cor da água veio da foto.', () => vista(-20, 30, 56, 34, 24)],
+  ['Lavoura central', 'A cultura muda com o mês escolhido em Sol e estação: soja no verão, trigo no inverno.', () => vista(...c('Lavoura central'), 60, -48, 18)],
+  ['Açude maior', 'O espelho d\'água maior do sítio encosta na mata.', () => vista(...c('Açude 2'), 50, 30, 20)],
+  ['Mata do fundo', 'O ponto mais baixo. Se houver um córrego aqui, muda o que pode ser construído por perto. Vale conferir no local.', () => vista(-4, -128, 84, -20, 22)],
+];
+let parada = 0, relogio = null, tocando = true;
+function pararPasseio() { clearTimeout(relogio); relogio = null; $('#legenda').hidden = true; foraDoCorte(camadas.entorno); }
+function comecarPasseio() { foraDoCorte(true); tocando = !calmo; irParada(0); }
+function irParada(i) {
+  parada = (i + PARADAS.length) % PARADAS.length; const [t, d, v] = PARADAS[parada], l = $('#legenda'); clearTimeout(relogio); l.hidden = false;
+  l.innerHTML = `<h2>${esc(t)}</h2><p>${esc(d)}</p><div class="linha"><button class="bt" id="ps-a">Anterior</button><button class="bt" id="ps-t">${tocando ? 'Pausar' : 'Continuar'}</button><button class="bt forte" id="ps-p">Próxima</button><button class="bt" id="ps-c">Caminhar aqui</button></div>`;
+  const [p, a] = v(); voar(p, a, 3.4);
+  if (tocando) relogio = setTimeout(() => irParada(parada + 1), 10500);
+  $('#ps-a').onclick = () => irParada(parada - 1); $('#ps-p').onclick = () => irParada(parada + 1); $('#ps-t').onclick = () => { tocando = !tocando; irParada(parada); }; $('#ps-c').onclick = () => mudarModo('caminhar', { em: [a.x, a.z] });
+}
+
+// ---------- escolher com o clique ----------
+const raio = new T.Raycaster(), ponto = new T.Vector2();
+function mirar(e) { const r = tela.getBoundingClientRect(); ponto.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); raio.setFromCamera(ponto, cam); }
+function noChao() { // marcha pelo relevo
+  const o = raio.ray.origin, d = raio.ray.direction; let t = 0, ant = 0;
+  for (let i = 0; i < 1500; i++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t; if (B.dentroDoModelo(x, z)) { const f = y - altura(x, z); if (f < 0) { let a = ant, b = t; for (let k = 0; k < 16; k++) { const m = (a + b) / 2; o.y + d.y * m < altura(o.x + d.x * m, o.z + d.z * m) ? b = m : a = m; } return V(o.x + d.x * b, o.y + d.y * b, o.z + d.z * b); } ant = t; t += Math.max(.15, f * .4); } else { ant = t; t += d.y < 0 && y > 30 ? Math.max(.6, (y - 30) * .5) : .8; } if (t > 1500) break; }
+  return null;
+}
+function alvoDe(grupo) { if (!grupo.visible) return null; const h = raio.intersectObject(grupo, true)[0]; return h && { d: h.distance, g: h.object.userData.dono }; }
+const PRIOR = { arvore: 0, construcao: 1, acude: 2, horta: 3, pomar: 4, cerca: 5, caminho: 5, lavoura: 6, pasto: 7, mata: 8 };
+function itemEm(x, z) {
+  return sitio.itens.filter(i => i.tipo === 'arvore' ? Math.hypot(i.pts[0][0] - x, i.pts[0][1] - z) < i.raio : i.tipo === 'caminho' ? i.pts.some((p, k) => k && B.distSegmento(x, z, i.pts[k - 1], p) < i.largura / 2) : ['cerca', 'rede'].includes(i.tipo) ? i.pts.some((p, k) => k && B.distSegmento(x, z, i.pts[k - 1], p) < .8) : B.dentro(i.pts, x, z)).sort((a, b) => (PRIOR[a.tipo] ?? 9) - (PRIOR[b.tipo] ?? 9))[0];
+}
+let baixo = null, colocar = null, arrasto = null;
+tela.addEventListener('pointerdown', e => {
+  baixo = { x: e.clientX, y: e.clientY, t: performance.now(), n: (baixo?.solto === false ? 2 : 1), solto: false }; dica('');
+  if (modo === 'explorar' || modo === 'projetar') voo = null;
+  if (modo === 'projetar' && obra && !colocar && e.button === 0 && e.isPrimary) {
+    mirar(e); const h = noChao(), g = alvoDe(gObras);
+    if (g?.g.userData.obra === obra || h && B.dentro(B.poligonoObra(obra), h.x, h.z)) { arrasto = { dx: obra.x - h?.x || 0, dz: obra.z - h?.z || 0, antes: copia(), moveu: false }; orb.enabled = false; tela.setPointerCapture(e.pointerId); }
+  }
+});
+tela.addEventListener('pointermove', e => {
+  if (arrasto) { if (!arrasto.moveu && Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 5) return; if (!arrasto.moveu) { marcar(); arrasto.moveu = true; } mirar(e); const h = noChao(); if (h) { obra.x = B.limitar(h.x + arrasto.dx, -L / 2, L / 2); obra.z = B.limitar(h.z + arrasto.dz, -P / 2, P / 2); const g = gObras.children.find(q => q.userData.obra === obra); if (g && obra.tipo !== 'lago') g.position.set(obra.x, altura(obra.x, obra.z) + .2, obra.z); destacar(); } return; }
+  if (modo === 'caminhar' && baixo && !baixo.solto && e.isPrimary) { andar.yaw += (e.movementX || 0) * .0042; andar.pitch = B.limitar(andar.pitch + (e.movementY || 0) * .0036, -1.2, 1.1); }
+});
+const solta = e => {
+  if (!baixo) return; const curto = Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 7 && performance.now() - baixo.t < 500 && baixo.n === 1; baixo.solto = true;
+  if (arrasto) { const m = arrasto.moveu; arrasto = null; orb.enabled = true; if (m) { concluir(); refazerObras(); destacar(); abrirPainel('projetar'); } return; }
+  if (e.type === 'pointerup' && curto && e.button === 0) clicar(e);
+};
+tela.addEventListener('pointerup', solta); tela.addEventListener('pointercancel', solta);
+function clicar(e) {
+  mirar(e); const h = noChao();
+  if (modo === 'medir') { if (h) { medida.push([h.x, h.z]); desenharMedida(); } return; }
+  if (modo === 'projetar') {
+    if (colocar && h) { marcar(); const m = CATALOGO[colocar], { ico, passo: _, ...r } = m; obra = { id: 'o' + Date.now().toString(36), tipo: colocar, x: h.x, z: h.z, giro: 0, ...r }; projeto.obras.push(obra); projeto.visivel = true; colocar = null; tela.classList.remove('mira'); concluir(); refazerObras(); destacar(); abrirPainel('projetar'); dica('Arraste a obra para mudar de lugar.'); return; }
+    const g = alvoDe(gObras); obra = g?.g.userData.obra || (h && projeto.visivel && projeto.obras.find(o => B.dentro(B.poligonoObra(o), h.x, h.z))) || null; destacar(); abrirPainel('projetar'); return;
+  }
+  if (modo === 'caminhar') { if (h && h.distanceTo(cam.position) < 160 && !barrado(h.x, h.z)) { const p = V(h.x, h.y + andar.alt, h.z), d = B.limitar(h.distanceTo(cam.position) / 9, .6, 5), f = olhar(); voar(p, p.clone().add(f.multiplyScalar(5)), d); } return; }
+  const g = alvoDe(construcoes), dc = h ? h.distanceTo(cam.position) : Infinity;
+  escolher(g && g.d < dc + .5 ? g.g.userData.item : h ? itemEm(h.x, h.z) : null, h);
+}
+function escolher(it, onde) { escolhido = it || null; pontoClicado = onde; destacar(); if (it) abrirPainel('item'); else if (aberto === 'item') fecharPainel(); }
+let pontoClicado = null;
+const irAte = it => { const [x, z] = B.centro(it.pts), s = it.pts.length > 1 ? Math.max(...it.pts.map(p => Math.hypot(p[0] - x, p[1] - z))) : it.raio || 4, d = B.limitar(s * 2.9 * encaixe(), 24, 300); const [p, a] = vista(x, z, d, 32, 34); voar(p, a); };
+
+// ---------- medir ----------
+let medida = []; const gMed = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({ color: 0xfff3c9, depthTest: false, side: T.DoubleSide })); gMed.renderOrder = 6; cena.add(gMed);
+function limparMedida(manter) { medida = []; if (typeof desenharMedida === 'function') desenharMedida(!manter); }
+function desenharMedida(quieto) { gMed.geometry.dispose(); gMed.geometry = medida.length > 1 ? fita(medida, false, distCam() > 130 ? .8 : .3, .3) : medida.length ? fita(circulo(...medida[0], .7), true, .3, .3) : new T.BufferGeometry(); if (!quieto && modo === 'medir') abrirPainel('medir'); }
+function perfilSVG(pts) {
+  const c = B.comprimento(pts), n = 90, y = Array.from({ length: n + 1 }, (_, i) => altura(...B.aoLongo(pts, c * i / n))), a = Math.min(...y), b = Math.max(...y, a + .5), W = 296, H = 140, X = i => 34 + i / n * (W - 42), Y = v => 14 + (b - v) / (b - a) * (H - 40), d = y.map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('');
+  return `<svg class="perfil" viewBox="0 0 ${W} ${H}" role="img" aria-label="Perfil do terreno, de ${num(y[0], 1)} a ${num(y[n], 1)} metros"><path d="${d}L${X(n)} ${H - 24}L34 ${H - 24}z" fill="var(--terra)" opacity=".22"/><path d="${d}" fill="none" stroke="var(--terra)" stroke-width="2.5"/><text x="29" y="${Y(b) + 4}" text-anchor="end">${num(b, 1)}</text><text x="29" y="${Y(a) + 4}" text-anchor="end">${num(a, 1)}</text><text x="34" y="${H - 6}">0</text><text x="${W - 8}" y="${H - 6}" text-anchor="end">${num(c, 0)} m</text></svg>`;
+}
+
+// ---------- painéis ----------
+let aberto = null, sobeDia = null;
+const camadas = { plantas: true, construcoes: true, agua: true, linhas: true, animais: true, nomes: true, traco: false, curvas: false, declive: false, foto: false, entorno: false };
+const LINHAS = [['plantas', 'Vegetação', 'Espécies ilustrativas, sem inventário'], ['construcoes', 'Construções'], ['agua', 'Água dos açudes'], ['linhas', 'Cerca e rede elétrica'], ['animais', 'Animais no pasto', 'Quantidade ilustrativa'], ['nomes', 'Nomes na maquete'], ['entorno', 'Paisagem em volta', 'Ilustrativa, não é a vizinhança real']];
+const ANALISE = [['traco', 'Traço medido no Google Earth', 'De 27/09/2026. Não é a divisa oficial'], ['curvas', 'Curvas de nível', 'A cada 1 m, reforço a cada 5 m'], ['declive', 'Declividade', 'Claro é plano, vinho passa de 45%'], ['foto', 'Foto de satélite no chão']];
+function aplicarCamadas() { const k = camadas; plantas.grupo.visible = k.plantas; construcoes.visible = k.construcoes; agua.grupo.visible = k.agua; linhas.visible = k.linhas; animais.visible = k.animais; traco.visible = k.traco; uChao.curvas.value = +k.curvas; uChao.declive.value = +k.declive; uChao.mFoto.value = +k.foto; if (!['caminhar', 'passeio'].includes(modo)) foraDoCorte(k.entorno); ceu.luz.shadow.needsUpdate = true; }
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], hm = h => `${Math.floor(h + 1e-6)}h${String(Math.floor((h % 1) * 60 + .01)).padStart(2, '0')}`;
+const faixa = (id, nome, v, a, b, p, txt) => `<label class="campo"><span>${nome}<output id="${id}-v">${txt}</output></span><input type="range" id="${id}" min="${a}" max="${b}" step="${p}" value="${v}"></label>`;
+const fatos = l => `<dl>${l.filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+const chaves = l => l.map(([k, n, s]) => `<label class="chave"><span>${n}${s ? `<small>${s}</small>` : ''}</span><input type="checkbox" id="cm-${k}" ${camadas[k] ? 'checked' : ''}></label>`).join('');
+const m2 = a => a >= 10000 ? num(a / 10000, 2) + ' ha' : num(a) + ' m²';
+
+const TELAS = {
+  lugares() {
+    return { html: `<h2>Lugares</h2><div class="vistas">${Object.keys(VISTAS).map((n, i) => `<button class="bt" id="vs-${i}">${n}</button>`).join('')}</div><input type="search" id="busca" placeholder="Procurar açude, galpão, mata" aria-label="Procurar lugar"><ul class="lista" id="achados"></ul>`, liga() {
+      Object.values(VISTAS).forEach((f, i) => $('#vs-' + i).onclick = () => { if (modo !== 'explorar') mudarModo('explorar'); const [p, a] = f(); voar(p, a); });
+      const sem = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), lista = sitio.itens.filter(i => i.nome !== 'Árvore').sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { numeric: true }));
+      const mostra = () => { const q = sem($('#busca').value.trim()), r = lista.filter(i => sem(i.nome + ' ' + TIPO[i.tipo]).includes(q)); $('#achados').innerHTML = r.map(i => `<li><button data-id="${i.id}">${esc(i.nome)}<small>${i.pts.length > 2 && !['caminho', 'rede', 'cerca'].includes(i.tipo) ? m2(Math.abs(B.area(i.pts))) : ''}</small></button></li>`).join('') || '<li class="leve">Nada com esse nome na planta.</li>'; };
+      $('#busca').oninput = mostra; mostra(); $('#achados').onclick = e => { const b = e.target.closest('button'); if (!b) return; const it = sitio.itens.find(i => i.id === b.dataset.id); if (modo !== 'explorar') mudarModo('explorar'); irAte(it); escolher(it); };
+    } };
+  },
+  sol() {
+    const [n, p] = B.nascerPor(tempo.mes, tempo.dia);
+    return { html: `<h2>Sol e estação</h2>${faixa('hora', 'Hora', tempo.hora, 0, 23.75, .25, hm(tempo.hora))}${faixa('mes', 'Mês', tempo.mes, 1, 12, 1, MESES[tempo.mes - 1])}<div class="linha"><button class="bt forte" id="dia">${sobeDia ? 'Parar' : 'Passar o dia'}</button></div><div class="linha"><button class="bt" data-t="6,9">Manhã de inverno</button><button class="bt" data-t="12,16">Tarde de verão</button><button class="bt" data-t="9,17.75">Fim de tarde</button><button class="bt" data-t="10,21">Noite</button></div><dl id="solinfo"></dl><p class="leve">Posição do sol calculada para o lugar do sítio, no dia 21 do mês. As cores da vegetação e a cultura da lavoura são ilustrativas.</p>
+      <label class="chave"><span>Som ambiente<small>Vento, pássaros e grilos</small></span><input type="checkbox" id="som" ${som.ligado ? 'checked' : ''}></label>${faixa('vento', 'Vento', uForca.value, 0, 3, .1, num(uForca.value, 1))}`, liga() {
+      const info = () => { const [a, b] = B.nascerPor(tempo.mes, tempo.dia), r = $('#solinfo'); if (!r) return; const pontos = ['norte', 'nordeste', 'leste', 'sudeste', 'sul', 'sudoeste', 'oeste', 'noroeste'][Math.round(atual.azimute / 45) % 8]; r.innerHTML = [['Nasce', hm(a)], ['Se põe', hm(b)], atual.elevacao > 0 ? ['Sol agora', `${num(atual.elevacao)}° de altura, a ${pontos}`] : ['Sol agora', 'abaixo do horizonte'], atual.elevacao > 1 ? ['Sombra de 1 m', num(1 / Math.tan(atual.elevacao * Math.PI / 180), 1) + ' m'] : null].filter(Boolean).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join(''); };
+      const poe = () => { $('#hora').value = tempo.hora; $('#hora-v').textContent = hm(tempo.hora); $('#mes').value = tempo.mes; $('#mes-v').textContent = MESES[tempo.mes - 1]; info(); };
+      $('#hora').oninput = e => { tempo.hora = +e.target.value; mudarTempo(); poe(); }; $('#mes').oninput = e => { tempo.mes = +e.target.value; mudarTempo(); mudarEstacao(); poe(); };
+      document.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { [tempo.mes, tempo.hora] = b.dataset.t.split(',').map(Number); mudarTempo(); mudarEstacao(); poe(); });
+      $('#dia').onclick = () => { sobeDia = sobeDia ? null : poe; if (sobeDia && (tempo.hora < 5 || tempo.hora > 19)) tempo.hora = 5.5; $('#dia').textContent = sobeDia ? 'Parar' : 'Passar o dia'; };
+      if (sobeDia) sobeDia = poe; $('#som').onchange = e => som.ligar(e.target.checked, atual.noite); $('#vento').oninput = e => { uForca.value = +e.target.value; $('#vento-v').textContent = num(uForca.value, 1); }; info();
+    } };
+  },
+  camadas() { return { html: `<h2>Camadas</h2>${chaves(LINHAS)}<h3>Para analisar</h3>${chaves(ANALISE)}`, liga() { for (const [k] of [...LINHAS, ...ANALISE]) $('#cm-' + k).onchange = e => { camadas[k] = e.target.checked; aplicarCamadas(); }; } }; },
+  dados() {
+    const k = sitio.calibracao, est = sitio.cotas.filter(q => q[3] === 'estimada').length;
+    return { html: `<h2>O que é medido e o que é estimado</h2><p>Nada nesta maquete foi medido em campo ainda. Serve para estudar ideias, não para obra nem documento.</p>${fatos([['Cotas estimadas', `${est} de ${sitio.cotas.length}`], ['Modelo', `${num(L)} × ${num(P)} m`], ['Escala na largura', num(k.escala_x_m_px, 3) + ' m/px'], ['Escala na profundidade', num(k.escala_y_m_px, 3) + ' m/px'], ['Norte', num(k.norte_graus, 1) + '° da planta'], ['Erro médio na foto', num(k.erro_medio_quadratico_m, 1) + ' m']])}<h3>Escala corrigida</h3><p>A planta usava 0,10 m por pixel. Ao comparar com o traço do Google Earth, o sítio saiu cerca de 25% mais largo e 50% mais comprido. A imagem da planta foi capturada inclinada.</p><h3>Para confirmar com trena</h3><p>Meça o comprimento do Galpão 2, na cumeeira. A maquete prevê ${num(Math.hypot(item('Galpão 2').pts[1][0] - item('Galpão 2').pts[0][0], item('Galpão 2').pts[1][1] - item('Galpão 2').pts[0][1]), 1)} m. Pela escala antiga seriam 14,3 m.</p>`, liga() { } };
+  },
+  item() {
+    const it = escolhido; if (!it) return null; const a = it.pts.length > 2 && !['caminho', 'cerca', 'rede'].includes(it.tipo) ? Math.abs(B.area(it.pts)) : 0, [x, z] = pontoClicado ? [pontoClicado.x, pontoClicado.z] : B.centro(it.pts), g = B.paraGeo(x, z), ag = it.tipo === 'acude' ? B.aguaNoNivel(it.pts, it.nivelAtual) : null, q = it.pts.length === 4 && it.tipo === 'construcao' ? it.pts : null, lado = (i, j) => Math.hypot(q[i][0] - q[j][0], q[i][1] - q[j][1]);
+    const f = [['Tipo', TIPO[it.tipo]], a && !ag ? ['Área', m2(a)] : null, q ? ['Medidas', `${num(lado(0, 1), 1)} × ${num(lado(1, 2), 1)} m`] : null, ['caminho', 'cerca', 'rede'].includes(it.tipo) ? ['Comprimento', num(B.comprimento(it.pts)) + ' m'] : null, it.altura ? [it.tipo === 'construcao' ? 'Altura da parede' : 'Altura', num(it.altura, 1) + ' m'] : null, it.telhado ? ['Telhado', { ceramica: 'cerâmica', metal: 'metal', fibrocimento: 'fibrocimento', plastico: 'plástico' }[it.telhado]] : null, ag ? null : ['Cota do terreno', num(altura(x, z), 1) + ' m'], a > 60 && !ag ? ['Declividade no ponto', num(B.inclinacao(x, z) * 100) + '%'] : null, ['Posição', `${num(g[0], 5)}, ${num(g[1], 5)}`]];
+    return { html: `<h2>${esc(it.nome)}</h2>${it.notas ? `<p>${esc(it.notas)}</p>` : ''}${ag ? `<dl id="ag"></dl>${faixa('nivel', 'Nível da água', it.nivelAtual - it.nivel, -(it.prof || 1.5), .3, .05, '')}<p class="leve" id="ag-t"></p>` : ''}${fatos(f)}<div class="linha"><button class="bt" id="ir">Aproximar</button><button class="bt" id="pe">Caminhar até aqui</button></div><p class="leve">Tudo estimado sobre foto de satélite.</p>`, liga() {
+      $('#ir').onclick = () => irAte(it); $('#pe').onclick = () => { const [cx, cz] = B.centro(it.pts), r = it.pts.length > 2 ? Math.max(...it.pts.map(p => Math.hypot(p[0] - cx, p[1] - cz))) + 5 : 6; const e = [cx + r * .5, cz + r * .85]; mudarModo('caminhar', { em: e }); comecarCaminhada(...e, [cx, cz]); };
+      if (ag) { const poe = () => { const w = B.aguaNoNivel(it.pts, it.nivelAtual), d = it.nivelAtual - it.nivel; $('#nivel-v').textContent = Math.abs(d) < .02 ? 'como na foto' : (d > 0 ? '+' : '−') + num(Math.abs(d), 2) + ' m'; $('#ag').innerHTML = `<dt>Espelho d'água</dt><dd>${m2(w.area)}</dd><dt>Volume</dt><dd>${num(w.volume)} m³</dd>`; $('#ag-t').textContent = d >= .28 ? 'Neste nível a água chega na crista e começa a passar por cima.' : 'Fundo suposto: profundidade de ' + num(it.prof, 1) + ' m, a conferir com vara graduada.'; }; $('#nivel').oninput = e => { agua.nivel(it, it.nivel + +e.target.value); poe(); }; poe(); }
+    } };
+  },
+  medir() {
+    const n = medida.length; if (!n) return { html: `<h2>Medir</h2><p>Marque o primeiro ponto no terreno.</p>`, liga() { } };
+    const c = B.comprimento(medida), k = Math.max(1, Math.round(c)), pts = Array.from({ length: k + 1 }, (_, i) => B.aoLongo(medida, c * i / k)), real = n > 1 ? pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], altura(...p) - altura(...pts[i])), 0) : 0, dh = altura(...medida[n - 1]) - altura(...medida[0]);
+    return { html: `<h2>Medir</h2>${n < 2 ? `<p>Cota do ponto: <b>${num(altura(...medida[0]), 1)} m</b>. Marque o próximo.</p>` : fatos([['Distância em planta', num(c, 1) + ' m'], ['Seguindo o terreno', num(real, 1) + ' m'], ['Desnível', (dh >= 0 ? '+' : '−') + num(Math.abs(dh), 1) + ' m'], ['Inclinação média', num(Math.abs(dh) / c * 100, 1) + '%'], n > 2 ? ['Área fechada', m2(Math.abs(B.area(medida)))] : null]) + perfilSVG(medida)}<div class="linha"><button class="bt" id="md-v">Tirar último</button><button class="bt" id="md-l">Limpar</button></div><p class="leve">Relevo estimado: use a distância com folga de uns 4 m e o desnível só como ideia.</p>`, liga() { $('#md-v').onclick = () => { medida.pop(); desenharMedida(); }; $('#md-l').onclick = () => { medida = []; desenharMedida(); }; } };
+  },
+  projetar() {
+    const [a, b] = pode(), tem = projeto.obras.length;
+    const barra = `<div class="linha"><button class="bt" id="ds" ${a ? '' : 'disabled'}>Desfazer</button><button class="bt" id="rf" ${b ? '' : 'disabled'}>Refazer</button>${tem ? `<button class="bt" id="ver" aria-pressed="${projeto.visivel}">${projeto.visivel ? 'Com projeto' : 'Como é hoje'}</button>` : ''}</div>`;
+    const comum = () => { $('#ds').onclick = () => { desfazer(); obra = null; tudo(); }; $('#rf').onclick = () => { desfazer(false); obra = null; tudo(); }; if (tem) $('#ver').onclick = () => { projeto.visivel = !projeto.visivel; tudo(); }; }, tudo = () => { refazerObras(); destacar(); abrirPainel('projetar'); };
+    if (obra && projeto.visivel) {
+      const o = obra, k = contas[o.id], pol = B.poligonoObra(o), av = [], ar = o.w * o.d;
+      if (!B.dentro(sitio.traco, o.x, o.z) || pol.some(p => !B.dentro(sitio.traco, ...p))) av.push('Está fora ou em cima do traço medido no Google Earth.');
+      if (!['arvore'].includes(o.tipo)) { const bate = sitio.itens.find(i => ['construcao', 'acude'].includes(i.tipo) && (pol.some(p => B.dentro(i.pts, ...p)) || i.pts.some(p => B.dentro(pol, ...p)))); if (bate) av.push(`Encosta em ${bate.nome}.`); }
+      const dec = B.inclinacao(o.x, o.z, Math.max(2, o.w / 2)); if (o.uso && !o.plato && dec > .08) av.push('O chão aqui é inclinado. Um platô ajudaria.');
+      if (o.tipo === 'lago') av.push('Represar água pode exigir licença e outorga. Consulte antes de cavar.');
+      const f = [o.tipo === 'arvore' || o.tipo === 'caixa' ? null : ['Área', m2(o.tipo === 'lago' ? Math.abs(B.area(pol)) : ar)], k ? ['Corte', num(k.corte) + ' m³'] : null, k ? ['Aterro', num(k.aterro) + ' m³'] : null, o.tipo === 'lago' && k ? ['Água', num(k.volume) + ' m³'] : null, o.tipo === 'pomar' ? ['Mudas a cada 5 m', num(Math.max(1, Math.floor(o.w / 5)) * Math.max(1, Math.floor(o.d / 5)))] : null, o.tipo === 'painel' ? ['Placas', num(Math.max(1, Math.round(o.w / 1.15)) * Math.max(1, Math.round(o.d / 2.3)))] : null];
+      const opcoes = (id, v, l) => `<select id="${id}">${l.map(([x, y]) => `<option value="${x}" ${x == v ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
+      const um = ['arvore', 'caixa'].includes(o.tipo);
+      return { html: `<h2>${esc(o.nome)}</h2><input type="text" id="ob-n" maxlength="60" value="${esc(o.nome)}" aria-label="Nome da obra">${faixa('ob-w', um ? (o.tipo === 'arvore' ? 'Largura da copa' : 'Diâmetro') : 'Comprimento', o.w, um ? 1.5 : 3, um ? 14 : 50, .5, num(o.w, 1) + ' m')}${um ? '' : faixa('ob-d', 'Largura', o.d, 2, 40, .5, num(o.d, 1) + ' m')}${faixa('ob-h', o.tipo === 'lago' ? 'Profundidade' : 'Altura', o.h, o.tipo === 'lago' ? .6 : 1, o.tipo === 'arvore' ? 22 : 9, .1, num(o.h, 1) + ' m')}${o.tipo === 'arvore' ? '' : faixa('ob-g', 'Giro', Math.round(o.giro * 180 / Math.PI), -180, 180, 5, Math.round(o.giro * 180 / Math.PI) + '°')}${o.uso && o.uso !== 'estufa' ? opcoes('ob-t', o.telhado, [['ceramica', 'Telhado de cerâmica'], ['metal', 'Telhado de metal'], ['fibrocimento', 'Telhado de fibrocimento']]) : ''}${o.tipo === 'arvore' ? opcoes('ob-e', o.esp, [0, 1, 2, 3, 4, 5, 7].map(i => [i, NOMES[i]])) : ''}${'plato' in o ? `<label class="chave"><span>Aplainar o terreno<small>Corta e aterra até nivelar</small></span><input type="checkbox" id="ob-p" ${o.plato ? 'checked' : ''}></label>` : ''}${fatos(f)}${av.map(t => `<p class="alerta">${esc(t)}</p>`).join('')}<div class="linha"><button class="bt" id="ob-c">Duplicar</button><button class="bt" id="ob-x">Excluir</button><button class="bt forte" id="ob-ok">Pronto</button></div>${barra}`, liga() {
+        comum(); let guardou = false; const antes = () => { if (!guardou) { marcar(); guardou = true; } }, muda = (id, k, fmt, conv = Number) => { const e = $(id); if (!e) return; e.oninput = () => { antes(); o[k] = conv(e.value); if (k === 'w' && um) o.d = o.w; $(id + '-v').textContent = fmt(e.value); refazerObras(); destacar(); }; e.onchange = () => { concluir(); abrirPainel('projetar'); }; };
+        muda('#ob-w', 'w', v => num(+v, 1) + ' m'); muda('#ob-d', 'd', v => num(+v, 1) + ' m'); muda('#ob-h', 'h', v => num(+v, 1) + ' m'); muda('#ob-g', 'giro', v => v + '°', v => v * Math.PI / 180);
+        for (const [id, kk, fn] of [['#ob-t', 'telhado', e => e.value], ['#ob-e', 'esp', e => +e.value], ['#ob-p', 'plato', e => e.checked], ['#ob-n', 'nome', e => e.value.trim() || CATALOGO[o.tipo].nome]]) if ($(id)) $(id).onchange = e => { antes(); o[kk] = fn(e.target); concluir(); tudo(); };
+        $('#ob-c').onclick = () => { marcar(); obra = { ...o, id: 'o' + Date.now().toString(36), x: B.limitar(o.x + o.w + 2, -L / 2, L / 2) }; projeto.obras.push(obra); concluir(); tudo(); }; $('#ob-x').onclick = () => { marcar(); projeto.obras = projeto.obras.filter(q => q !== o); obra = null; concluir(); tudo(); }; $('#ob-ok').onclick = () => { obra = null; destacar(); abrirPainel('projetar'); };
+      } };
+    }
+    const tot = Object.values(contas).reduce((s, q) => [s[0] + q.corte, s[1] + q.aterro], [0, 0]);
+    return { html: `<h2>Projetar</h2><p class="leve">Escolha e clique no terreno.</p><div class="catalogo">${Object.entries(CATALOGO).map(([k, q]) => `<button id="ct-${k}" aria-pressed="${colocar === k}">${q.ico}${q.nome}</button>`).join('')}</div>${tem ? `<h3>Neste projeto</h3><ul class="lista" id="obras">${projeto.obras.map((o, i) => `<li><button data-i="${i}">${esc(o.nome)}<small>${num(o.w, 1)} × ${num(o.d, 1)} m</small></button></li>`).join('')}</ul>${projeto.visivel ? fatos([['Corte e aterro', `${num(tot[0])} e ${num(tot[1])} m³`], ['Árvores no caminho', num(tiradas)]]) : ''}` : ''}${barra}<h3>Guardar ou levar</h3><p class="leve">O projeto fica salvo só neste navegador. Para levar a outro aparelho, copie o texto e cole lá.</p><textarea id="cod" aria-label="Texto do projeto" placeholder="Cole aqui um projeto copiado"></textarea><div class="linha"><button class="bt" id="cp" ${tem ? '' : 'disabled'}>Copiar projeto</button><button class="bt" id="ab">Abrir o colado</button></div><p id="cod-r" role="status"></p>`, liga() {
+      comum(); for (const k of Object.keys(CATALOGO)) $('#ct-' + k).onclick = () => { colocar = colocar === k ? null : k; tela.classList.toggle('mira', !!colocar); dica(colocar ? `Clique no terreno onde vai ${CATALOGO[k].nome.toLowerCase()}.` : ''); abrirPainel('projetar'); };
+      if (tem) $('#obras').onclick = e => { const q = e.target.closest('button'); if (!q) return; projeto.visivel || (projeto.visivel = true, refazerObras()); obra = projeto.obras[q.dataset.i]; destacar(); const [p, t] = vista(obra.x, obra.z, B.limitar(Math.max(obra.w, obra.d) * 3.2, 28, 160) * encaixe(), 32, 32); voar(p, t); abrirPainel('projetar'); };
+      $('#cp').onclick = async () => { const t = JSON.stringify(projeto.obras.map(({ id, ...o }) => o)); $('#cod').value = t; try { await navigator.clipboard.writeText(t); $('#cod-r').textContent = 'Projeto copiado.'; } catch { $('#cod').select(); $('#cod-r').textContent = 'Selecione o texto acima e copie.'; } };
+      $('#ab').onclick = () => { try { const n = validar(JSON.parse($('#cod').value)); marcar(); projeto.obras = n; obra = null; concluir(); tudo(); $('#cod-r').textContent = `Projeto aberto, com ${n.length} ${n.length === 1 ? 'obra' : 'obras'}.`; } catch { $('#cod-r').textContent = 'Esse texto não é um projeto copiado daqui. Copie de novo, inteiro.'; } };
+    } };
+  },
+};
+function abrirPainel(n) { const t = TELAS[n](); if (!t) return fecharPainel(); const mesmo = aberto === n, y = $('#painel').scrollTop; aberto = n; $('#painel').hidden = false; $('#conteudo').innerHTML = t.html; t.liga(); $('#painel').scrollTop = mesmo ? y : 0; document.querySelectorAll('#ferramentas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.painel === n)); }
+function fecharPainel() { aberto = null; $('#painel').hidden = true; document.querySelectorAll('#ferramentas button').forEach(b => b.setAttribute('aria-pressed', false)); }
+document.querySelectorAll('#ferramentas button').forEach(b => b.onclick = () => aberto === b.dataset.painel ? fecharPainel() : abrirPainel(b.dataset.painel));
+document.querySelectorAll('#modos button').forEach(b => b.onclick = () => mudarModo(modo === b.dataset.modo ? 'explorar' : b.dataset.modo));
+$('#b-dados').onclick = () => abrirPainel('dados');
+$('#fechar').onclick = () => { if (['projetar', 'medir'].includes(aberto)) return mudarModo('explorar'); if (aberto === 'item') { escolhido = null; destacar(); } fecharPainel(); };
+$('#bussola').onclick = () => { if (modo === 'caminhar') { andar.yaw = -B.NORTE; return; } const o = cam.position.clone().sub(orb.target), r = Math.hypot(o.x, o.z); voar(orb.target.clone().add(V(-Math.sin(B.NORTE) * r, o.y, Math.cos(B.NORTE) * r)), orb.target.clone(), 1); };
+const emCampo = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+addEventListener('keydown', e => { if (emCampo(e) || e.ctrlKey || e.metaKey) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && modo === 'projetar' && !emCampo(e)) { e.preventDefault(); desfazer(!e.shiftKey); obra = null; refazerObras(); destacar(); abrirPainel('projetar'); } return; } if (e.key === 'Escape') return aberto && modo === 'explorar' ? $('#fechar').click() : mudarModo('explorar'); if ((e.key === 'Delete' || e.key === 'Backspace') && obra) return $('#ob-x')?.click(); teclas.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow') && e.target === tela) e.preventDefault(); });
+addEventListener('keyup', e => teclas.delete(e.key.toLowerCase())); addEventListener('blur', () => teclas.clear());
+{ const a = $('#alavanca'), i = a.firstElementChild, mexe = e => { const r = a.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, k = Math.max(1, Math.hypot(x, y)); joy.x = x / k; joy.y = y / k; i.style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; }, para = () => { joy.x = joy.y = 0; i.style.transform = ''; }; a.onpointerdown = e => { a.setPointerCapture(e.pointerId); mexe(e); }; a.onpointermove = e => a.hasPointerCapture(e.pointerId) && mexe(e); a.onpointerup = a.onpointercancel = para; }
+
+// ---------- nomes ----------
+const rot = $('#rotulos'), ROT = sitio.itens.filter(i => !['arvore', 'cerca', 'rede'].includes(i.tipo)).map(i => { const s = document.createElement('span'); s.textContent = i.nome; rot.append(s); const [x, z] = B.centro(i.pts), a = Math.abs(B.area(i.pts)); return { s, i, x, z, y: { mata: (i.altura || 0) + 1, construcao: (i.altura || 0) + 3.2, pomar: 5 }[i.tipo] || 1.4, peso: i.tipo === 'construcao' ? 300 + a : i.tipo === 'acude' ? 500 + a : a / 4 }; }).sort((a, b) => b.peso - a.peso), aux = V(0, 0, 0);
+function nomes() {
+  const ver = camadas.nomes && modo !== 'medir', W = innerWidth, H = innerHeight, tomado = [], lim = modo === 'caminhar' ? 70 : 520; rot.style.opacity = ver ? 1 : 0; if (!ver) return;
+  for (const r of ROT) {
+    aux.set(r.x, altura(r.x, r.z) + r.y, r.z); const d = aux.distanceTo(cam.position); aux.project(cam); const X = (aux.x + 1) / 2 * W, Y = (1 - aux.y) / 2 * H, w = r.s.textContent.length * 7.4 + 12, minimo = r.i.tipo === 'construcao' ? 190 : r.i.tipo === 'acude' ? 300 : lim;
+    const ok = aux.z < 1 && d < Math.min(lim, minimo) && X > 10 && X < W - 10 && Y > 60 && Y < H - 90 && !tomado.some(t => Math.abs(t[0] - X) < (t[2] + w) / 2 && Math.abs(t[1] - Y) < 20);
+    if (ok) { tomado.push([X, Y, w]); r.s.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`; } if (r.ok !== ok) { r.s.style.visibility = ok ? 'visible' : 'hidden'; r.ok = ok; }
+  }
+}
+
+// ---------- quadro a quadro ----------
+let desvio = 0; // com o painel aberto, o centro da vista vai para a área livre
+function enquadrar() { const w = innerWidth, h = innerHeight; cam.aspect = w / h; Math.abs(desvio) > .5 ? (leveTela() ? cam.setViewOffset(w, h, 0, desvio, w, h) : cam.setViewOffset(w, h, desvio, 0, w, h)) : cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+const leveTela = () => innerWidth <= 760;
+function ajustar() { render.setSize(innerWidth, innerHeight, false); enquadrar(); }
+addEventListener('resize', ajustar);
+const olhar = () => V(-Math.sin(andar.yaw) * Math.cos(andar.pitch), Math.sin(andar.pitch), -Math.cos(andar.yaw) * Math.cos(andar.pitch));
+const suavizar = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+let ultimo = 0, lentos = 0, quadros = 0;
+function quadro(agora, dtFixo) {
+  const dt = dtFixo ?? Math.min(.1, (agora - ultimo) / 1000); ultimo = agora; uVento.value += dt; ceu.u.t.value += calmo ? 0 : dt;
+  for (const m of [...agua.lista, ...gObras.children.flatMap(g => g.children).filter(q => q.material?.normalMap)]) m.material.normalMap?.offset.set(uVento.value * .011, uVento.value * .007);
+  if (sobeDia) { tempo.hora = (tempo.hora + dt * 1.1) % 24; if (tempo.hora > 20.5) tempo.hora = 5; mudarTempo(quadros % 6 === 0); if (quadros % 4 === 0 && aberto === 'sol') sobeDia(); if (aberto !== 'sol') sobeDia = null; }
+  if (voo) {
+    voo.t += dt / voo.dur; const k = suavizar(Math.min(1, voo.t)); cam.position.lerpVectors(voo.p0, voo.p1, k); orb.target.lerpVectors(voo.a0, voo.a1, k); const arco = Math.sin(Math.PI * k) * Math.min(24, voo.p0.distanceTo(voo.p1) * .12); if (modo !== 'caminhar') cam.position.y += arco; const mn = altura(cam.position.x, cam.position.z) + 1.4; if (cam.position.y < mn) cam.position.y = mn; cam.lookAt(orb.target);
+    if (voo.t >= 1) { const f = voo.fim; voo = null; f?.(); }
+  } else if (modo === 'caminhar') {
+    const t = k => teclas.has(k), fr = (t('w') || t('arrowup')) - (t('s') || t('arrowdown')) - joy.y, la = (t('d') || t('arrowright')) - (t('a') || t('arrowleft')) + joy.x, v = (t('shift') ? 6.5 : 2.6) * Math.min(1, Math.hypot(fr, la)), n = Math.hypot(fr, la) || 1;
+    const dx = (-Math.sin(andar.yaw) * fr + Math.cos(andar.yaw) * la) / n * v, dz = (-Math.cos(andar.yaw) * fr - Math.sin(andar.yaw) * la) / n * v; andar.vel.lerp(aux.set(dx, 0, dz), 1 - Math.exp(-dt * 9));
+    const p = cam.position, nx = B.limitar(p.x + andar.vel.x * dt, -L / 2 + .6, L / 2 - .6), nz = B.limitar(p.z + andar.vel.z * dt, -P / 2 + .6, P / 2 - .6); if (!barrado(nx, p.z)) p.x = nx; if (!barrado(p.x, nz)) p.z = nz;
+    const vel = Math.hypot(andar.vel.x, andar.vel.z), y = altura(p.x, p.z) + andar.alt + (calmo ? 0 : Math.sin(uVento.value * 8.5) * .025 * Math.min(1, vel / 2.6)); p.y += (y - p.y) * (1 - Math.exp(-dt * 12)); orb.target.copy(p).addScaledVector(olhar(), 5); cam.lookAt(orb.target);
+  } else {
+    const t = k => teclas.has(k), fr = (t('arrowup') || t('w')) - (t('arrowdown') || t('s')), la = (t('arrowright') || t('d')) - (t('arrowleft') || t('a')); if (fr || la) { const f = orb.target.clone().sub(cam.position).setY(0).normalize(), v = distCam() * .7 * dt, m = V(f.x * fr - f.z * la, 0, f.z * fr + f.x * la).multiplyScalar(v); cam.position.add(m); orb.target.add(m); }
+    if (t('+') || t('=')) cam.position.lerp(orb.target, dt * 1.2); if (t('-')) cam.position.lerp(orb.target, -dt * 1.2);
+    const q = orb.target; q.x = B.limitar(q.x, -L / 2, L / 2); q.z = B.limitar(q.z, -P / 2, P / 2); const y = altura(q.x, q.z); if (Math.abs(q.y - y) > 14) { cam.position.y += y - q.y; q.y = y; } orb.update(); const mn = altura(cam.position.x, cam.position.z) + 1.3; if (B.dentroDoModelo(cam.position.x, cam.position.z) && cam.position.y < mn) cam.position.y = mn;
+  }
+  const quer = !aberto ? 0 : leveTela() ? innerHeight * .2 : 172; if (Math.abs(quer - desvio) > .5) { desvio += (quer - desvio) * (dtFixo || calmo ? 1 : 1 - Math.exp(-dt * 7)); enquadrar(); }
+  const dir = cam.getWorldDirection(aux).clone(), dist = modo === 'caminhar' ? 24 : distCam(); ceu.focarSombra(modo === 'caminhar' ? cam.position.x + dir.x * 16 : orb.target.x, modo === 'caminhar' ? cam.position.z + dir.z * 16 : orb.target.z, dist);
+  const fc = plantas.relvaFoco, l = modo === 'caminhar' ? 12 : 0; fc.set((modo === 'caminhar' ? cam.position.x : orb.target.x) + dir.x * l, B.limitar((78 - dist) / 34, 0, 1), (modo === 'caminhar' ? cam.position.z : orb.target.z) + dir.z * l);
+  cena.fog.near = entorno.visible ? 90 : 500; cena.fog.far = entorno.visible ? 850 : 2400; document.getElementById('agulha').setAttribute('transform', `rotate(${(Math.atan2(dir.x, -dir.z) * -1 + B.NORTE) * 180 / Math.PI})`);
+  nomes(); render.render(cena, cam); quadros++;
+  if (!dtFixo && !voo && quadros > 30) { lentos = dt > .045 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 45 && nitidez > .8) { nitidez = Math.max(.75, nitidez * .8); render.setPixelRatio(nitidez); lentos = 0; } }
+}
+
+await passo('Acendendo o sol', 92);
+ajustar(); carregar(); mudarTempo(); refazerObras(); mudarEstacao(); aplicarCamadas();
+{ const [p, a] = VISTAS.Geral(); cam.position.copy(p); orb.target.copy(a); cam.lookAt(a); }
+mudarModo('explorar'); if (innerWidth > 1000) abrirPainel('lugares');
+window.maquete = { quadro, mudarModo, abrirPainel, VISTAS, voar, cam, orb, tempo, mudarTempo, mudarEstacao, camadas, aplicarCamadas, projeto, refazerObras, render, vista, irAte, item, escolher, get modo() { return modo; }, get contas() { return contas; }, get tiradas() { return tiradas; }, comecarCaminhada, PARADAS, irParada, andar };
+const teste = location.hash === '#teste'; quadro(performance.now(), .016); $('#espera').classList.add('fim'); setTimeout(() => $('#espera').remove(), 900);
+if (!teste) render.setAnimationLoop(t => quadro(t));
