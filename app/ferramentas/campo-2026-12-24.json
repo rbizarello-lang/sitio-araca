@@ -1,0 +1,67 @@
+{
+ "origem": "Fotos e vídeos do dono em 24/12/2026, IMG_6605 a IMG_6637. Posições e medidas lidas a olho sobre a planta: tudo estimado, nada medido.",
+ "coordenadas": "metros da planta: x cresce para a direita, z cresce para a estrada",
+ "remover": ["i26", "i39", "i46"],
+ "cotas_trocar": [
+  {"de": [14.4, 130.98], "para": [14.4, 130.98, 13.0]}
+ ],
+ "cotas": [
+  {"pt": [10.6, 124.5, 11.9], "motivo": "a construção branca tem um andar a mais no lado de baixo"},
+  {"pt": [10.6, 138.5, 14.0], "motivo": "piso da entrada, no nível da casa"}
+ ],
+ "alterar": {
+  "i13": {"pts": [[47.6, 92.23], [72.65, 92.23], [72.65, 151.19], [47.6, 151.19]]},
+  "i12": {"pts": [[32.2, 91], [47.6, 91], [47.6, 109.7], [32.2, 109.7]], "notas": "Terra vermelha com canteiros, folhagens e arbustos junto da cerca do gramado, em 24/12/2026."},
+  "i21": {"notas": "Estreito, com cerca de tábuas de um lado e folhagem do outro. Gansos na água em 24/12/2026."},
+  "i27": {"modelo": "galpaoAberto", "altura": 2.8, "telhado": "fibrocimento", "notas": "Galpão de madeira aberto para o curral, com cobertura baixa na frente. Visto em 24/12/2026."},
+  "i28": {"comprimento": {"m": 16, "fonte": "informado", "nota": "16 m ditos pelo dono em 24/12/2026, valor provisório até a trena. Pela foto aérea seriam 17,9 m."}, "modelo": "galpaoGrande", "altura": 3.2, "telhado": "fibrocimento", "notas": "Galpão de tábuas aberto nas duas pontas, com portão de cantos chanfrados, esteios roliços, baias e feno. Visto em 24/12/2026."},
+  "i30": {"modelo": "enxaimel", "altura": 5.3, "notas": "Casa antiga de dois pisos, madeira e tijolo à vista (enxaimel), com venezianas e varanda para o galpão. Vista em 24/12/2026."},
+  "i32": {"nome": "Casa", "modelo": "casaPessego", "altura": 3, "piso": 14.0, "pts": [[-13.9, 127], [2.0, 127], [2.0, 140.2], [-13.9, 140.2]], "notas": "Casa cor de pêssego, telhado cerâmico, com a construção branca encostada. Vista em 24/12/2026."},
+  "i33": {"nome": "Construção branca", "modelo": "branca", "altura": 3.3, "telhado": "metal", "paredes": "alvenaria", "piso": 14.0, "sem_plato": true, "pts": [[2.0, 125.6], [8.64, 125.6], [8.64, 136.4], [2.0, 136.4]], "notas": "Em obra, encostada na casa. No lado da estrada tem um piso; no lado de baixo, dois. Vista em 24/12/2026."},
+  "i34": {"modelo": "telado", "altura": 2.5, "pts": [[38.2, 60], [44.2, 60], [44.2, 83.5], [38.2, 83.5]], "notas": "Cobertura clara em arco sobre canteiros, aberta dos lados. Vista em 24/12/2026."},
+  "i35": {"nome": "Estufa de mudas", "modelo": "teladoFechado", "telhado": "plastico", "altura": 2.5, "pts": [[34.4, 83.6], [41.6, 83.6], [41.6, 89], [34.4, 89]], "notas": "Fechada com tela, base de tijolo e bancadas de plantas. Vista em 24/12/2026."},
+  "i41": {"nome": "Árvore da casa antiga", "pts": [[9.0, 116.5]], "altura": 8, "raio": 3.6}
+ },
+ "itens": [
+  {"id": "c01", "tipo": "patio", "nome": "Gramado", "piso_de": "gramado", "pts": [[17, 88], [29.5, 88], [30.2, 104], [29.2, 128], [27.6, 149], [18, 149], [16, 128], [15, 108]], "notas": "Gramado entre o acesso e a cerca, com butiás. Visto em 24/12/2026."},
+  {"id": "c02", "tipo": "patio", "nome": "Terreiro", "piso_de": "terra", "pts": [[-8, 92.6], [10, 92.6], [10, 74], [14, 74], [15.5, 92], [14.5, 108], [15.5, 128], [16.5, 149], [9.5, 149], [9.2, 126], [6, 106], [-8, 105]], "notas": "Terra vermelha e cascalho, com material da obra."},
+  {"id": "c03", "tipo": "patio", "nome": "Pátio de brita", "piso_de": "brita", "pts": [[-3, 141.5], [2.5, 137.4], [9.5, 138.5], [12.5, 143], [11.5, 148.5], [0, 148.5]]},
+  {"id": "c04", "tipo": "patio", "nome": "Curral", "piso_de": "terra", "pts": [[-27.5, 87.4], [-9.4, 83.6], [-9.2, 93], [-19, 99.5], [-25, 98]], "notas": "Chão batido cercado de tábuas, entre os dois galpões. Visto em 24/12/2026."},
+  {"id": "c05", "tipo": "horta", "nome": "Horta da estufa", "pts": [[29.4, 62], [37.4, 62], [37.4, 82.8], [29.4, 82.8]], "notas": "Canteiros em terra vermelha ao lado da estufa. Vista em 24/12/2026."},
+  {"id": "c06", "tipo": "pasto", "nome": "Campo das palmeiras", "pts": [[30.8, 110.5], [47, 110.5], [47, 151], [29, 151], [30.4, 128]], "notas": "Capim alto com jerivás. Na foto aérea aparecia como pomar em linhas. Visto em 24/12/2026."},
+  {"id": "c07", "tipo": "pasto", "nome": "Pasto das ovelhas", "limpa_mata": true, "pts": [[-47, 124], [-23, 121], [-20.5, 148], [-46, 149.5]], "notas": "Ovelhas, árvores esparsas e bananeiras ao fundo. Visto em 24/12/2026."},
+  {"id": "c08", "tipo": "patio", "nome": "Canteiro do muro curvo", "piso_de": "terra", "pts": [[8.8, 137.6], [11.2, 137.4], [12.4, 135.6], [12.2, 133.2], [10.8, 131.4], [8.8, 130.8]], "notas": "Muro curvo de tijolo ainda em obra, cheio de terra em 24/12/2026. Vai receber flores e folhagens. Para ver como pode ficar, ligue Canteiro plantado em Camadas."},
+  {"id": "c10", "tipo": "construcao", "nome": "Cabana de madeira", "telhado": "ceramica", "paredes": "madeira", "modelo": "cabana", "altura": 2.7, "pts": [[-25, 102], [-19.4, 102], [-19.4, 106.4], [-25, 106.4]], "notas": "Casinha de tábuas sobre o gramado do muro de pedra. Posição aproximada. Vista em 24/12/2026."},
+  {"id": "c11", "tipo": "rede", "nome": "Rede elétrica", "postes": true, "altura": 7.5, "pts": [[16.2, 48], [19.2, 93.5], [9.9, 123.8]], "notas": "O poste do gramado traz gravado 9 m de comprimento. Descontada a parte enterrada, sobram uns 7,5 m, que é estimativa."},
+  {"id": "c12", "tipo": "cerca", "nome": "Cerca do gramado", "estilo": "concreto", "pts": [[28, 150.4], [29.8, 128], [30.8, 104], [30.6, 90.4]]},
+  {"id": "c13", "tipo": "cerca", "nome": "Mureta da entrada", "estilo": "concreto", "pts": [[-2, 150.2], [6.6, 150.2]]},
+  {"id": "c14", "tipo": "cerca", "nome": "Mureta da entrada leste", "estilo": "concreto", "pts": [[17.2, 150.4], [28, 150.4], [47, 151.4]]},
+  {"id": "c15", "tipo": "cerca", "nome": "Portão da entrada", "estilo": "tela", "pts": [[17, 150.0], [22.6, 150.0]]},
+  {"id": "c16", "tipo": "cerca", "nome": "Portão de pedestre", "estilo": "tela", "pts": [[6.8, 150.2], [8.4, 150.2]]},
+  {"id": "c17", "tipo": "cerca", "nome": "Cerca do piquete", "estilo": "tabuas", "pts": [[10.2, 73.4], [10.6, 57]]},
+  {"id": "c18", "tipo": "cerca", "nome": "Cerca da trilha", "pts": [[10.6, 57], [15, 45], [26, 27]]},
+  {"id": "c19", "tipo": "cerca", "nome": "Cerca do tanque", "estilo": "tabuas", "pts": [[14.9, 78.6], [14.5, 66], [15.2, 56.4], [23.6, 56.6]]},
+  {"id": "c20", "tipo": "cerca", "nome": "Portão do piquete", "estilo": "tela", "pts": [[10.2, 74], [14.8, 78.9]]},
+  {"id": "c21", "tipo": "cerca", "nome": "Cerca do tanque sul", "estilo": "tela", "pts": [[14.9, 79.4], [27.8, 81.4], [33.6, 90.2]]},
+  {"id": "c22", "tipo": "cerca", "nome": "Cerca do curral", "estilo": "tabuas", "pts": [[-12.4, 84.6], [-27.6, 87.8], [-25.4, 98.2], [-19.4, 99.8]]},
+  {"id": "c23", "tipo": "muro", "nome": "Muro de pedra", "estilo": "pedra", "altura": 0.9, "pts": [[-6.8, 105.2], [-10.5, 104.2], [-15, 102], [-18.4, 99.8]]},
+  {"id": "c24", "tipo": "muro", "nome": "Muro curvo", "estilo": "tijolo", "altura": 0.6, "pts": [[8.9, 137.7], [10.2, 137.8], [11.4, 137.2], [12.2, 136.1], [12.5, 134.7], [12.2, 133.2], [11.4, 131.9], [10.2, 131.1], [8.9, 130.8]]},
+  {"id": "c25", "tipo": "muro", "nome": "Cerca viva da estrada", "estilo": "cercaviva", "altura": 3.4, "pts": [[-46, 151.3], [-20, 150.8], [-2.6, 150.2]]},
+  {"id": "c26", "tipo": "cerca", "nome": "Cerca do pasto das ovelhas", "estilo": "concreto", "pts": [[-20, 149.6], [-22.4, 121]]}
+ ],
+ "arvores": [
+  ["Butiá", 27.0, 91.6, 4.2, 2.6, 8], ["Butiá", 28.6, 97.4, 3.9, 2.4, 8], ["Butiá", 28.4, 119.0, 3.8, 2.6, 8], ["Butiá", 25.6, 81.9, 3.8, 2.4, 8], ["Butiá", -1.6, 147.6, 4.4, 2.6, 8], ["Butiá", 3.8, 121.2, 5.0, 2.6, 8],
+  ["Árvore meio seca", 29.0, 104.5, 9.0, 4.2, 10],
+  ["Árvore da obra", 19.8, 133.6, 10.5, 5.2, 0], ["Árvore do canto", 26.0, 125.5, 7.5, 3.2, 0], ["Árvore nova", 24.4, 128.8, 4.5, 1.5, 1], ["Arbusto alto", 25.4, 101.2, 4.2, 1.6, 1],
+  ["Jerivá da entrada", 5.4, 148.0, 11.0, 2.8, 4], ["Palmeira da varanda", 2.6, 103.0, 3.4, 1.9, 4],
+  ["Jerivá", 34.0, 142.5, 7.6, 2.9, 4], ["Jerivá", 32.6, 133.5, 8.2, 2.8, 4], ["Jerivá", 36.6, 128.0, 6.8, 2.6, 4], ["Jerivá", 41.0, 137.5, 7.2, 2.8, 4], ["Jerivá", 34.2, 122.5, 6.4, 2.6, 4], ["Jerivá", 43.6, 126.5, 6.8, 2.6, 4], ["Jerivá", 39.4, 146.5, 7.8, 2.8, 4], ["Jerivá", 39.0, 117.5, 6.0, 2.5, 4],
+  ["Cipreste", -18.6, 134.0, 8.0, 0.7, 9], ["Cipreste", -18.0, 138.2, 8.5, 0.7, 9], ["Cipreste", -17.6, 142.4, 8.2, 0.7, 9], ["Cipreste", -17.2, 146.4, 7.6, 0.7, 9], ["Cipreste novo", 20.6, 146.6, 2.8, 0.35, 9], ["Cipreste novo", 23.6, 145.0, 2.6, 0.35, 9],
+  ["Árvore alta da casa", -20.0, 123.6, 15.0, 7.0, 0], ["Árvore do pasto", -34.0, 134.0, 8.5, 4.0, 0], ["Árvore do pasto", -40.0, 143.5, 7.5, 3.4, 0],
+  ["Arbustos da casa antiga", 5.6, 120.0, 3.0, 2.3, 6], ["Arbusto", 7.6, 111.6, 1.6, 1.0, 6], ["Arbusto", 27.4, 112.0, 1.0, 0.7, 6]
+ ],
+ "objetos": [
+  ["lenha", 11.0, 90.6, 0.12, 1.0], ["lenha", -13.5, 103.0, 0.4, 0.7], ["monteTerra", 10.2, 134.4, 0, 1.5], ["monteTerra", 13.4, 131.8, 0.6, 0.9], ["monteBrita", 23.2, 137.4, 0, 1.7], ["tijolos", 18.2, 129.8, 0.2, 1.0], ["lonaBranca", 21.2, 131.2, 0.3, 1.0],
+  ["entradaLuz", 8.9, 123.6, 0, 1], ["postinhoLuz", 28.8, 88.9, 0, 1], ["ganso", 20.6, 60.5, 0.4, 1], ["ganso", 21.4, 62.0, 1.4, 1], ["ganso", 19.8, 62.6, 2.4, 1],
+  ["ovelha", -36.5, 129.5, 0.6, 1], ["ovelha", -32.2, 139.5, 2.6, 1], ["ovelha", -39.0, 136.0, 4.0, 1], ["ovelha", -29.5, 127.0, 5.2, 1], ["ovelhaPreta", -30.4, 143.0, 1.8, 1], ["ovelha", -1.5, 61.5, 0.3, 1], ["ovelha", 3.0, 58.0, 3.5, 1]
+ ]
+}

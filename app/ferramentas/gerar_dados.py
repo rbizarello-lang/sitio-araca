@@ -3,6 +3,7 @@
 Gera em app/dados: sitio.js (itens, relevo, vegetação), solo.jpg (cor do chão),
 mascaras.png (R capim, G mata, B solo exposto) e foto.jpg (imagem de satélite).
 O relevo sai das cotas do JSON, todas estimadas. Nada aqui vira medida.
+campo-*.json atualiza a planta com o que se viu em fotos do local, também estimado.
 Uso: python app/ferramentas/gerar_dados.py [outro-export.json]
 Dependências: numpy, scipy, pillow
 """
@@ -54,12 +55,33 @@ def main():
         novo = {k: v for k, v in it.items() if k not in ("fotos", "status", "pts")}
         novo["pts"] = [[round(v, 2) for v in m(p)] for p in it["pts"]]
         itens.append(novo)
+    cotas_m = [m((c["x"], c["y"])) + [c["z"], c["fonte"]] for c in exportado["cotas"]]
+    arvores_campo, objetos = [], []
+
+    def ajustar_comprimento(it):
+        """Estica ou encolhe a construção ao longo de x, a partir do centro, até o comprimento informado."""
+        xs_ = [p[0] for p in it["pts"]]
+        meio, fator = (min(xs_) + max(xs_)) / 2, it["comprimento"]["m"] / float(np.hypot(*np.subtract(it["pts"][1], it["pts"][0])))
+        it["pts"] = [[round(meio + (x - meio) * fator, 2), z] for x, z in it["pts"]]
+
+    for arq in sorted(Path(__file__).parent.glob("campo-*.json")):
+        campo = json.loads(arq.read_text(encoding="utf-8"))
+        itens = [{**i, **campo["alterar"].get(i["id"], {})} for i in itens if i["id"] not in campo["remover"]] + campo["itens"]
+        for i in itens:
+            if "comprimento" in i:
+                ajustar_comprimento(i)
+        for t in campo["cotas_trocar"]:
+            perto = min(cotas_m, key=lambda c: np.hypot(c[0] - t["de"][0], c[1] - t["de"][1]))
+            perto[:3] = t["para"]
+        cotas_m += [c["pt"] + ["estimada"] for c in campo["cotas"]]
+        arvores_campo += campo["arvores"]
+        objetos += campo["objetos"]
     por = lambda *t: [i for i in itens if i["tipo"] in t]
 
     # ---------- relevo ----------
     nx, nz = int(round(larg / CELULA)) + 1, int(round(prof / CELULA)) + 1
     xs, zs = np.linspace(-larg / 2, larg / 2, nx), np.linspace(-prof / 2, prof / 2, nz)
-    cotas = np.array([m((c["x"], c["y"])) + [c["z"]] for c in exportado["cotas"]])
+    cotas = np.array([c[:3] for c in cotas_m])
     spline = RBFInterpolator(cotas[:, :2], cotas[:, 2], kernel="thin_plate_spline", smoothing=2.0)
     gx, gz = np.meshgrid(xs, zs)
     alt = spline(np.c_[gx.ravel(), gz.ravel()]).reshape(nz, nx).astype(np.float32)
@@ -100,9 +122,9 @@ def main():
         a["cor"] = [int(v) for v in np.median(px[lum >= np.percentile(lum, 55)], 0)]
     for c in por("construcao"):
         k = mascara(c["pts"])
-        if not k.any():
+        if not k.any() or c.get("sem_plato"):
             continue
-        piso = float(alt[k].mean())
+        piso = float(c.get("piso", alt[k].mean()))
         t = suave(1 - distance_transform_edt(~k) * CELULA / 2.5)
         alt = (alt * (1 - t) + piso * t).astype(np.float32)
         c["piso"] = round(piso, 2)
@@ -114,10 +136,13 @@ def main():
     TH = int(round(TW * prof / larg / 4) * 4)
     f = (TH, TW)
     passo = larg / TW
-    M = {t: np.zeros(f, bool) for t in ("mata", "lavoura", "pasto", "horta", "pomar", "acude", "construcao")}
+    M = {t: np.zeros(f, bool) for t in ("mata", "lavoura", "pasto", "horta", "pomar", "acude", "construcao", "patio")}
     for it in itens:
         if it["tipo"] in M:
             M[it["tipo"]] |= mascara(it["pts"], f)
+    patio = {p: np.zeros(f, bool) for p in ("terra", "gramado", "brita")}
+    for it in por("patio"):
+        patio[it["piso_de"]] |= mascara(it["pts"], f)
     cam = np.zeros(f, bool)
     estrada = np.zeros(f, bool)
     for it in por("caminho"):
@@ -148,6 +173,10 @@ def main():
     folhada = mix(cor(66, 56, 34)[None, None] * np.ones(f + (1,), np.float32), cor(94, 76, 46), n2)
     tm = borda(M["mata"], 3.0)
     chao = mix(chao, folhada, tm * 0.9)
+    verde = mix(cor(84, 122, 42)[None, None] * np.ones(f + (1,), np.float32), cor(106, 140, 56), n2)
+    chao = mix(chao, verde, borda(patio["gramado"], 0.8))
+    chao = mix(chao, terra * 1.06, borda(patio["terra"], 1.4))
+    chao = mix(chao, cor(134, 128, 122) * (0.78 + 0.4 * n3[..., None]), borda(patio["brita"], 0.9))
     # terreiro batido junto das construções e caminhos
     dc = distance_transform_edt(~M["construcao"]) * passo
     terreiro = suave(1 - (dc - 0.6 - n2 * 2.0) / 2.4)
@@ -164,7 +193,7 @@ def main():
     # um pouco da cor real da foto, só onde ela não está coberta por copa ou sombra
     fb = np.asarray(foto.filter(ImageFilter.GaussianBlur(5)).resize((TW, TH), Image.BICUBIC)).astype(np.float32)
     lum = fb.mean(2)
-    aberto = suave((lum - 62) / 40) * (1 - tm) * ~M["acude"]
+    aberto = suave((lum - 62) / 40) * (1 - tm) * ~M["acude"] * ~M["patio"]  # nos pátios valem as fotos do chão
     chao = mix(chao, np.clip(fb * 1.12, 0, 255), gaussian_filter(aberto.astype(np.float32), 3) * 0.38)
     chao *= (0.86 + 0.20 * n3 + 0.10 * (grao - 0.5))[..., None]
     # sombra de contato das paredes
@@ -172,7 +201,7 @@ def main():
     Image.fromarray(np.clip(chao, 0, 255).astype(np.uint8)).save(DADOS / "solo.jpg", quality=88, subsampling=0)
     foto.resize((TW // 2 * 2, TH), Image.LANCZOS).save(DADOS / "foto.jpg", quality=84)
 
-    solo = np.clip(borda(M["lavoura"], 1) + tc + terreiro + borda(M["horta"], 1), 0, 1)
+    solo = np.clip(borda(M["lavoura"], 1) + tc + terreiro + borda(M["horta"], 1) + borda(patio["terra"], 1) * 0.93 + borda(patio["brita"], 1), 0, 1)
     agua = suave(1 - (da - 0.5) / 0.8)
     capim = np.clip((1 - solo) * (1 - tm * 0.8) * (1 - agua) * (0.55 + 0.45 * suave((n2 - 0.3) * 2.4)), 0, 1)
     capim[M["pomar"]] *= 0.75
@@ -180,7 +209,12 @@ def main():
     Image.fromarray(masc).resize((TW // 2, TH // 2), Image.BILINEAR).save(DADOS / "mascaras.png", optimize=False)
 
     # ---------- vegetação ----------
-    longe = {id(k): distance_transform_edt(~k).astype(np.float32) * passo for k in (M["acude"], M["construcao"], cam)}
+    longe = {id(k): distance_transform_edt(~k).astype(np.float32) * passo for k in (M["acude"], M["construcao"], cam, M["patio"])}
+    limpa = np.zeros(f, bool)
+    for it in itens:
+        if it.get("limpa_mata"):
+            limpa |= mascara(it["pts"], f)
+    longe[id(limpa)] = distance_transform_edt(~limpa).astype(np.float32) * passo
     livre = lambda pts, k, d: map_coordinates(longe[id(k)], [(pts[:, 1] + prof / 2) / passo, (pts[:, 0] + larg / 2) / passo],
                                               order=1, mode="nearest") > d
     arvores = []  # x, z, altura, raio, espécie, giro
@@ -194,7 +228,7 @@ def main():
         c = cel[rng.integers(0, len(cel), tentativas)] + rng.random((tentativas, 2)) - 0.5
         p = np.c_[c[:, 1] * CELULA - larg / 2, c[:, 0] * CELULA - prof / 2]
         p = p[(np.abs(p[:, 0]) < larg / 2 - 1.2) & (np.abs(p[:, 1]) < prof / 2 - 1.2)]
-        p = p[livre(p, M["acude"], 1.4) & livre(p, M["construcao"], 2.6) & livre(p, cam, 1.0)]
+        p = p[livre(p, M["acude"], 1.4) & livre(p, M["construcao"], 2.6) & livre(p, cam, 1.0) & livre(p, M["patio"], 0.8) & livre(p, limpa, 0.5)]
         fica = []
         arv = cKDTree(p)
         vivo = np.ones(len(p), bool)
@@ -227,6 +261,11 @@ def main():
         x, z = it["pts"][0]
         esp = 7 if it.get("forma") == "alta" else 0
         arvores.append([x, z, it["altura"], it["raio"], esp])
+    for nome, x, z, h, raio, esp in arvores_campo:
+        arvores.append([x, z, h, raio, esp])
+        if esp != 6:
+            itens.append({"id": f"a{len(itens)}", "tipo": "arvore", "nome": nome, "altura": h, "raio": raio, "pts": [[x, z]],
+                          "notas": "Vista em 24/12/2026. Espécie e porte lidos na foto, a confirmar."})
     veg = [[round(float(a), 2) for a in v[:4]] + [int(v[4]), round(float(rng.uniform(0, 6.28)), 2)] for v in arvores]
 
     saida = {
@@ -234,7 +273,7 @@ def main():
         "largura": round(larg, 2), "profundidade": round(prof, 2), "imagem": [lp, ap],
         "calibracao": {k: v for k, v in cal.items() if k != "traco_px"},
         "traco": [[round(v, 2) for v in m(p)] for p in cal["traco_px"]],
-        "cotas": [[round(m((c["x"], c["y"]))[0], 2), round(m((c["x"], c["y"]))[1], 2), c["z"], c["fonte"]] for c in exportado["cotas"]],
+        "cotas": [[round(c[0], 2), round(c[1], 2), c[2], c[3]] for c in cotas_m], "objetos": objetos,
         "itens": itens, "vegetacao": veg,
         "relevo": {"nx": nx, "nz": nz, "min": round(amin, 4), "max": round(amax, 4), "u16": base64.b64encode(q16.tobytes()).decode()},
     }

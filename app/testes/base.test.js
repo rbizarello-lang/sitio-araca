@@ -38,3 +38,7 @@ test('área e afastamento', () => {
   const q = [[0, 0], [10, 0], [10, 5], [0, 5]];
   assert.equal(Math.abs(B.area(q)), 50); assert.ok(Math.abs(Math.abs(B.area(B.afastar(q, 1))) - 84) < 1e-6); assert.deepEqual(B.centro(q), [5, 2.5]);
 });
+test('valor informado pelo dono não vira medida e define o comprimento', () => {
+  const g = B.sitio.itens.find(i => i.nome === 'Galpão 2');
+  assert.equal(g.comprimento.fonte, 'informado'); assert.ok(Math.abs(Math.hypot(g.pts[1][0] - g.pts[0][0], g.pts[1][1] - g.pts[0][1]) - g.comprimento.m) < 0.05);
+});

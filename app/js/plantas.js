@@ -110,23 +110,29 @@ function modelo(esp, sem) {
     return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 230, 1.0, r, .5), lob, r) };
   }
   if (esp === 4) { const H = 9, R = 3; tronco(7.2, .15, [1.25, 1.2, 1.12], .012); return { H, R, tr, folha: palmas(7.1, 17, 3.3, r) }; }
+  if (esp === 8) { const H = 4, R = 2.4; tr.push(galho(V(0, -.2, 0), V(0, 2.3, 0), .26, .3, [.62, .56, .5], 9)); return { H, R, tr, folha: palmas(2.3, 22, 2.3, r) }; } // butiá: tronco grosso e folha arqueada
+  if (esp === 9) { const H = 8, R = .7; tronco(7, .09, [.8, .7, .6], .004); for (let i = 0; i < 15; i++) { const y = .7 + i * .5, s = .62 * Math.sin(Math.PI * Math.min(1, .28 + (1 - i / 15) * .62)); lob.push([(r() - .5) * .1, y, (r() - .5) * .1, s, .62]); } return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 420, .62, r, .5), lob, r, .7) }; } // cipreste em coluna
+  if (esp === 10) { // árvore meio seca, com tufos agarrados nos galhos
+    const H = 9, R = 4.2, ramo = (a, d, c, e, n) => { const b = a.clone().addScaledVector(d, c); tr.push(galho(a, b, e, e * .62, [.95, .9, .84], n > 2 ? 7 : 4)); if (n) for (let k = 0; k < (n > 2 ? 3 : 2); k++) ramo(b, d.clone().add(V((r() - .5) * 1.5, r() * .7 - .05, (r() - .5) * 1.5)).normalize(), c * (.62 + r() * .2), e * .6, n - 1); else if (r() < .2) lob.push([b.x, b.y, b.z, .5, .4]); };
+    ramo(V(0, -.2, 0), V(.12, 1, .05).normalize(), 2.6, .24, 4); ramo(V(.1, .3, 0), V(-.5, 1, .2).normalize(), 2.4, .19, 3); if (!lob.length) lob.push([1, 5, 0, .5, .4]); return { H, R, tr, folha: copa(lob, 70, .8, r, .5) };
+  }
   if (esp === 5) { const H = 4, R = 1.7; const topo = tronco(1.1, .09, [.9, .85, .75]); for (let i = 0; i < 6; i++) { const a = i * 1.05, c = V(Math.cos(a) * .62, 1.7 + (i % 3) * .55, Math.sin(a) * .62); lob.push([c.x, c.y, c.z, .85, .8]); tr.push(galho(topo, c, .04, .02)); } lob.push([0, 3, 0, .8, .75]); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 100, .8, r, .42), lob, r) }; }
   const H = 2, R = 1.1; for (let i = 0; i < 4; i++) { const a = i * 1.7; lob.push([Math.cos(a) * .4, .75 + r() * .5, Math.sin(a) * .4, .62, .6]); } tr.push(galho(V(0, -.2, 0), V(0, .9, 0), .05, .02)); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 26, .85, r, .4), lob, r) };
 }
 
-const TOM = { 0: [0x8fb45a, 0xa9c465, 0x7fa551], 1: [0x86aa5c, 0x9bbb62, 0x76995a], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x9dba62, 0xabc46c, 0x90ae5c], 5: [0x78a850, 0x86b456, 0x6e9d4a], 6: [0x8db05c, 0xa6bd69, 0x7a9c52], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e] };
+const TOM = { 0: [0x8fb45a, 0xa9c465, 0x7fa551], 1: [0x86aa5c, 0x9bbb62, 0x76995a], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x9dba62, 0xabc46c, 0x90ae5c], 5: [0x78a850, 0x86b456, 0x6e9d4a], 6: [0x8db05c, 0xa6bd69, 0x7a9c52], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e], 8: [0xa3b79c, 0x97ae92, 0xadc0a4], 9: [0x5f7f54, 0x6a8a5c, 0x567549], 10: [0x9aa07a, 0x8d9470, 0xa6a985] };
 export const NOMES = ['Copa larga', 'Copa alta', 'Araucária', 'Ipê', 'Jerivá', 'Frutífera', 'Arbusto', 'Eucalipto'];
 
 export function criarPlantas(cena, texAlt, texMasc, leve) {
   const grupo = new T.Group(), dentroMata = new T.Group(); cena.add(grupo, dentroMata); grupo.add(dentroMata);
   const mats = { folha: materialFolha('folha'), arbusto: materialFolha('arbusto'), agulha: materialFolha('agulha'), palma: materialFolha('palma'), fruta: materialFolha('fruta'), flor: materialFolha('flor') };
-  const matDe = [mats.folha, mats.folha, mats.agulha, materialFolha('folha'), mats.palma, materialFolha('folha'), mats.arbusto, mats.folha];
+  const matDe = [mats.folha, mats.folha, mats.agulha, materialFolha('folha'), mats.palma, materialFolha('folha'), mats.arbusto, mats.folha, mats.palma, mats.agulha, materialFolha('arbusto')];
   const lotes = [], bruta = [...sitio.vegetacao];
   // vizinhança ilustrativa: manchas de árvore além da borda
   const r = sorte(12), fora = [];
   for (let i = 0; i < (leve ? 260 : 620); i++) { const a = r() * 6.28, d = 14 + r() ** 1.4 * 330, x = Math.cos(a) * (L / 2 + d), z = Math.sin(a) * (P / 2 + d); if (Math.abs(x) < L / 2 + 6 && Math.abs(z) < P / 2 + 6) continue; if (z > P / 2 - 6 && z < P / 2 + 14) continue; if (Math.sin(x * .028) + Math.sin(z * .021 + 2) < .15 && r() > .06) continue; const h = 8 + r() * 6; fora.push([x, z, h, h * .3, r() < .6 ? 0 : 1, r() * 6]); }
   const novas = []; // árvores das propostas
-  for (let esp = 0; esp < 8; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
+  for (let esp = 0; esp < 11; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
     const mod = modelo(esp, v), tr = mergeGeometries(mod.tr), da = bruta.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v), df = fora.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v);
     if (leve) { const f = (mod.fixo || 0) * 3; mod.folha.setDrawRange(0, f + Math.round((mod.folha.index.count - f) / 6 * .8) * 6); }
     const fz = (lista, extra) => {
@@ -135,7 +141,7 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
       for (const m of [a, b]) { m.castShadow = true; m.receiveShadow = m === a ? !leve : true; m.frustumCulled = false; }
       return { esp, H: mod.H, R: mod.R, lista, a, b, v };
     };
-    const l = fz(da, esp === 6 ? 0 : 60), f = fz(df, 0);
+    const l = fz(da, esp === 6 || esp > 7 ? 0 : 60), f = fz(df, 0);
     if (l) { lotes.push(l); grupo.add(l.a, l.b); } if (f) { f.fora = true; lotes.push(f); f.a.castShadow = f.b.castShadow = false; }
   }
   const foraG = new T.Group(); lotes.filter(l => l.fora).forEach(l => foraG.add(l.a, l.b));
@@ -148,7 +154,7 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
       const todos = l.fora ? l.lista : [...l.lista, ...extras.filter((e, i) => e[4] === l.esp && i % (leve ? 2 : 3) === l.v)];
       let n = 0;
       for (const [x, z, h, raio, , giro] of todos) {
-        if (!l.fora && l.esp !== 9 && livres.some(o => Math.hypot(o.x - x, o.z - z) < o.alcance && (dentro(o.pol, x, z) || distPoligono(o.pol, x, z) < 1.1))) { if (l.esp !== 6) tiradas++; continue; }
+        if (!l.fora && livres.some(o => Math.hypot(o.x - x, o.z - z) < o.alcance && (dentro(o.pol, x, z) || distPoligono(o.pol, x, z) < 1.1))) { if (l.esp !== 6) tiradas++; continue; }
         M.compose(O.set(x, (l.fora ? alturaEntorno(x, z) : altura(x, z)) - .05, z), Q.setFromAxisAngle(Y, giro), E.set(raio / l.R, h / l.H, raio / l.R));
         const s = Math.abs(Math.sin(x * 12.9 + z * 78.2)); C.set(TOM[l.esp][s * 3 | 0]).multiplyScalar(.92 + s * .3 % .3);
         l.a.setMatrixAt(n, M); l.b.setMatrixAt(n, M); l.a.setColorAt(n, C); n++;

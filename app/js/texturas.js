@@ -72,6 +72,21 @@ export const tabuas = () => uma('tabuas', () => tela(256, 256, (g, w, h) => {
   for (let i = 0; i < 10; i++) { const v = .74 + r() * .36, x = i * w / 10; g.fillStyle = `rgb(${142 * v | 0},${112 * v | 0},${84 * v | 0})`; g.fillRect(x, 0, w / 10 + 1, h); g.strokeStyle = 'rgba(40,25,15,.16)'; for (let k = 0; k < 7; k++) { const q = x + r() * 25; g.beginPath(); g.moveTo(q, 0); g.bezierCurveTo(q + 4, h * .3, q - 4, h * .6, q + 2, h); g.stroke(); } g.fillStyle = 'rgba(25,15,8,.75)'; g.fillRect(x, 0, 2, h); }
   grao(g, w, h, 500, .1);
 }));
+export const tabuasVelhas = () => uma('tabuasVelhas', () => tela(512, 256, (g, w, h) => { // tábuas reaproveitadas, cada uma de uma cor
+  const r = sorte(41), tons = [[104, 101, 97], [120, 114, 106], [90, 88, 85], [126, 96, 74], [142, 132, 118], [106, 84, 68], [97, 94, 91]];
+  for (let i = 0; i < 16; i++) { const c = tons[r() * 7 | 0], v = .82 + r() * .3, x = i * 32; g.fillStyle = `rgb(${c.map(k => k * v | 0)})`; g.fillRect(x, 0, 33, h); g.strokeStyle = 'rgba(30,20,14,.2)'; for (let k = 0; k < 6; k++) { const q = x + r() * 32; g.beginPath(); g.moveTo(q, 0); g.lineTo(q + r() * 4 - 2, h); g.stroke(); } g.fillStyle = 'rgba(18,12,8,.85)'; g.fillRect(x, 0, 2, h); }
+  grao(g, w, h, 900, .12);
+}));
+export const tijolo = (claro = 0) => uma('tijolo' + claro, () => tela(256, 256, (g, w, h) => { // claro: sobra de caiação sobre o tijolo
+  const r = sorte(17 + claro * 10); g.fillStyle = claro ? '#b9ad9c' : '#8f8174'; g.fillRect(0, 0, w, h);
+  for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const v = .75 + r() * .4, c = r() < claro ? [206, 196, 180] : [150, 86, 66]; g.fillStyle = `rgb(${c.map(k => Math.min(255, k * v) | 0)})`; g.fillRect(i * 32 + (j % 2) * 16 + 1, j * 16 + 1, 30, 14); }
+  grao(g, w, h, 900, .12);
+}));
+export const pedra = () => uma('pedra', () => tela(256, 256, (g, w, h) => {
+  const r = sorte(23); g.fillStyle = '#5d5148'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 130; i++) { const v = .6 + r() * .6, x = r() * w, y = r() * h, a = 14 + r() * 18; g.fillStyle = `rgb(${128 * v | 0},${112 * v | 0},${100 * v | 0})`; for (const dx of [0, -w, w]) { g.beginPath(); g.ellipse(x + dx, y, a, a * .6, r() * .6 - .3, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,28,20,.6)'; g.stroke(); } }
+  grao(g, w, h, 900, .12);
+}));
 export const reboco = () => uma('reboco', () => tela(128, 128, (g, w, h) => { g.fillStyle = '#e9e1d0'; g.fillRect(0, 0, w, h); grao(g, w, h, 1500, .05); }));
 export const casca = () => uma('casca', () => tela(64, 128, (g, w, h) => { g.fillStyle = '#7d6a55'; g.fillRect(0, 0, w, h); const r = sorte(6); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${r() < .6 ? '35,25,18' : '190,175,150'},${.12 + r() * .25})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 8 + r() * 26); } }));
 

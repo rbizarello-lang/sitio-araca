@@ -6,6 +6,7 @@ import { criarCeu, tempo, estacao } from './ceu.js';
 import { criarTerreno, criarEntorno, criarAcudes, malhaAgua, materialAgua, uChao } from './terreno.js';
 import { criarPlantas, uVento, uForca, NOMES } from './plantas.js';
 import { criarConstrucoes, criarLinhas, criarTraco, criarAnimais, predio, painelSolar, caixaDagua, mJanela } from './obras.js';
+import { criarCercas, criarPostes, criarObjetos, criarCanteiro } from './atual.js';
 import { CATALOGO, projeto, carregar, marcar, concluir, desfazer, pode, comPoligono, mudas, copia, validar } from './projeto.js';
 import { som } from './som.js';
 
@@ -31,7 +32,8 @@ const terreno = criarTerreno(cena, tex), entorno = criarEntorno(cena), agua = cr
 await passo('Plantando as matas', 45);
 const plantas = criarPlantas(cena, terreno.texAlt, tex.mascaras, leve); entorno.add(plantas.foraG);
 await passo('Erguendo as construções', 75);
-const construcoes = criarConstrucoes(cena), linhas = criarLinhas(cena), traco = criarTraco(cena), animais = criarAnimais(cena), gObras = new T.Group(); cena.add(gObras);
+const construcoes = criarConstrucoes(cena), linhas = criarLinhas(cena), traco = criarTraco(cena), animais = criarAnimais(cena), canteiro = criarCanteiro(cena), gObras = new T.Group(); cena.add(gObras);
+linhas.add(criarCercas(cena), ...sitio.itens.filter(i => i.tipo === 'rede' && i.postes).map(i => criarPostes(cena, i))); const objetos = criarObjetos(cena, animais);
 const foraDoCorte = v => { terreno.corte.visible = terreno.tampa.visible = !v; entorno.visible = v; };
 
 // ---------- tempo ----------
@@ -42,7 +44,7 @@ function mudarTempo(completo = true) {
 function mudarEstacao() { const e = estacao(tempo.mes); uChao.frio.value = e.frio; plantas.estacaoPlantas(e, comPoligono()); }
 
 // ---------- propostas na cena ----------
-const TIPO = { mata: 'Mata', lavoura: 'Lavoura', pasto: 'Pasto', horta: 'Horta', pomar: 'Pomar', acude: 'Açude', caminho: 'Caminho', cerca: 'Cerca', rede: 'Rede elétrica', construcao: 'Construção', arvore: 'Árvore' };
+const TIPO = { mata: 'Mata', lavoura: 'Lavoura', pasto: 'Pasto', horta: 'Horta', pomar: 'Pomar', acude: 'Açude', caminho: 'Caminho', cerca: 'Cerca', rede: 'Rede elétrica', construcao: 'Construção', arvore: 'Árvore', patio: 'Pátio', muro: 'Muro' };
 const soltar = g => g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
 function refazerObras() {
   gObras.children.slice().forEach(c => { gObras.remove(c); soltar(c); });
@@ -75,7 +77,7 @@ let escolhido = null, obra = null;
 function destacar() {
   marca.geometry.dispose(); let g = null, acima = .25;
   if (obra && projeto.visivel) g = fita(B.poligonoObra(obra), true, .3);
-  else if (escolhido) { const p = escolhido.pts; const cx = distCam() > 120 ? .8 : .35; g = p.length === 1 ? fita(circulo(...p[0], escolhido.raio || 2), true, cx, acima) : fita(p, !['caminho', 'cerca', 'rede'].includes(escolhido.tipo), cx, acima); }
+  else if (escolhido) { const p = escolhido.pts; const cx = distCam() > 120 ? .8 : .35; g = p.length === 1 ? fita(circulo(...p[0], escolhido.raio || 2), true, cx, acima) : fita(p, !['caminho', 'cerca', 'rede', 'muro'].includes(escolhido.tipo), cx, acima); }
   marca.geometry = g || new T.BufferGeometry(); marca.visible = !!g;
 }
 
@@ -101,7 +103,9 @@ const VISTAS = {
 };
 let modo = 'explorar';
 const andar = { yaw: 0, pitch: 0, vel: V(0, 0, 0), alt: 1.65 }, teclas = new Set(), joy = { x: 0, y: 0 };
-const barrado = (x, z) => sitio.itens.some(i => i.tipo === 'construcao' && i.telhado !== 'plastico' && Math.abs(i.pts[0][0] - x) < 40 && (B.dentro(i.pts, x, z) || B.distPoligono(i.pts, x, z) < .4)) || sitio.itens.some(i => i.tipo === 'acude' && B.dentro(i.pts, x, z) && altura(x, z) < i.nivelAtual - .35) || comPoligono().some(o => o.uso && !['estufa', 'quiosque'].includes(o.uso) && B.dentro(o.pol, x, z));
+// o galpão grande é aberto nas duas pontas: dá para atravessar pelo corredor
+const corredor = (i, x, z) => { if (i.modelo !== 'galpaoGrande') return false; const zs = i.pts.map(p => p[1]), m = (Math.min(...zs) + Math.max(...zs)) / 2; return z > m - 2.4 && z < m + .6; };
+const barrado = (x, z) => sitio.itens.some(i => i.tipo === 'construcao' && !corredor(i, x, z) && i.telhado !== 'plastico' && Math.abs(i.pts[0][0] - x) < 40 && (B.dentro(i.pts, x, z) || B.distPoligono(i.pts, x, z) < .4)) || sitio.itens.some(i => i.tipo === 'acude' && B.dentro(i.pts, x, z) && altura(x, z) < i.nivelAtual - .35) || comPoligono().some(o => o.uso && !['estufa', 'quiosque'].includes(o.uso) && B.dentro(o.pol, x, z));
 function comecarCaminhada(x, z, olhar) {
   [x, z] = [B.limitar(x, -L / 2 + 2, L / 2 - 2), B.limitar(z, -P / 2 + 2, P / 2 - 2)];
   for (let r = 1; barrado(x, z) && r < 60; r++) { const a = r * 2.4; const q = [x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5]; if (B.dentroDoModelo(...q) && !barrado(...q)) [x, z] = q; }
@@ -132,9 +136,9 @@ function mudarModo(m, opc = {}) {
 // ---------- passeio guiado ----------
 const PARADAS = [
   ['O sítio inteiro', 'A estrada passa na parte alta. O terreno desce uns 15 metros até a mata, pelas cotas estimadas.', () => VISTAS.Geral()],
-  ['Chegada', 'O acesso sai da estrada e corta o terreiro entre a casa e os galpões.', () => vista(10, 128, 46, 12, 20)],
-  ['Casas e galpões', 'Doze construções na planta. Os nomes ainda são provisórios.', () => vista(-6, 86, 58, 40, 24)],
-  ['Pomar e estufa', 'O Google Earth mostra esta parte diferente: um cercado de terra no lugar da estufa. Falta saber qual das duas fotos é a atual.', () => vista(42, 88, 66, 24, 28)],
+  ['Chegada', 'O portão, a casa cor de pêssego e a construção branca em obra, como estavam em 24 de dezembro de 2026.', () => vista(8, 134, 34, 28, 17)],
+  ['Casa antiga e galpões', 'A casa de madeira e tijolo, o galpão de tábuas aberto nas duas pontas e o curral.', () => vista(-2, 97, 44, 52, 20)],
+  ['Estufa, horta e gramado', 'A cobertura clara, os canteiros de terra vermelha e os butiás na beira do gramado.', () => vista(31, 86, 40, -24, 20)],
   ['Açudes do meio', 'Três açudes em degrau. A cor da água veio da foto.', () => vista(-20, 30, 56, 34, 24)],
   ['Lavoura central', 'A cultura muda com o mês escolhido em Sol e estação: soja no verão, trigo no inverno.', () => vista(...c('Lavoura central'), 60, -48, 18)],
   ['Açude maior', 'O espelho d\'água maior do sítio encosta na mata.', () => vista(...c('Açude 2'), 50, 30, 20)],
@@ -209,10 +213,10 @@ function perfilSVG(pts) {
 
 // ---------- painéis ----------
 let aberto = null, sobeDia = null;
-const camadas = { plantas: true, construcoes: true, agua: true, linhas: true, animais: true, nomes: true, traco: false, curvas: false, declive: false, foto: false, entorno: false };
-const LINHAS = [['plantas', 'Vegetação', 'Espécies ilustrativas, sem inventário'], ['construcoes', 'Construções'], ['agua', 'Água dos açudes'], ['linhas', 'Cerca e rede elétrica'], ['animais', 'Animais no pasto', 'Quantidade ilustrativa'], ['nomes', 'Nomes na maquete'], ['entorno', 'Paisagem em volta', 'Ilustrativa, não é a vizinhança real']];
+const camadas = { plantas: true, construcoes: true, agua: true, linhas: true, animais: true, nomes: true, objetos: true, canteiro: false, traco: false, curvas: false, declive: false, foto: false, entorno: false };
+const LINHAS = [['plantas', 'Vegetação', 'Espécies ilustrativas, sem inventário'], ['construcoes', 'Construções'], ['agua', 'Água dos açudes'], ['objetos', 'Material de obra'], ['canteiro', 'Canteiro plantado', 'Como pode ficar. Espécies ilustrativas'], ['linhas', 'Cercas, muros e rede elétrica'], ['animais', 'Animais no pasto', 'Quantidade ilustrativa'], ['nomes', 'Nomes na maquete'], ['entorno', 'Paisagem em volta', 'Ilustrativa, não é a vizinhança real']];
 const ANALISE = [['traco', 'Traço medido no Google Earth', 'De 27/09/2026. Não é a divisa oficial'], ['curvas', 'Curvas de nível', 'A cada 1 m, reforço a cada 5 m'], ['declive', 'Declividade', 'Claro é plano, vinho passa de 45%'], ['foto', 'Foto de satélite no chão']];
-function aplicarCamadas() { const k = camadas; plantas.grupo.visible = k.plantas; construcoes.visible = k.construcoes; agua.grupo.visible = k.agua; linhas.visible = k.linhas; animais.visible = k.animais; traco.visible = k.traco; uChao.curvas.value = +k.curvas; uChao.declive.value = +k.declive; uChao.mFoto.value = +k.foto; if (!['caminhar', 'passeio'].includes(modo)) foraDoCorte(k.entorno); ceu.luz.shadow.needsUpdate = true; }
+function aplicarCamadas() { const k = camadas; plantas.grupo.visible = k.plantas; construcoes.visible = k.construcoes; agua.grupo.visible = k.agua; linhas.visible = k.linhas; objetos.visible = k.objetos; canteiro.visible = k.canteiro; objetos.children.forEach(o => { if (o.position.x > 8.9 && o.position.x < 12.4 && o.position.z > 131 && o.position.z < 137.7) o.visible = !k.canteiro; }); animais.visible = k.animais; traco.visible = k.traco; uChao.curvas.value = +k.curvas; uChao.declive.value = +k.declive; uChao.mFoto.value = +k.foto; if (!['caminhar', 'passeio'].includes(modo)) foraDoCorte(k.entorno); ceu.luz.shadow.needsUpdate = true; }
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], hm = h => `${Math.floor(h + 1e-6)}h${String(Math.floor((h % 1) * 60 + .01)).padStart(2, '0')}`;
 const faixa = (id, nome, v, a, b, p, txt) => `<label class="campo"><span>${nome}<output id="${id}-v">${txt}</output></span><input type="range" id="${id}" min="${a}" max="${b}" step="${p}" value="${v}"></label>`;
 const fatos = l => `<dl>${l.filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
@@ -223,8 +227,8 @@ const TELAS = {
   lugares() {
     return { html: `<h2>Lugares</h2><div class="vistas">${Object.keys(VISTAS).map((n, i) => `<button class="bt" id="vs-${i}">${n}</button>`).join('')}</div><input type="search" id="busca" placeholder="Procurar açude, galpão, mata" aria-label="Procurar lugar"><ul class="lista" id="achados"></ul>`, liga() {
       Object.values(VISTAS).forEach((f, i) => $('#vs-' + i).onclick = () => { if (modo !== 'explorar') mudarModo('explorar'); const [p, a] = f(); voar(p, a); });
-      const sem = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), lista = sitio.itens.filter(i => i.nome !== 'Árvore').sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { numeric: true }));
-      const mostra = () => { const q = sem($('#busca').value.trim()), r = lista.filter(i => sem(i.nome + ' ' + TIPO[i.tipo]).includes(q)); $('#achados').innerHTML = r.map(i => `<li><button data-id="${i.id}">${esc(i.nome)}<small>${i.pts.length > 2 && !['caminho', 'rede', 'cerca'].includes(i.tipo) ? m2(Math.abs(B.area(i.pts))) : ''}</small></button></li>`).join('') || '<li class="leve">Nada com esse nome na planta.</li>'; };
+      const sem = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), lista = sitio.itens.filter(i => i.nome !== 'Árvore' && !['Jerivá', 'Butiá', 'Cipreste', 'Cipreste novo', 'Arbusto', 'Árvore do pasto'].includes(i.nome)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { numeric: true }));
+      const mostra = () => { const q = sem($('#busca').value.trim()), r = lista.filter(i => sem(i.nome + ' ' + TIPO[i.tipo]).includes(q)); $('#achados').innerHTML = r.map(i => `<li><button data-id="${i.id}">${esc(i.nome)}<small>${i.pts.length > 2 && !['caminho', 'rede', 'cerca', 'muro'].includes(i.tipo) ? m2(Math.abs(B.area(i.pts))) : ''}</small></button></li>`).join('') || '<li class="leve">Nada com esse nome na planta.</li>'; };
       $('#busca').oninput = mostra; mostra(); $('#achados').onclick = e => { const b = e.target.closest('button'); if (!b) return; const it = sitio.itens.find(i => i.id === b.dataset.id); if (modo !== 'explorar') mudarModo('explorar'); irAte(it); escolher(it); };
     } };
   },
@@ -243,14 +247,14 @@ const TELAS = {
   camadas() { return { html: `<h2>Camadas</h2>${chaves(LINHAS)}<h3>Para analisar</h3>${chaves(ANALISE)}`, liga() { for (const [k] of [...LINHAS, ...ANALISE]) $('#cm-' + k).onchange = e => { camadas[k] = e.target.checked; aplicarCamadas(); }; } }; },
   dados() {
     const k = sitio.calibracao, est = sitio.cotas.filter(q => q[3] === 'estimada').length;
-    return { html: `<h2>O que é medido e o que é estimado</h2><p>Nada nesta maquete foi medido em campo ainda. Serve para estudar ideias, não para obra nem documento.</p>${fatos([['Cotas estimadas', `${est} de ${sitio.cotas.length}`], ['Modelo', `${num(L)} × ${num(P)} m`], ['Escala na largura', num(k.escala_x_m_px, 3) + ' m/px'], ['Escala na profundidade', num(k.escala_y_m_px, 3) + ' m/px'], ['Norte', num(k.norte_graus, 1) + '° da planta'], ['Erro médio na foto', num(k.erro_medio_quadratico_m, 1) + ' m']])}<h3>Escala corrigida</h3><p>A planta usava 0,10 m por pixel. Ao comparar com o traço do Google Earth, o sítio saiu cerca de 25% mais largo e 50% mais comprido. A imagem da planta foi capturada inclinada.</p><h3>Para confirmar com trena</h3><p>Meça o comprimento do Galpão 2, na cumeeira. A maquete prevê ${num(Math.hypot(item('Galpão 2').pts[1][0] - item('Galpão 2').pts[0][0], item('Galpão 2').pts[1][1] - item('Galpão 2').pts[0][1]), 1)} m. Pela escala antiga seriam 14,3 m.</p>`, liga() { } };
+    return { html: `<h2>O que é medido e o que é estimado</h2><p>Nada nesta maquete foi medido em campo ainda. Serve para estudar ideias, não para obra nem documento.</p>${fatos([['Cotas estimadas', `${est} de ${sitio.cotas.length}`], ['Modelo', `${num(L)} × ${num(P)} m`], ['Escala na largura', num(k.escala_x_m_px, 3) + ' m/px'], ['Escala na profundidade', num(k.escala_y_m_px, 3) + ' m/px'], ['Norte', num(k.norte_graus, 1) + '° da planta'], ['Erro médio na foto', num(k.erro_medio_quadratico_m, 1) + ' m']])}<h3>Escala corrigida</h3><p>A planta usava 0,10 m por pixel. Ao comparar com o traço do Google Earth, o sítio saiu cerca de 25% mais largo e 50% mais comprido. A imagem da planta foi capturada inclinada.</p><h3>Para confirmar com trena</h3><p>O Galpão 2 está com ${num(item('Galpão 2').comprimento.m, 1)} m de comprimento, valor provisório informado pelo dono. Pela foto aérea seriam 17,9 m; pela escala antiga, 14,3 m. Uma medida de trena decide.</p><h3>Atualizado com fotos</h3><p>Construções, cercas, árvores e a obra seguem fotos e vídeos de 24/12/2026. Posições e alturas foram lidas a olho.</p>`, liga() { } };
   },
   item() {
-    const it = escolhido; if (!it) return null; const a = it.pts.length > 2 && !['caminho', 'cerca', 'rede'].includes(it.tipo) ? Math.abs(B.area(it.pts)) : 0, [x, z] = pontoClicado ? [pontoClicado.x, pontoClicado.z] : B.centro(it.pts), g = B.paraGeo(x, z), ag = it.tipo === 'acude' ? B.aguaNoNivel(it.pts, it.nivelAtual) : null, q = it.pts.length === 4 && it.tipo === 'construcao' ? it.pts : null, lado = (i, j) => Math.hypot(q[i][0] - q[j][0], q[i][1] - q[j][1]);
-    const f = [['Tipo', TIPO[it.tipo]], a && !ag ? ['Área', m2(a)] : null, q ? ['Medidas', `${num(lado(0, 1), 1)} × ${num(lado(1, 2), 1)} m`] : null, ['caminho', 'cerca', 'rede'].includes(it.tipo) ? ['Comprimento', num(B.comprimento(it.pts)) + ' m'] : null, it.altura ? [it.tipo === 'construcao' ? 'Altura da parede' : 'Altura', num(it.altura, 1) + ' m'] : null, it.telhado ? ['Telhado', { ceramica: 'cerâmica', metal: 'metal', fibrocimento: 'fibrocimento', plastico: 'plástico' }[it.telhado]] : null, ag ? null : ['Cota do terreno', num(altura(x, z), 1) + ' m'], a > 60 && !ag ? ['Declividade no ponto', num(B.inclinacao(x, z) * 100) + '%'] : null, ['Posição', `${num(g[0], 5)}, ${num(g[1], 5)}`]];
-    return { html: `<h2>${esc(it.nome)}</h2>${it.notas ? `<p>${esc(it.notas)}</p>` : ''}${ag ? `<dl id="ag"></dl>${faixa('nivel', 'Nível da água', it.nivelAtual - it.nivel, -(it.prof || 1.5), .3, .05, '')}<p class="leve" id="ag-t"></p>` : ''}${fatos(f)}<div class="linha"><button class="bt" id="ir">Aproximar</button><button class="bt" id="pe">Caminhar até aqui</button></div><p class="leve">Tudo estimado sobre foto de satélite.</p>`, liga() {
+    const it = escolhido; if (!it) return null; const a = it.pts.length > 2 && !['caminho', 'cerca', 'rede', 'muro'].includes(it.tipo) ? Math.abs(B.area(it.pts)) : 0, [x, z] = pontoClicado ? [pontoClicado.x, pontoClicado.z] : B.centro(it.pts), g = B.paraGeo(x, z), ag = it.tipo === 'acude' ? B.aguaNoNivel(it.pts, it.nivelAtual) : null, q = it.pts.length === 4 && it.tipo === 'construcao' ? it.pts : null, lado = (i, j) => Math.hypot(q[i][0] - q[j][0], q[i][1] - q[j][1]);
+    const f = [['Tipo', TIPO[it.tipo]], a && !ag ? ['Área', m2(a)] : null, q ? ['Medidas', `${num(lado(0, 1), 1)} × ${num(lado(1, 2), 1)} m`] : null, ['caminho', 'cerca', 'rede', 'muro'].includes(it.tipo) ? ['Comprimento', num(B.comprimento(it.pts)) + ' m'] : null, it.altura ? [it.tipo === 'construcao' ? 'Altura da parede' : 'Altura', num(it.altura, 1) + ' m'] : null, it.telhado ? ['Telhado', { ceramica: 'cerâmica', metal: 'metal', fibrocimento: 'fibrocimento', plastico: 'plástico' }[it.telhado]] : null, ag ? null : ['Cota do terreno', num(altura(x, z), 1) + ' m'], a > 60 && !ag ? ['Declividade no ponto', num(B.inclinacao(x, z) * 100) + '%'] : null, ['Posição', `${num(g[0], 5)}, ${num(g[1], 5)}`]];
+    return { html: `<h2>${esc(it.nome)}</h2>${it.notas ? `<p>${esc(it.notas)}</p>` : ''}${it.comprimento ? `<p>${esc(it.comprimento.nota)}</p>` : ''}${ag ? `<dl id="ag"></dl>${faixa('nivel', 'Nível da água', it.nivelAtual - it.nivel, -(it.prof || 1.5), .3, .05, '')}<p class="leve" id="ag-t"></p>` : ''}${fatos(f)}<div class="linha"><button class="bt" id="ir">Aproximar</button><button class="bt" id="pe">Caminhar até aqui</button></div><p class="leve">Medidas estimadas, nenhuma tirada em campo.</p>`, liga() {
       $('#ir').onclick = () => irAte(it); $('#pe').onclick = () => { const [cx, cz] = B.centro(it.pts), r = it.pts.length > 2 ? Math.max(...it.pts.map(p => Math.hypot(p[0] - cx, p[1] - cz))) + 5 : 6; const e = [cx + r * .5, cz + r * .85]; mudarModo('caminhar', { em: e }); comecarCaminhada(...e, [cx, cz]); };
-      if (ag) { const poe = () => { const w = B.aguaNoNivel(it.pts, it.nivelAtual), d = it.nivelAtual - it.nivel; $('#nivel-v').textContent = Math.abs(d) < .02 ? 'como na foto' : (d > 0 ? '+' : '−') + num(Math.abs(d), 2) + ' m'; $('#ag').innerHTML = `<dt>Espelho d'água</dt><dd>${m2(w.area)}</dd><dt>Volume</dt><dd>${num(w.volume)} m³</dd>`; $('#ag-t').textContent = d >= .28 ? 'Neste nível a água chega na crista e começa a passar por cima.' : 'Fundo suposto: profundidade de ' + num(it.prof, 1) + ' m, a conferir com vara graduada.'; }; $('#nivel').oninput = e => { agua.nivel(it, it.nivel + +e.target.value); poe(); }; poe(); }
+      if (ag) { const poe = () => { const w = B.aguaNoNivel(it.pts, it.nivelAtual), d = it.nivelAtual - it.nivel; $('#nivel-v').textContent = Math.abs(d) < .02 ? 'como na foto aérea' : (d > 0 ? '+' : '−') + num(Math.abs(d), 2) + ' m'; $('#ag').innerHTML = `<dt>Espelho d'água</dt><dd>${m2(w.area)}</dd><dt>Volume</dt><dd>${num(w.volume)} m³</dd>`; $('#ag-t').textContent = d >= .28 ? 'Neste nível a água chega na crista e começa a passar por cima.' : 'Fundo suposto: profundidade de ' + num(it.prof, 1) + ' m, a conferir com vara graduada.'; }; $('#nivel').oninput = e => { agua.nivel(it, it.nivel + +e.target.value); poe(); }; poe(); }
     } };
   },
   medir() {
@@ -300,7 +304,7 @@ addEventListener('keyup', e => teclas.delete(e.key.toLowerCase())); addEventList
 { const a = $('#alavanca'), i = a.firstElementChild, mexe = e => { const r = a.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, k = Math.max(1, Math.hypot(x, y)); joy.x = x / k; joy.y = y / k; i.style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; }, para = () => { joy.x = joy.y = 0; i.style.transform = ''; }; a.onpointerdown = e => { a.setPointerCapture(e.pointerId); mexe(e); }; a.onpointermove = e => a.hasPointerCapture(e.pointerId) && mexe(e); a.onpointerup = a.onpointercancel = para; }
 
 // ---------- nomes ----------
-const rot = $('#rotulos'), ROT = sitio.itens.filter(i => !['arvore', 'cerca', 'rede'].includes(i.tipo)).map(i => { const s = document.createElement('span'); s.textContent = i.nome; rot.append(s); const [x, z] = B.centro(i.pts), a = Math.abs(B.area(i.pts)); return { s, i, x, z, y: { mata: (i.altura || 0) + 1, construcao: (i.altura || 0) + 3.2, pomar: 5 }[i.tipo] || 1.4, peso: i.tipo === 'construcao' ? 300 + a : i.tipo === 'acude' ? 500 + a : a / 4 }; }).sort((a, b) => b.peso - a.peso), aux = V(0, 0, 0);
+const rot = $('#rotulos'), ROT = sitio.itens.filter(i => !['arvore', 'cerca', 'rede', 'muro', 'patio'].includes(i.tipo)).map(i => { const s = document.createElement('span'); s.textContent = i.nome; rot.append(s); const [x, z] = B.centro(i.pts), a = Math.abs(B.area(i.pts)); return { s, i, x, z, y: { mata: (i.altura || 0) + 1, construcao: (i.altura || 0) + 3.2, pomar: 5 }[i.tipo] || 1.4, peso: i.tipo === 'construcao' ? 300 + a : i.tipo === 'acude' ? 500 + a : a / 4 }; }).sort((a, b) => b.peso - a.peso), aux = V(0, 0, 0);
 function nomes() {
   const ver = camadas.nomes && modo !== 'medir', W = innerWidth, H = innerHeight, tomado = [], lim = modo === 'caminhar' ? 70 : 520; rot.style.opacity = ver ? 1 : 0; if (!ver) return;
   for (const r of ROT) {

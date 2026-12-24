@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { sitio, L, P, altura, comprimento, aoLongo, dentro, dentroDoModelo, sorte } from './base.js';
+import { MODELOS } from './atual.js';
 import { telha, zinco, tabuas, reboco } from './texturas.js';
 
 const mat = (o) => new T.MeshStandardMaterial({ roughness: .9, envMapIntensity: .55, ...o });
@@ -83,7 +84,7 @@ export function criarConstrucoes(cena) {
   const grupo = new T.Group(); cena.add(grupo);
   for (const it of sitio.itens.filter(i => i.tipo === 'construcao')) {
     const q = doPoligono(it.pts), uso = it.telhado === 'plastico' ? 'estufa' : /^Casa( \d)?$/.test(it.nome) ? 'casa' : 'galpao';
-    const g = predio({ ...q, h: it.altura, telhado: it.telhado, paredes: it.paredes, uso });
+    const g = it.modelo ? MODELOS[it.modelo]({ ...q, h: it.altura }) : predio({ ...q, h: it.altura, telhado: it.telhado, paredes: it.paredes, uso });
     g.position.set(q.x, (it.piso ?? altura(q.x, q.z)) + .12, q.z); g.rotation.y = q.giro; g.userData.item = it; g.traverse(o => { o.userData.dono = g; }); grupo.add(g);
   }
   return grupo;
@@ -94,9 +95,9 @@ export function criarLinhas(cena) {
   const fio = (pts, cor, op = 1) => { const l = new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({ color: cor, transparent: op < 1, opacity: op })); grupo.add(l); };
   const est = [], V = (x, y, z) => new T.Vector3(x, y, z);
   const cercar = (pts, passo = 3.2) => { const c = comprimento(pts), n = Math.round(c / passo), p = Array.from({ length: n + 1 }, (_, i) => aoLongo(pts, c * i / n)).filter(q => dentroDoModelo(...q)); p.forEach(([x, z]) => est.push(new T.CylinderGeometry(.065, .08, 1.5, 6).translate(x, altura(x, z) + .6, z))); for (const h of [.35, .7, 1.05, 1.3]) fio(p.map(([x, z]) => V(x, altura(x, z) + h, z)), 0x55504a, .75); };
-  sitio.itens.filter(i => i.tipo === 'cerca').forEach(i => cercar(i.pts));
+  sitio.itens.filter(i => i.tipo === 'cerca' && !i.estilo).forEach(i => cercar(i.pts));
   const m1 = new T.Mesh(mergeGeometries(est), mViga); m1.castShadow = true; grupo.add(m1);
-  for (const it of sitio.itens.filter(i => i.tipo === 'rede')) {
+  for (const it of sitio.itens.filter(i => i.tipo === 'rede' && !i.postes)) {
     const c = comprimento(it.pts), n = Math.max(2, Math.round(c / 38)), po = [], pos = Array.from({ length: n + 1 }, (_, i) => aoLongo(it.pts, .5 + (c - 1) * i / n));
     const ang = i => { const a = pos[Math.max(0, i - 1)], b = pos[Math.min(n, i + 1)]; return Math.atan2(b[1] - a[1], b[0] - a[0]); };
     pos.forEach(([x, z], i) => { const y = altura(x, z), a = ang(i); po.push(new T.CylinderGeometry(.11, .17, 9.4, 8).translate(x, y + 4.4, z), new T.BoxGeometry(.1, .12, 1.8).rotateY(-a).translate(x, y + 8.7, z)); });
