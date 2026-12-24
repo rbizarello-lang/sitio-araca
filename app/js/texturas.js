@@ -18,10 +18,10 @@ const uma = (n, f) => guarda[n] ??= f();
 export const folhas = (tipo = 'folha') => uma('f' + tipo, () => tela(256, 256, (g, w) => {
   const r = sorte(tipo.length * 77 + 5);
   const forma = (x, y, c, l, a, cor) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = cor; g.beginPath(); g.moveTo(-c, 0); g.quadraticCurveTo(0, -l, c, 0); g.quadraticCurveTo(0, l, -c, 0); g.fill(); g.restore(); };
-  if (tipo === 'palma') {
-    for (const lado of [-1, 1]) for (let i = 0; i < 46; i++) {
-      const y = 8 + i * 5.2, c = 104 * Math.sin(Math.min(1, (i + 5) / 40) * 2.6) + 12, v = 150 + r() * 70;
-      g.strokeStyle = `rgb(${v * .8},${v},${v * .55})`; g.lineWidth = 4.2; g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + lado * c * .5, y + 4, w / 2 + lado * c, y + 24); g.stroke();
+  if (tipo === 'banana') { const h = w; g.fillStyle = '#fff'; g.beginPath(); g.ellipse(w / 2, h / 2, w * .3, h * .49, 0, 0, 7); g.fill(); g.strokeStyle = 'rgba(0,0,0,.28)'; for (let y = 8; y < h; y += 9) { g.beginPath(); g.moveTo(w / 2, y + 10); g.lineTo(0, y - 6); g.moveTo(w / 2, y + 10); g.lineTo(w, y - 6); g.stroke(); } g.globalCompositeOperation = 'destination-out'; for (let y = 40; y < h; y += 46) for (const x of [0, w * .62]) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * .38, y + 7); g.lineTo(x, y + 12); g.fill(); } g.globalCompositeOperation = 'source-over'; } else if (tipo === 'palma') {
+    g.lineCap = 'round'; for (const lado of [-1, 1]) for (let i = 0; i < 64; i++) { // folíolos finos, com vãos entre eles
+      const y = 4 + i * 3.7, c = w * .47 * Math.min(1, .55 + i / 26) * Math.min(1, (70 - i) / 16), v = 118 + r() * 80;
+      g.strokeStyle = `rgb(${v * .86},${v},${v * .6})`; g.lineWidth = 1.7 + r() * .6; g.beginPath(); g.moveTo(w / 2, y); g.quadraticCurveTo(w / 2 + lado * c * .5, y + 3 + r() * 3, w / 2 + lado * c, y + 13 + r() * 9); g.stroke();
     }
     g.fillStyle = '#b9b27a'; g.fillRect(w / 2 - 3, 0, 6, w); return;
   }
@@ -73,7 +73,7 @@ export const tabuas = () => uma('tabuas', () => tela(256, 256, (g, w, h) => {
   grao(g, w, h, 500, .1);
 }));
 export const tabuasVelhas = () => uma('tabuasVelhas', () => tela(512, 256, (g, w, h) => { // tábuas reaproveitadas, cada uma de uma cor
-  const r = sorte(41), tons = [[104, 101, 97], [120, 114, 106], [90, 88, 85], [126, 96, 74], [142, 132, 118], [106, 84, 68], [97, 94, 91]];
+  const r = sorte(41), tons = [[104, 101, 97], [120, 114, 106], [90, 88, 85], [114, 90, 73], [122, 116, 108], [98, 84, 73], [97, 94, 91]];
   for (let i = 0; i < 16; i++) { const c = tons[r() * 7 | 0], v = .82 + r() * .3, x = i * 32; g.fillStyle = `rgb(${c.map(k => k * v | 0)})`; g.fillRect(x, 0, 33, h); g.strokeStyle = 'rgba(30,20,14,.2)'; for (let k = 0; k < 6; k++) { const q = x + r() * 32; g.beginPath(); g.moveTo(q, 0); g.lineTo(q + r() * 4 - 2, h); g.stroke(); } g.fillStyle = 'rgba(18,12,8,.85)'; g.fillRect(x, 0, 2, h); }
   grao(g, w, h, 900, .12);
 }));
@@ -82,6 +82,7 @@ export const tijolo = (claro = 0) => uma('tijolo' + claro, () => tela(256, 256, 
   for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const v = .75 + r() * .4, c = r() < claro ? [206, 196, 180] : [150, 86, 66]; g.fillStyle = `rgb(${c.map(k => Math.min(255, k * v) | 0)})`; g.fillRect(i * 32 + (j % 2) * 16 + 1, j * 16 + 1, 30, 14); }
   grao(g, w, h, 900, .12);
 }));
+export const cascalho = () => uma('cascalho', () => tela(256, 256, (g, w, h) => { const r = sorte(51); g.fillStyle = '#6f6b68'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = 90 + r() * 110 | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 7})`; g.fillRect(r() * w, r() * h, 2 + r() * 5, 2 + r() * 4); } }));
 export const pedra = () => uma('pedra', () => tela(256, 256, (g, w, h) => {
   const r = sorte(23); g.fillStyle = '#5d5148'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 130; i++) { const v = .6 + r() * .6, x = r() * w, y = r() * h, a = 14 + r() * 18; g.fillStyle = `rgb(${128 * v | 0},${112 * v | 0},${100 * v | 0})`; for (const dx of [0, -w, w]) { g.beginPath(); g.ellipse(x + dx, y, a, a * .6, r() * .6 - .3, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,28,20,.6)'; g.stroke(); } }

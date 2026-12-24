@@ -77,14 +77,16 @@ function miolo(g, lobos, r, k = .5) {
 function montar(pos, nor, uv, cor, car, ix) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(cor, 3)); g.setAttribute('cartao', new T.Float32BufferAttribute(car, 4)); g.setIndex(ix); return g;
 }
-function palmas(topo, n, comp, r) {
-  const pos = [], nor = [], uv = [], cor = [], car = [], ix = [];
+// Copa de palmeira: folha com nervura arqueada e folíolos caídos dos dois lados. alto: inclinação da folha mais nova, em radianos.
+function palmas(topo, n, comp, r, larg = .15, alto = 1.45, curva = 1.9) {
+  const pos = [], nor = [], uv = [], cor = [], car = [], ix = [], S = 7;
   for (let k = 0; k < n; k++) {
-    const a = k * 2.4 + r(), sobe = 1.0 - k / n * 1.25, c = comp * (.85 + r() * .3), lx = -Math.sin(a), lz = Math.cos(a), w = r(), b0 = pos.length / 3;
-    for (let i = 0; i <= 5; i++) {
-      const t = i / 5, x = Math.cos(a) * c * t * .85, z = Math.sin(a) * c * t * .85, y = topo + c * (sobe * t - (1.05 + sobe * .35) * t * t), m = .52 * comp * .3;
-      for (const s of [-1, 1]) { pos.push(x + lx * m * s, y - .18 * t, z + lz * m * s); nor.push(Math.cos(a) * .3, .9, Math.sin(a) * .3); uv.push((s + 1) / 2, 1 - t); const v = .6 + .4 * t; cor.push(v, v, v); car.push(0, topo, 0, 1); }
-      if (i) { const q = b0 + i * 2; ix.push(q - 2, q - 1, q, q, q - 1, q + 1); }
+    const a = k * 2.4 + r() * .5, c = comp * (.85 + r() * .25), ca = Math.cos(a), sa = Math.sin(a), b0 = pos.length / 3; let el = alto - (k / n) * 1.55 + (r() - .5) * .2, d = .08, y = topo;
+    for (let i = 0; i <= S; i++) {
+      const t = i / S, m = c * larg * Math.sin(Math.PI * (.16 + .8 * t)) + .02, v = (.62 + .38 * t) * (1 - .28 * k / n);
+      for (const q of [-1, 0, 1]) { pos.push(ca * d - sa * m * q, y - Math.abs(q) * m * .55, sa * d + ca * m * q); nor.push(ca * .35 - sa * q * .3, .85, sa * .35 + ca * q * .3); uv.push((q + 1) / 2, 1 - t); cor.push(v, v, v); car.push(0, topo, 0, 1); }
+      if (i) for (const q of [0, 1]) { const e = b0 + i * 3 + q; ix.push(e - 3, e - 2, e, e, e - 2, e + 1); }
+      d += Math.cos(el) * c / S; y += Math.sin(el) * c / S; el -= curva / S * (.6 + t);
     }
   }
   return montar(pos, nor, uv, cor, car, ix);
@@ -109,30 +111,45 @@ function modelo(esp, sem) {
     for (let k = 0; k < 5; k++) { const y = 9 + k * 1.05, c = 3.3 - Math.abs(k - 2.2) * .5, m = 7; for (let i = 0; i < m; i++) { const a = i / m * 6.283 + k * .5, p = V(Math.cos(a) * c, y + .75 + r() * .3, Math.sin(a) * c); tr.push(galho(V(0, y, 0), p, .055, .03, [.7, .62, .55], 4)); lob.push([p.x, p.y + .12, p.z, .62, .34], [p.x * .72, p.y - .02, p.z * .72, .45, .26]); } }
     return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 230, 1.0, r, .5), lob, r) };
   }
-  if (esp === 4) { const H = 9, R = 3; tronco(7.2, .15, [1.25, 1.2, 1.12], .012); return { H, R, tr, folha: palmas(7.1, 17, 3.3, r) }; }
-  if (esp === 8) { const H = 4, R = 2.4; tr.push(galho(V(0, -.2, 0), V(0, 2.3, 0), .26, .3, [.62, .56, .5], 9)); return { H, R, tr, folha: palmas(2.3, 22, 2.3, r) }; } // butiá: tronco grosso e folha arqueada
-  if (esp === 9) { const H = 8, R = .7; tronco(7, .09, [.8, .7, .6], .004); for (let i = 0; i < 15; i++) { const y = .7 + i * .5, s = .62 * Math.sin(Math.PI * Math.min(1, .28 + (1 - i / 15) * .62)); lob.push([(r() - .5) * .1, y, (r() - .5) * .1, s, .62]); } return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 420, .62, r, .5), lob, r, .7) }; } // cipreste em coluna
+  if (esp === 4) { const H = 9, R = 3; tronco(7.2, .15, [1.25, 1.2, 1.12], .012); return { H, R, tr, folha: palmas(7.1, 24, 3.1, r, .17, 1.4, 2.0) }; }
+  if (esp === 8) { const H = 4, R = 2.4; tr.push(galho(V(0, -.2, 0), V(0, 2.1, 0), .24, .3, [.62, .56, .5], 9)); return { H, R, tr, folha: palmas(2.0, 30, 2.5, r, .12, 1.45, 2.3) }; } // butiá: tronco grosso e folha arqueada
+  if (esp === 9) { const H = 8, R = .7; tronco(7, .09, [.8, .7, .6], .004); for (let i = 0; i < 15; i++) { const y = .7 + i * .5, s = .62 * Math.sin(Math.PI * Math.min(1, .28 + (1 - i / 15) * .62)); lob.push([(r() - .5) * .1, y, (r() - .5) * .1, s, .62]); } return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 900, .5, r, .6), lob, r, .85) }; } // cipreste em coluna
   if (esp === 10) { // árvore meio seca, com tufos agarrados nos galhos
     const H = 9, R = 4.2, ramo = (a, d, c, e, n) => { const b = a.clone().addScaledVector(d, c); tr.push(galho(a, b, e, e * .62, [.95, .9, .84], n > 2 ? 7 : 4)); if (n) for (let k = 0; k < (n > 2 ? 3 : 2); k++) ramo(b, d.clone().add(V((r() - .5) * 1.5, r() * .7 - .05, (r() - .5) * 1.5)).normalize(), c * (.62 + r() * .2), e * .6, n - 1); else if (r() < .2) lob.push([b.x, b.y, b.z, .5, .4]); };
-    ramo(V(0, -.2, 0), V(.12, 1, .05).normalize(), 2.6, .24, 4); ramo(V(.1, .3, 0), V(-.5, 1, .2).normalize(), 2.4, .19, 3); if (!lob.length) lob.push([1, 5, 0, .5, .4]); return { H, R, tr, folha: copa(lob, 70, .8, r, .5) };
+    ramo(V(0, -.2, 0), V(.12, 1, .05).normalize(), 2.6, .24, 4); ramo(V(.1, .3, 0), V(-.5, 1, .2).normalize(), 2.4, .19, 3); if (!lob.length) lob.push([1, 5, 0, .5, .4]); return { H, R, tr, folha: copa(lob, 170, .7, r, .5) };
   }
+  if (esp === 11) { // ligustro e parecidas: vários troncos desde o chão, copa redonda e fechada
+    const H = 7, R = 3.4; for (let i = 0; i < 5; i++) { const a = i * 1.256 + r() * .4, c = V(Math.cos(a) * 1.25, 3.7, Math.sin(a) * 1.25), m = V(Math.cos(a) * .42, 1.5, Math.sin(a) * .42); tr.push(galho(V(Math.cos(a) * .2, -.2, Math.sin(a) * .2), m, .17, .13, [1.1, 1.02, .92], 7), galho(m, c, .13, .07, [1.1, 1.02, .92])); lob.push([Math.cos(a) * 1.75, 4.3 + r() * .4, Math.sin(a) * 1.75, 1.45, 1.05]); }
+    for (let i = 0; i < 4; i++) { const a = i * 1.57 + .5; lob.push([Math.cos(a) * .95, 5.5, Math.sin(a) * .95, 1.4, 1.05]); } lob.push([0, 5.9, 0, 1.2, .95]);
+    return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 420, .85, r, .5), lob, r, .62) };
+  }
+  if (esp === 13) { // copa larga vista de perto: galhos baixos e folhagem miúda
+    const H = 9, R = 5, topo = tronco(1.7, .3, [.72, .66, .6], .06);
+    for (let i = 0; i < 15; i++) { const u = (i + .5) / 15, a = i * 2.4 + r() * .4, el = Math.asin(1 - u * 1.12), d = 3.5 * Math.cos(el), y = 4.9 + 2.7 * Math.sin(el), s = 1.45 + r() * .4, c = V(Math.cos(a) * d, y, Math.sin(a) * d); lob.push([c.x, c.y, c.z, s, s * .82]); const m = topo.clone().lerp(c, .5).add(V(0, .25, 0)); if (i % 2 === 0) tr.push(galho(topo, m, .15, .09, [.72, .66, .6]), galho(m, c, .09, .03, [.72, .66, .6])); }
+    lob.push([0, 5.4, 0, 2.2, 1.7]); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 980, .95, r, .5), lob, r, .7) };
+  }
+  if (esp === 14) { const H = 5.4, R = 2.8; tr.push(galho(V(0, -.2, 0), V(.05, 1.5, 0), .24, .19, [1.2, 1.16, 1.08], 9), galho(V(.05, 1.5, 0), V(.05, 2.7, 0), .19, .26, [.8, .72, .62], 9)); return { H, R, tr, folha: palmas(2.6, 26, 3.0, r, .16, 1.5, 1.75) }; } // jerivá novo: estipe curto, copa grande
+  if (esp === 12) { const H = 3.2, R = 1.8; for (let i = 0; i < 3; i++) { const a = i * 2.1; tr.push(galho(V(Math.cos(a) * .4, -.2, Math.sin(a) * .4), V(Math.cos(a) * .55, 1.7, Math.sin(a) * .55), .13, .1, [.9, 1.1, .6], 7)); } return { H, R, tr, folha: palmas(1.6, 12, 2.1, r, .2, 1.4, 1.7) }; } // bananeira
   if (esp === 5) { const H = 4, R = 1.7; const topo = tronco(1.1, .09, [.9, .85, .75]); for (let i = 0; i < 6; i++) { const a = i * 1.05, c = V(Math.cos(a) * .62, 1.7 + (i % 3) * .55, Math.sin(a) * .62); lob.push([c.x, c.y, c.z, .85, .8]); tr.push(galho(topo, c, .04, .02)); } lob.push([0, 3, 0, .8, .75]); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 100, .8, r, .42), lob, r) }; }
   const H = 2, R = 1.1; for (let i = 0; i < 4; i++) { const a = i * 1.7; lob.push([Math.cos(a) * .4, .75 + r() * .5, Math.sin(a) * .4, .62, .6]); } tr.push(galho(V(0, -.2, 0), V(0, .9, 0), .05, .02)); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 26, .85, r, .4), lob, r) };
 }
 
-const TOM = { 0: [0x8fb45a, 0xa9c465, 0x7fa551], 1: [0x86aa5c, 0x9bbb62, 0x76995a], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x9dba62, 0xabc46c, 0x90ae5c], 5: [0x78a850, 0x86b456, 0x6e9d4a], 6: [0x8db05c, 0xa6bd69, 0x7a9c52], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e], 8: [0xa3b79c, 0x97ae92, 0xadc0a4], 9: [0x5f7f54, 0x6a8a5c, 0x567549], 10: [0x9aa07a, 0x8d9470, 0xa6a985] };
+const TOM = { 0: [0x838f4e, 0x949f58, 0x727e46], 1: [0x7c8a4f, 0x8d9856, 0x6c7a47], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x7f9a62, 0x8aa368, 0x748f5a], 5: [0x72954f, 0x7f9f56, 0x678a49], 6: [0x7d9853, 0x8fa65e, 0x6c874a], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e], 8: [0xa3b79c, 0x97ae92, 0xadc0a4], 9: [0x55623f, 0x5e6b47, 0x4c5939], 10: [0x9aa07a, 0x8d9470, 0xa6a985], 11: [0x75844a, 0x808e52, 0x697843], 12: [0x9cc460, 0xaed070, 0x8cb654], 13: [0x808d4e, 0x8a9656, 0x748147], 14: [0x7f9a62, 0x8aa368, 0x748f5a] };
 export const NOMES = ['Copa larga', 'Copa alta', 'Araucária', 'Ipê', 'Jerivá', 'Frutífera', 'Arbusto', 'Eucalipto'];
 
 export function criarPlantas(cena, texAlt, texMasc, leve) {
   const grupo = new T.Group(), dentroMata = new T.Group(); cena.add(grupo, dentroMata); grupo.add(dentroMata);
   const mats = { folha: materialFolha('folha'), arbusto: materialFolha('arbusto'), agulha: materialFolha('agulha'), palma: materialFolha('palma'), fruta: materialFolha('fruta'), flor: materialFolha('flor') };
-  const matDe = [mats.folha, mats.folha, mats.agulha, materialFolha('folha'), mats.palma, materialFolha('folha'), mats.arbusto, mats.folha, mats.palma, mats.agulha, materialFolha('arbusto')];
+  const matDe = [mats.folha, mats.folha, mats.agulha, materialFolha('folha'), mats.palma, materialFolha('folha'), mats.arbusto, mats.folha, mats.palma, mats.agulha, materialFolha('arbusto'), materialFolha('folha'), materialFolha('banana'), mats.folha, mats.palma];
   const lotes = [], bruta = [...sitio.vegetacao];
   // vizinhança ilustrativa: manchas de árvore além da borda
   const r = sorte(12), fora = [];
   for (let i = 0; i < (leve ? 260 : 620); i++) { const a = r() * 6.28, d = 14 + r() ** 1.4 * 330, x = Math.cos(a) * (L / 2 + d), z = Math.sin(a) * (P / 2 + d); if (Math.abs(x) < L / 2 + 6 && Math.abs(z) < P / 2 + 6) continue; if (z > P / 2 - 6 && z < P / 2 + 14) continue; if (Math.sin(x * .028) + Math.sin(z * .021 + 2) < .15 && r() > .06) continue; const h = 8 + r() * 6; fora.push([x, z, h, h * .3, r() < .6 ? 0 : 1, r() * 6]); }
+  for (let i = 0; i < (leve ? 40 : 110); i++) { const q = r(); fora.push([L / 2 + 14 + q * 60, 20 + r() * 110, 6 + r() * 6, 2.6 + r(), r() < .6 ? 0 : 1, r() * 6]); }
+  for (let i = 0; i < 12; i++) fora.push([L / 2 + 34 + r() * 26, 58 + r() * 22, 17 + r() * 5, 3.6, 7, r() * 6]); // eucaliptos vistos a leste
+  for (let i = 0; i < 13; i++) fora.push([12 - i * 7, P / 2 + 15 + r() * 4, 11 + r() * 4, 3, 1, r() * 6]); // árvores altas do outro lado da estrada
   const novas = []; // árvores das propostas
-  for (let esp = 0; esp < 11; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
+  for (let esp = 0; esp < 15; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
     const mod = modelo(esp, v), tr = mergeGeometries(mod.tr), da = bruta.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v), df = fora.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v);
     if (leve) { const f = (mod.fixo || 0) * 3; mod.folha.setDrawRange(0, f + Math.round((mod.folha.index.count - f) / 6 * .8) * 6); }
     const fz = (lista, extra) => {
@@ -188,24 +205,24 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
   // taboa e capim alto na beira dos açudes
   const gT = cruz(1.1, 1.5, 3), nt = gT.attributes.normal; for (let i = 0; i < nt.count; i++) nt.setXYZ(i, 0, 1, 0);
   const beira = [], rb = sorte(31);
-  for (const it of sitio.itens.filter(i => i.tipo === 'acude')) { const p = afastar(it.pts, .5); p.forEach((a, i) => { const b = p[(i + 1) % p.length], c = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < c; d += .55) { if (Math.sin(d * .35 + i * 2.1 + it.pts.length) < -.15) continue; const t = d / c, o = (rb() - .5) * 1.1; beira.push([a[0] + (b[0] - a[0]) * t + o, a[1] + (b[1] - a[1]) * t + (rb() - .5) * 1.1, rb()]); } }); }
+  for (const it of sitio.itens.filter(i => i.tipo === 'acude')) { const p = afastar(it.pts, .5); p.forEach((a, i) => { const b = p[(i + 1) % p.length], c = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < c; d += .55) { if (Math.sin(d * .35 + i * 2.1 + it.pts.length) < -.15) continue; const t = d / c, o = (rb() - .5) * 1.1; beira.push([a[0] + (b[0] - a[0]) * t + o, a[1] + (b[1] - a[1]) * t + (rb() - .5) * 1.1, rb(), it.nome === 'Tanque' ? .42 : 1]); } }); }
   const mT = new T.MeshStandardMaterial({ map: capim(), alphaTest: .4, side: T.DoubleSide, color: 0x8fa352, roughness: .9, envMapIntensity: .5 }); mT.onBeforeCompile = mCult.onBeforeCompile;
   const iT = new T.InstancedMesh(gT, mT, beira.length); iT.receiveShadow = true; iT.castShadow = false; iT.frustumCulled = false; grupo.add(iT);
-  beira.forEach(([x, z, k], i) => iT.setMatrixAt(i, M.compose(O.set(x, altura(x, z) - .05, z), Q.setFromAxisAngle(Y, k * 6), E.set(.7 + k * .5, .5 + k * .75, .7 + k * .5))));
+  beira.forEach(([x, z, k, b], i) => iT.setMatrixAt(i, M.compose(O.set(x, altura(x, z) - .05, z), Q.setFromAxisAngle(Y, k * 6), E.set(.7 + k * .5, (.5 + k * .75) * b, .7 + k * .5))));
 
   // capim que acompanha a câmera; altura e lugar saem de textura, sem custo no processador
   const nCap = leve ? 7000 : 26000, RAIO = 30, gC = cruz(.62, .42, 2), nn = gC.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0);
   const ig = new T.InstancedBufferGeometry(); ig.index = gC.index; for (const k of ['position', 'normal', 'uv']) ig.setAttribute(k, gC.attributes[k]);
   const s4 = new Float32Array(nCap * 4), rc = sorte(2); for (let i = 0; i < s4.length; i++) s4[i] = rc(); ig.setAttribute('sorteio', new T.InstancedBufferAttribute(s4, 4)); ig.instanceCount = nCap;
   const uC = { foco: { value: new T.Vector3() }, tAlt: { value: texAlt }, tMasc: { value: texMasc } };
-  const mC = new T.MeshStandardMaterial({ map: capim(), alphaTest: .42, side: T.DoubleSide, color: 0x93a850, roughness: .9, envMapIntensity: .5 });
+  const mC = new T.MeshStandardMaterial({ map: capim(), alphaTest: .42, side: T.DoubleSide, color: 0xa6b95a, roughness: .9, envMapIntensity: .6 });
   mC.onBeforeCompile = s => {
     Object.assign(s.uniforms, uC, { tVento: uVento, uForca });
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 sorteio;uniform vec3 foco;uniform sampler2D tAlt,tMasc;uniform float tVento,uForca;varying float vTom;
       float alt(vec2 p){vec2 g=(p/vec2(${L.toFixed(3)},${P.toFixed(3)})+.5)*vec2(textureSize(tAlt,0)-1);ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);return mix(mix(texelFetch(tAlt,i,0).r,texelFetch(tAlt,i+ivec2(1,0),0).r,f.x),mix(texelFetch(tAlt,i+ivec2(0,1),0).r,texelFetch(tAlt,i+ivec2(1,1),0).r,f.x),f.y);}`)
       .replace('#include <begin_vertex>', `vec2 c=sorteio.xy*${(RAIO * 2).toFixed(1)};c=foco.xz+mod(c-foco.xz,${(RAIO * 2).toFixed(1)})-${RAIO.toFixed(1)};
         vec2 q=c/vec2(${L.toFixed(3)},${P.toFixed(3)})+.5;float d=length(c-foco.xz);vec3 mm=texture2D(tMasc,vec2(q.x,1.-q.y)).rgb;
-        float k=step(sorteio.z,mm.r*.95+mm.g*.12)*(1.-smoothstep(${(RAIO * .6).toFixed(1)},${RAIO.toFixed(1)},d))*step(0.,min(min(q.x,q.y),min(1.-q.x,1.-q.y)))*foco.y;
+        float baixo=1.-step(.4,mm.r);float k=step(sorteio.z,mix(mm.r*.95,smoothstep(.18,.33,mm.r),baixo)+mm.g*.12)*mix(1.,.34,baixo)*(1.-smoothstep(${(RAIO * .6).toFixed(1)},${RAIO.toFixed(1)},d))*step(0.,min(min(q.x,q.y),min(1.-q.x,1.-q.y)))*foco.y;
         float a=sorteio.w*6.283;vec3 transformed=position*k*(.55+.9*fract(sorteio.w*7.3));transformed.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*transformed.xz;
         transformed.x+=sin(tVento*2.2+c.x*.6+c.y*.4)*.10*uForca*transformed.y;transformed+=vec3(c.x,alt(c)-.02,c.y);vTom=fract(sorteio.w*3.7);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTom;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=.72+.5*vTom;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
@@ -218,7 +235,7 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
     for (const l of lotes) { if (l.esp === 3) { l.a.material = flor ? mats.flor : matDe[3]; l.a.material.userData.queda.value = flor ? 0 : e.frio * .8; l.a.material.color.set(flor ? 0xffffff : 0xffffff); } if (l.esp === 5) l.a.material = e.fruta > .4 ? mats.fruta : matDe[5]; }
     mats.flor.color.setRGB(2.1, 1.25, 2.0);
     mats.folha.color.set(0xffffff).lerp(new T.Color(0xd9c79a), e.frio * .4);
-    mC.color.set(0x93a850).lerp(new T.Color(0xc0aa6c), e.frio * .7); mT.color.set(0x8fa352).lerp(new T.Color(0xc4ad72), e.frio * .75);
+    mC.color.set(0xa6b95a).lerp(new T.Color(0xc0aa6c), e.frio * .7); mT.color.set(0x8fa352).lerp(new T.Color(0xc4ad72), e.frio * .75);
     plantarLavoura(e, obras);
   }
   return { grupo, foraG, plantar, estacaoPlantas, relvaFoco: uC.foco.value, total: bruta.filter(p => p[4] !== 6).length };

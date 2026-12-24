@@ -119,7 +119,7 @@ def main():
         ImageDraw.Draw(im).polygon([tuple(p) for p in q], fill=255)
         px = fa[(np.asarray(im) > 0) & (distance_transform_edt(np.asarray(im) > 0) > 6)]
         lum = px.sum(1)
-        a["cor"] = [int(v) for v in np.median(px[lum >= np.percentile(lum, 55)], 0)]
+        a["cor"] = a.pop("cor_vista", None) or [int(v) for v in np.median(px[lum >= np.percentile(lum, 55)], 0)]
     for c in por("construcao"):
         k = mascara(c["pts"])
         if not k.any() or c.get("sem_plato"):
@@ -140,7 +140,7 @@ def main():
     for it in itens:
         if it["tipo"] in M:
             M[it["tipo"]] |= mascara(it["pts"], f)
-    patio = {p: np.zeros(f, bool) for p in ("terra", "gramado", "brita")}
+    patio = {p: np.zeros(f, bool) for p in ("terra", "gramado", "brita", "concreto")}
     for it in por("patio"):
         patio[it["piso_de"]] |= mascara(it["pts"], f)
     cam = np.zeros(f, bool)
@@ -173,7 +173,7 @@ def main():
     folhada = mix(cor(66, 56, 34)[None, None] * np.ones(f + (1,), np.float32), cor(94, 76, 46), n2)
     tm = borda(M["mata"], 3.0)
     chao = mix(chao, folhada, tm * 0.9)
-    verde = mix(cor(84, 122, 42)[None, None] * np.ones(f + (1,), np.float32), cor(106, 140, 56), n2)
+    verde = mix(cor(122, 134, 58)[None, None] * np.ones(f + (1,), np.float32), cor(142, 148, 78), n2)
     chao = mix(chao, verde, borda(patio["gramado"], 0.8))
     chao = mix(chao, terra * 1.06, borda(patio["terra"], 1.4))
     chao = mix(chao, cor(134, 128, 122) * (0.78 + 0.4 * n3[..., None]), borda(patio["brita"], 0.9))
@@ -186,6 +186,8 @@ def main():
     batida = terra * (1.10 - 0.18 * np.exp(-((trilho / 0.35) ** 2)))[..., None]
     chao = mix(chao, batida, tc)
     chao = mix(chao, cor(186, 122, 84) * (0.86 + 0.24 * n2[..., None]), borda(estrada, 1.2) * 0.75)
+    # concreto rústico do recuo, tingido de terra vermelha
+    chao = mix(chao, mix(cor(196, 160, 124)[None, None] * np.ones(f + (1,), np.float32), cor(176, 116, 82), suave((n2 - 0.35) * 2.2)), borda(patio["concreto"], 0.5))
     # margem úmida dos açudes
     da = distance_transform_edt(~M["acude"]) * passo
     chao = mix(chao, terra * 0.62, suave(1 - (da - 0.2) / 1.1) * 0.8)
@@ -201,10 +203,11 @@ def main():
     Image.fromarray(np.clip(chao, 0, 255).astype(np.uint8)).save(DADOS / "solo.jpg", quality=88, subsampling=0)
     foto.resize((TW // 2 * 2, TH), Image.LANCZOS).save(DADOS / "foto.jpg", quality=84)
 
-    solo = np.clip(borda(M["lavoura"], 1) + tc + terreiro + borda(M["horta"], 1) + borda(patio["terra"], 1) * 0.93 + borda(patio["brita"], 1), 0, 1)
+    solo = np.clip(borda(M["lavoura"], 1) + tc + terreiro + borda(M["horta"], 1) + borda(patio["terra"], 1) * 0.93 + borda(patio["brita"], 1) + borda(patio["concreto"], 0.6), 0, 1)
     agua = suave(1 - (da - 0.5) / 0.8)
     capim = np.clip((1 - solo) * (1 - tm * 0.8) * (1 - agua) * (0.55 + 0.45 * suave((n2 - 0.3) * 2.4)), 0, 1)
     capim[M["pomar"]] *= 0.75
+    capim = np.where(gaussian_filter(patio["gramado"].astype(np.float32), 4) > 0.5, np.minimum(capim, 0.34), capim)  # gramado aparado: o app lê 0,34 como capim baixo
     masc = (np.stack([capim, tm, borda(M["lavoura"], 1)], 2) * 255).astype(np.uint8)
     Image.fromarray(masc).resize((TW // 2, TH // 2), Image.BILINEAR).save(DADOS / "mascaras.png", optimize=False)
 
@@ -238,14 +241,19 @@ def main():
                 vivo[arv.query_ball_point(p[i], dist)] = False
         return p[fica]
 
+    clareira = ruido(f, 150, 2)
     # espécies: 0 copa larga, 1 copa alta, 2 araucária, 3 ipê, 4 jerivá, 5 frutífera, 6 arbusto, 7 eucalipto
     for it in por("mata"):
         h = it["altura"]
-        for x, z in semear(it["pts"], 4.3 if h > 9 else 3.4, 9000):
+        folga = it.get("folga", 1.0)  # maior que 1: arvoredo mais aberto
+        for x, z in semear(it["pts"], (5.0 if h > 9 else 4.0) * folga, 9000):
+            # clareiras: a mata não é uma massa contínua
+            if clareira[min(int((z + prof / 2) / passo), TH - 1), min(int((x + larg / 2) / passo), TW - 1)] < 0.36:
+                continue
             esp = rng.choice([0, 1, 2, 3, 4], p=[0.53, 0.32, 0.03, 0.05, 0.07])
-            hh = h * rng.uniform(0.72, 1.18) * (1.22 if esp == 2 else 1.0)
+            hh = h * rng.uniform(0.55, 1.2) * (1.22 if esp == 2 else 1.0)
             arvores.append([x, z, hh, hh * rng.uniform(0.24, 0.34), esp])
-        for x, z in semear(it["pts"], 2.7, 6000):
+        for x, z in semear(it["pts"], 3.8 * folga, 6000):
             hh = rng.uniform(1.2, 3.2)
             arvores.append([x, z, hh, hh * rng.uniform(0.45, 0.7), 6])
     for it in por("pomar"):

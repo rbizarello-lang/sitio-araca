@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { sol, direcaoSol, limitar, suave } from './base.js';
 
-export const tempo = { mes: 10, dia: 21, hora: 8.6 };
+export const tempo = { mes: 12, dia: 24, hora: 9.6 };
 const mistura = (a, b, t) => new T.Color(a).lerp(new T.Color(b), t);
 
 export function criarCeu(cena, render) {
@@ -42,8 +42,8 @@ export function criarCeu(cena, render) {
   function atualizar(comAmbiente = true) {
     const s = sol(tempo.mes, tempo.dia, tempo.hora), e = s.elevacao, d = direcaoSol(s);
     const dia = suave((e + 5) / 13), alto = suave((e - 2) / 26), noite = 1 - suave((e + 9) / 9);
-    u.zenite.value.copy(mistura(0x0a1322, mistura(0x4a6286, 0x2f6fb4, alto), dia));
-    u.horizonte.value.copy(mistura(0x1a2a40, mistura(0xe3a077, 0xcfdde2, alto), dia));
+    u.zenite.value.copy(mistura(0x0a1322, mistura(0x4a6286, 0x2b69b8, alto), dia));
+    u.horizonte.value.copy(mistura(0x1a2a40, mistura(0xe3a077, 0xc3d9ea, alto), dia));
     u.base.value.copy(mistura(0x141d28, mistura(0xc49c80, 0xe3e6dc, alto), dia));
     u.corSol.value.copy(mistura(0xff8a48, 0xfff1d6, alto));
     u.dir.value.set(...d); u.noite.value = noite;
