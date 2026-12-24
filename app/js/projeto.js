@@ -75,7 +75,7 @@ export function validar(lista) { // aceita só o que o app entende
   });
 }
 export function carregar() { try { const q = JSON.parse(localStorage.getItem(CHAVE) || '[]'); projeto.obras = validar(Array.isArray(q) ? q : q.obras); projeto.em = Array.isArray(q) ? (q.length ? 1 : 0) : +q.em || 0; } catch { projeto.obras = []; } }
-export function receber(obras, em) { marcar(); projeto.obras = validar(obras); projeto.em = em; gravarAqui(); } // veio de outro aparelho; desfazer traz de volta o que havia aqui
+export function receber(obras, em) { const novas = validar(obras); marcar(); projeto.obras = novas; projeto.em = em; gravarAqui(); } // veio de outro aparelho; desfazer traz de volta o que havia aqui
 export function marcar() { passado.push(copia()); if (passado.length > 80) passado.shift(); futuro = []; }
 export const concluir = gravar;
 export function desfazer(volta = true) { const [a, b] = volta ? [passado, futuro] : [futuro, passado]; if (!a.length) return false; b.push(copia()); projeto.obras = JSON.parse(a.pop()); gravar(); return true; }

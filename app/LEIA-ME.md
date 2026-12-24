@@ -17,7 +17,8 @@ Depois abra `http://localhost:8000`. Abrir o `index.html` com dois cliques não 
 - **Caminhar:** andar pelo terreno na altura dos olhos.
 - **Passeio:** visita guiada.
 - **Medir:** distância e perfil do terreno.
-- **Projetar:** testar obras e plantios, com corte e aterro, desfazer e refazer. O projeto fica salvo só no navegador e pode ser copiado como texto.
+- **Incluir:** escolher no catálogo (árvores nativas, construções, cercas, objetos), tocar no terreno para colocar e arrastar para mover. Árvores podem ir em linha ou em grupo. Há corte e aterro, desfazer e refazer. O projeto fica salvo no navegador, pode ser copiado como texto e, na versão aberta pelo claude.ai, fica guardado na conta.
+- **Girar:** um dedo gira; dois dedos movem, aproximam e torcem a vista. Os botões à esquerda giram, mudam o ângulo e trocam o arraste de girar para mover. A bússola pode ser arrastada.
 - **Sol e estação, Camadas:** hora, mês, curvas de nível, declividade, foto original e caminho medido.
 
 ## O que é estimado
@@ -51,6 +52,7 @@ O de 24/12/2026 veio de fotos e vídeos do dono, com posições e alturas lidas 
 - `js/base.js`: dados, relevo, sol, volumes.
 - `js/ceu.js`, `terreno.js`, `plantas.js`, `obras.js`, `texturas.js`, `som.js`: a cena.
 - `js/atual.js`: construções, muros, cercas e obra como nas fotos de 24/12/2026, e o canteiro plantado.
-- `js/projeto.js`: obras propostas.
+- `js/projeto.js`: o que a pessoa incluiu. `js/incluir.js`: o painel, o catálogo e as miniaturas. `js/nuvem.js`: guarda na conta.
+- `js/especies.js`, `arvores.js`, `formas.js`: portes genéricos, dados das nativas com fontes e os modelos delas.
 - `js/app.js`: modos, painéis e controles.
 - `vendor/`: three.js r170 (licença MIT, em `LICENSE-three.txt`).

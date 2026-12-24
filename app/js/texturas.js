@@ -37,6 +37,7 @@ export const folhas = (tipo = 'folha') => uma('f' + tipo, () => tela(256, 256, (
     const a = r() * 6.28, d = Math.pow(r(), .62) * 104, x = w / 2 + Math.cos(a) * d, y = w / 2 + Math.sin(a) * d * .92, luz = 118 + i / n * 92 + r() * 40;
     let cor = `rgb(${luz * .90 | 0},${luz | 0},${luz * .74 | 0})`;
     if (tipo === 'fruta' && i > n - 13) { g.fillStyle = `rgb(255,${140 + r() * 50 | 0},30)`; g.beginPath(); g.arc(x, y, 6.5, 0, 7); g.fill(); continue; }
+    if (tipo === 'florada') cor = `rgb(${225 + r() * 30 | 0},${222 + r() * 33 | 0},${215 + r() * 40 | 0})`;
     if (tipo === 'flor') cor = `rgb(${200 + r() * 55 | 0},${120 + r() * 70 | 0},${190 + r() * 50 | 0})`;
     forma(x, y, 11 + r() * 8, 7 + r() * 4, a + (r() - .5) * 2, cor);
   }

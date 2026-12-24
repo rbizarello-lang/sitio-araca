@@ -13,9 +13,9 @@ const VENTO = `vec4 oi=instanceMatrix*vec4(0.,0.,0.,1.);float fase=oi.x*.21+oi.z
 
 function materialFolha(tipo, queda = 0) {
   const m = new T.MeshStandardMaterial({ map: folhas(tipo), alphaTest: 0.3, side: T.DoubleSide, roughness: 0.82, vertexColors: true, envMapIntensity: 0.55, alphaToCoverage: true });
-  m.userData.queda = { value: queda }; m.userData.limiar = { value: .42 };
+  m.userData.queda = { value: queda }; m.userData.limiar = { value: .42 }; m.userData.ponto = { value: new T.Color(1, 1, 1) }; m.userData.pontos = { value: 0 }; // flores ou frutos entre as folhas: cor e quantidade
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tVento: uVento, uForca, queda: m.userData.queda, limiar: m.userData.limiar });
+    Object.assign(s.uniforms, { tVento: uVento, uForca, queda: m.userData.queda, limiar: m.userData.limiar, ponto: m.userData.ponto, pontos: m.userData.pontos });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cartao;uniform float tVento,uForca,queda,limiar;varying float vLuz;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
@@ -27,7 +27,9 @@ function materialFolha(tipo, queda = 0) {
         #endif
         vLuz=.55+.45*min(cartao.w,1.);`);
     // copa iluminada como volume: a normal não vira nas costas da folha, e a luz atravessa um pouco
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuz;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLuz;uniform vec3 ponto;uniform float pontos;float acaso(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        if(pontos>0.){vec2 g=vMapUv*7.,k=floor(g),c=vec2(acaso(k),acaso(k+7.))*.5+.25;if(acaso(k+3.)<pontos)diffuseColor.rgb=mix(diffuseColor.rgb,ponto,1.-smoothstep(.2,.3,distance(fract(g),c)));}`)
       .replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS>0
@@ -145,9 +147,10 @@ function molde(forma, v) { // porte de uma espécie do catálogo, feito uma vez 
   const q = { ...m, tronco: mergeGeometries(m.tr) }; moldes.set(k, q); return q;
 }
 function vestir(e, material, mes, frio = 0) { // folha, flor e fruto do mês
-  const flor = e.flor?.meses.includes(mes), cheia = flor && e.queda === 'decidua', fruta = !flor && e.fruto?.meses.includes(mes) && material === 'folha', tipo = cheia ? 'flor' : fruta ? 'fruta' : material;
-  const m = materialFolha(tipo, flor ? 0 : { decidua: .9, semi: .45 }[e.queda] * frio || 0); m.userData.limiar.value = -1;
-  const tons = e.folha.map(c => new T.Color(c)); if (flor) tons.forEach(c => cheia ? c.set(e.flor.cor).multiplyScalar(1.7) : c.lerp(new T.Color(e.flor.cor), .45));
+  const flor = e.flor?.meses.includes(mes), cheia = flor && e.flor.cheia, fruta = !flor && e.fruto?.meses.includes(mes);
+  const m = materialFolha(cheia ? 'florada' : material, flor ? 0 : { decidua: .9, semi: .45 }[e.queda] * frio || 0); m.userData.limiar.value = -1;
+  if (flor && !cheia || fruta) { m.userData.ponto.value.set((flor ? e.flor : e.fruto).cor); m.userData.pontos.value = flor ? .34 : .16; }
+  const tons = e.folha.map(c => new T.Color(c)); if (cheia) tons.forEach((c, i) => c.set(e.flor.cor).multiplyScalar(1.15 + i * .1));
   return { m, tons };
 }
 export function amostra(id, mes) { // uma árvore solta, para a miniatura
