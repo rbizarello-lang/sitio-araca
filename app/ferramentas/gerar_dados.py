@@ -273,7 +273,7 @@ def main():
         arvores.append([x, z, h, raio, esp])
         if esp != 6:
             itens.append({"id": f"a{len(itens)}", "tipo": "arvore", "nome": nome, "altura": h, "raio": raio, "pts": [[x, z]],
-                          "notas": "Vista em 24/12/2026. Espécie e porte lidos na foto, a confirmar."})
+                          "notas": "Nogueira, segundo o dono. Porte lido nas fotos de 24/12/2026." if nome == "Nogueira" else "Vista em 24/12/2026. Espécie e porte lidos na foto, a confirmar."})
     veg = [[round(float(a), 2) for a in v[:4]] + [int(v[4]), round(float(rng.uniform(0, 6.28)), 2)] for v in arvores]
 
     saida = {

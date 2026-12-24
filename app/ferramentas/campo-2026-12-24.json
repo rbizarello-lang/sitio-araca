@@ -19,9 +19,9 @@
   "i33": {"nome": "Construção branca", "modelo": "branca", "altura": 3.3, "telhado": "metal", "paredes": "alvenaria", "piso": 14.0, "sem_plato": true, "pts": [[2.0, 125.6], [8.64, 125.6], [8.64, 136.4], [2.0, 136.4]], "notas": "Em obra, encostada na casa. No lado da estrada tem um piso; no lado de baixo, dois. Vista em 24/12/2026."},
   "i34": {"modelo": "telado", "altura": 2.5, "pts": [[38.2, 60], [44.2, 60], [44.2, 83.5], [38.2, 83.5]], "notas": "Cobertura clara em arco sobre canteiros, aberta dos lados. Vista em 24/12/2026."},
   "i35": {"nome": "Estufa de mudas", "modelo": "teladoFechado", "telhado": "plastico", "altura": 2.5, "pts": [[34.4, 83.6], [41.6, 83.6], [41.6, 89], [34.4, 89]], "notas": "Fechada com tela, base de tijolo e bancadas de plantas. Vista em 24/12/2026."},
-  "i04": {"folga": 1.15, "pts": [[-73, 106], [-48, 97], [-41, 92], [-34, 92.5], [-27, 96], [-26.6, 107], [-31, 113], [-47.5, 118], [-49, 134], [-58, 136], [-73, 137]], "notas": "Só a parte a oeste e atrás da cabana. O gramado da casa antiga e o pasto das ovelhas são abertos nas fotos de 24/12/2026."},
+  "i04": {"folga": 1.15, "pts": [[-73, 106], [-48, 97], [-41, 92], [-34, 92.5], [-27, 96], [-26.6, 107], [-31, 113], [-47.5, 118], [-49, 134], [-58, 136], [-73, 137]], "notas": "Só a parte a oeste e atrás do galinheiro. O gramado da casa antiga e o pasto das ovelhas são abertos nas fotos de 24/12/2026."},
   "i06": {"folga": 1.9, "altura": 5, "notas": "Fila rala de árvores baixas junto da cerca. Vista de longe em 24/12/2026."},
-  "i36": {"nome": "Galinheiro", "modelo": "galinheiro", "altura": 2.1, "telhado": "ceramica", "notas": "Casinha de tábuas sobre base de tijolo, entre o tanque e a horta. Vista em 24/12/2026."}
+  "i36": {"nome": "Casinha da horta", "modelo": "galinheiro", "altura": 2.1, "telhado": "ceramica", "notas": "Casinha de tábuas sobre base de tijolo, entre o tanque e a horta. Vista em 24/12/2026."}
  },
  "itens": [
   {"id": "c01", "tipo": "patio", "nome": "Gramado", "piso_de": "gramado", "pts": [[15.6, 91], [30, 90.5], [30.4, 104], [29.6, 128], [28.6, 146], [23.4, 151.6], [20.4, 146.4], [17.4, 143], [15.6, 128], [14.6, 108]], "notas": "Gramado entre o acesso e a cerca, com butiás. Visto em 24/12/2026."},
@@ -32,7 +32,7 @@
   {"id": "c06", "tipo": "pasto", "nome": "Campo das palmeiras", "pts": [[30.8, 110.5], [47, 110.5], [47, 151], [29, 151], [30.4, 128]], "notas": "Capim alto com jerivás. Na foto aérea aparecia como pomar em linhas. Visto em 24/12/2026."},
   {"id": "c07", "tipo": "pasto", "nome": "Pasto das ovelhas", "limpa_mata": true, "pts": [[-47, 124], [-23, 121], [-20.5, 148], [-46, 149.5]], "notas": "Ovelhas, árvores esparsas e bananeiras ao fundo. Visto em 24/12/2026."},
   {"id": "c08", "tipo": "patio", "nome": "Canteiro do muro curvo", "piso_de": "terra", "pts": [[8.8, 137.6], [11.2, 137.4], [12.4, 135.6], [12.2, 133.2], [10.8, 131.4], [8.8, 130.8]], "notas": "Muro curvo de tijolo ainda em obra, cheio de terra em 24/12/2026. Vai receber flores e folhagens. Para ver como pode ficar, ligue Canteiro plantado em Camadas."},
-  {"id": "c10", "tipo": "construcao", "nome": "Cabana de madeira", "telhado": "ceramica", "paredes": "madeira", "modelo": "cabana", "altura": 2.7, "pts": [[-25, 102], [-19.4, 102], [-19.4, 106.4], [-25, 106.4]], "notas": "Casinha de tábuas sobre o gramado do muro de pedra. Posição aproximada. Vista em 24/12/2026."},
+  {"id": "c10", "tipo": "construcao", "nome": "Galinheiro", "telhado": "ceramica", "paredes": "madeira", "modelo": "cabana", "altura": 2.7, "pts": [[-25, 102], [-19.4, 102], [-19.4, 106.4], [-25, 106.4]], "notas": "Galinheiro de tábuas com porta em Z e telas claras, sobre o gramado do muro de pedra. Uso informado pelo dono em 24/12/2026."},
   {"id": "c11", "tipo": "rede", "nome": "Rede elétrica", "postes": true, "altura": 7.5, "pts": [[16.2, 48], [19.2, 93.5], [9.0, 124.4]], "notas": "O poste do gramado traz gravado 9 m de comprimento. Descontada a parte enterrada, sobram uns 7,5 m, que é estimativa."},
   {"id": "c12", "tipo": "cerca", "nome": "Cerca do gramado", "estilo": "concreto", "pts": [[29.2, 146.5], [29.8, 128], [30.8, 116.6]]},
   {"id": "c17", "tipo": "cerca", "nome": "Cerca do piquete", "estilo": "tabuas", "pts": [[10.2, 73.4], [10.6, 57]]},
@@ -156,7 +156,7 @@
   ["Cipreste", -18.3, 138.2, 7.4, 0.45, 9],
   ["Cipreste", -18.0, 142.4, 7.0, 0.45, 9],
   ["Cipreste", -17.7, 146.4, 6.6, 0.45, 9],
-  ["Nogueira grande", -26.4, 122.6, 14.5, 7.2, 13],
+  ["Nogueira", -26.4, 122.6, 19.5, 8.4, 13],
   ["Árvore do pasto", -24.8, 130.4, 5.4, 2.8, 11],
   ["Árvore nova do pasto", -35.6, 140.4, 6.6, 3.0, 13],
   ["Bananeira", -37.0, 121.6, 3.2, 1.8, 12],
@@ -167,7 +167,7 @@
   ["Árvore da varanda", -7.6, 105.6, 8.6, 4.0, 13],
   ["Arvoreta densa", -11.4, 107.4, 4.4, 1.6, 1],
   ["Árvore de copa rala", -16.6, 104.2, 6.4, 2.8, 10],
-  ["Arbusto da cabana", -18.4, 100.6, 2.0, 1.1, 5],
+  ["Arbusto do galinheiro", -18.4, 100.6, 2.0, 1.1, 5],
   ["Palmeira da varanda", 3.4, 102.6, 2.4, 1.6, 8],
   ["Arbustos do portãozinho", 5.4, 117.6, 2.6, 1.9, 6],
   ["Arbustos do portãozinho", 3.0, 118.4, 2.8, 2.0, 6],

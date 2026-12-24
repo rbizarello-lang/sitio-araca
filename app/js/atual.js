@@ -139,13 +139,13 @@ export const MODELOS = {
 };
 
 // ---------- cercas, muros, postes ----------
-export function criarCercas(cena) {
+export function criarCercas(cena, lista = sitio.itens) {
   const g = new T.Group(), grupos = new Map(); cena.add(g);
   const junta = (m, geo) => { if (!grupos.has(m)) grupos.set(m, []); grupos.get(m).push(geo.index ? geo.toNonIndexed() : geo); };
   const trecho = (a, b, h, e, m, ya = 0, yb = ya) => { const [x0, z0] = a, [x1, z1] = b, c = Math.hypot(x1 - x0, z1 - z0), y0 = altura(x0, z0) + ya, y1 = altura(x1, z1) + yb; junta(m, new T.BoxGeometry(Math.hypot(c, y1 - y0) + .02, h, e).rotateZ(Math.atan2(y1 - y0, c)).rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); };
   const passos = (pts, p) => { const c = comprimento(pts), n = Math.max(1, Math.round(c / p)); return Array.from({ length: n + 1 }, (_, i) => aoLongo(pts, Math.min(c * i / n, c - 1e-3))); };
   const poste = ([x, z], h, e, m) => junta(m, new T.BoxGeometry(e, h + .5, e).translate(x, altura(x, z) + h / 2 - .25, z));
-  for (const it of sitio.itens.filter(i => i.tipo === 'cerca' && i.estilo)) {
+  for (const it of lista.filter(i => i.tipo === 'cerca' && i.estilo)) {
     if (it.estilo === 'tabuas') { const p = passos(it.pts, 2.4); p.forEach(q => poste(q, 1.45, .17, M.cinza)); for (let i = 1; i < p.length; i++) { for (const y of [.3, .62, .94, 1.26]) trecho(p[i - 1], p[i], .17, .05, M.cinza, y); trecho(p[i - 1], p[i], .13, .04, M.cinza, i % 2 ? .3 : 1.26, i % 2 ? 1.26 : .3); } }
     if (it.estilo === 'concreto') { const p = passos(it.pts, 2.1); p.forEach(q => poste(q, 1.55, .13, M.concreto)); for (let i = 1; i < p.length; i++) { trecho(p[i - 1], p[i], .55, .16, M.cimento, .05); for (const y of [.55, .85, 1.15, 1.42]) trecho(p[i - 1], p[i], .018, .018, M.ferro, y); } }
     if (it.estilo === 'tela') { const p = passos(it.pts, 1.9); p.forEach((q, i) => poste(q, 1.45, i === 0 || i === p.length - 1 ? .2 : .07, i === 0 || i === p.length - 1 ? M.cinza : M.ferro)); for (let i = 1; i < p.length; i++) { for (const y of [.18, 1.35]) trecho(p[i - 1], p[i], .07, .05, M.ferro, y); for (const y of [.45, .75, 1.05]) trecho(p[i - 1], p[i], .015, .015, M.ferro, y); for (let k = 1; k < 9; k++) { const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k / 9, z = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k / 9; junta(M.ferro, new T.BoxGeometry(.015, 1.2, .015).translate(x, altura(x, z) + .75, z)); } } }
@@ -158,7 +158,7 @@ export function criarCercas(cena) {
     for (let d = .16; d < cx - .05; d += .16) { const t = d / cx, p = em(t); junta(M.ferro, new T.BoxGeometry(.012, h - .06, .012).translate(p[0], y(a) + (y(b) - y(a)) * t + h / 2, p[1])); }
     for (let k = .3; k < h - .1; k += .3) trecho(a, b, .012, .012, M.ferro, ya + k);
   };
-  for (const it of sitio.itens.filter(i => i.estilo === 'mureta')) {
+  for (const it of lista.filter(i => i.estilo === 'mureta')) {
     let resto = 0; for (let s = 1; s < it.pts.length; s++) {
       const p = passos([it.pts[s - 1], it.pts[s]], 2.4); if (s === 1) poste(p[0], it.base + 1.12, .17, M.concreto);
       for (let i = 1; i < p.length; i++, resto++) {
@@ -169,7 +169,7 @@ export function criarCercas(cena) {
       }
     }
   }
-  for (const it of sitio.itens.filter(i => i.estilo === 'portao')) { // batente, vão livre, folha de correr parada na outra ponta
+  for (const it of lista.filter(i => i.estilo === 'portao')) { // batente, vão livre, folha de correr parada na outra ponta
     const [w, f, e] = it.pts, u = [(e[0] - w[0]), (e[1] - w[1])], n = Math.hypot(...u), ux = u[0] / n, uz = u[1] / n, em = (p, d, l = 0) => [p[0] + ux * d - uz * l, p[1] + uz * d + ux * l];
     trecho(em(w, -.2), em(e, .1), .04, .07, M.ferro, .02); // trilho
     quadro(em(f, 0, -.1), em(e, -.12, -.1), .1, 1.5, .1, 1);
@@ -180,7 +180,7 @@ export function criarCercas(cena) {
     const ped = em(w, -.05, .05), fim = em(w, -1.15, .3); quadro(fim, ped, .12, 1.72, .07); placa([(ped[0] + fim[0]) / 2, (ped[1] + fim[1]) / 2 + .05], .28, .95);
   }
   const mPedra = mat({ map: rep(pedra(), .5, .5) }), mTij = mat({ map: rep(tijolo(), .8, .8), color: 0xc9b09a });
-  for (const it of sitio.itens.filter(i => i.tipo === 'muro')) {
+  for (const it of lista.filter(i => i.tipo === 'muro')) {
     if (it.estilo === 'cercaviva') { const c = comprimento(it.pts), r = sorte(77), geos = [], mV = mat({ color: 0xffffff, map: folhas('arbusto'), alphaTest: .3, side: T.DoubleSide, vertexColors: false }), nu = [];
       for (let d = 0; d < c; d += .9) { const [x, z] = aoLongo(it.pts, d), y = altura(x, z), h = it.altura * (.85 + r() * .25); nu.push(new T.IcosahedronGeometry(1, 1).scale(.62, h / 2.35, .6).translate(x, y + h / 2 - .1, z)); for (let k = 0; k < 58; k++) { const a = r() * 6.28, t = r() * .7 + .5, yy = .2 + r() * (h - .1); geos.push(new T.PlaneGeometry(t, t).rotateX(r() * 3).rotateY(r() * 6.28).translate(x + Math.cos(a) * .85, y + yy, z + Math.sin(a) * .95)); } }
       const f = malha(mergeGeometries(geos), mV), no = f.geometry.attributes.normal; for (let i = 0; i < no.count; i++) no.setXYZ(i, no.getX(i) * .3, .9, no.getZ(i) * .3); mV.color.set(0x5f7038); g.add(f, malha(mergeGeometries(nu), liso(0x22331b))); continue; }
@@ -198,7 +198,7 @@ export function criarPostes(cena, it) {
 // ---------- material de obra, lenha, animais ----------
 const ovelha = cor => { const e = (x, y, z, a, b, c) => new T.SphereGeometry(1, 10, 8).scale(a, b, c).translate(x, y, z), g = new T.Group(); g.add(malha(mergeGeometries([e(0, .62, 0, .5, .3, .27), e(.42, .72, 0, .2, .22, .18)]), liso(cor)), malha(mergeGeometries([e(.66, .78, 0, .17, .1, .09), ...[[.28, .13], [.28, -.13], [-.3, .13], [-.3, -.13]].map(([x, z]) => new T.CylinderGeometry(.035, .03, .42, 5).translate(x, .2, z))]), liso(cor === 0x2a2422 ? 0x1c1817 : 0x6d5a48))); return g; };
 const monte = (m, w, h) => { const g = new T.SphereGeometry(1, 24, 10, 0, 6.2832, 0, 1.57), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), y = p.getY(i); p.setXYZ(i, x * w, Math.pow(y, 1.5) * h * (.9 + .15 * Math.sin(x * 9 + z * 7)) - .05, z * w); } g.computeVertexNormals(); return malha(g, m); };
-const OBJ = {
+export const OBJ = {
   lenha() { const r = sorte(9), l = []; for (let i = 0; i < 46; i++) { const c = 1.6 + r() * 1.2, y = .1 + r() * r() * 1.0; l.push(new T.CylinderGeometry(.06 + r() * .05, .06 + r() * .06, c, 6).rotateX(Math.PI / 2).rotateY((r() - .5) * .4).translate((r() - .5) * 1.1 * (1.2 - y), y, (r() - .5) * 1.6)); } return malha(mergeGeometries(l), liso(0x8d7a66)); },
   monteTerra: () => monte(M.terra, 1.2, 1.05), monteBrita: () => monte(M.brita, 1.35, .85), lonaBranca: () => monte(liso(0xdedbd4, { roughness: .6 }), 1.7, .95),
   tijolos() { const g = caixa(1.3, 1.15, 2, mat({ map: rep(tijolo(), .9, 1), color: 0xe6a27c }), 0, .57, 0); return g; },
@@ -214,6 +214,12 @@ const OBJ = {
   embarcadouro() { const o = new T.Group(); for (const s of [-1, 1]) { o.add(caixa(2.6, 1.1, .16, M.cimento, 0, .5, s * .7)); for (const y of [1.25, 1.55, 1.85]) o.add(caixa(2.6, .16, .05, M.cinza, 0, y, s * .7)); for (const x of [-1.2, 1.2]) o.add(caixa(.14, 2.4, .14, M.cinza, x, 1.2, s * .7)); } const r = caixa(2.6, .1, 1.3, M.cimento, 0, .5, 0); r.rotation.z = .32; o.add(r); return o; },
   coberturaBaixa() { const o = new T.Group(); for (const x of [-4.4, -1.5, 1.5, 4.4]) for (const s of [-1, 1]) o.add(caixa(.13, 1.9, .13, M.viga, x, .95, s * 1.2)); o.add(agua(-4.9, 4.9, -1.6, 2.25, 1.6, 1.95, zinco([190, 184, 172]), 2)); return o; },
   esterco() { const o = new T.Group(), t = mat({ map: rep(tijolo(), 2, .5) }); o.add(caixa(5.4, 1.4, .2, t, 0, .2, -1.7), caixa(.2, 1.4, 3.4, t, 2.6, .2, 0), caixa(.2, 1.4, 3.4, t, -2.6, .2, 0), caixa(5, .24, 3.2, M.feno, 0, .12, 0)); return o; },
+  banco() { const o = new T.Group(); for (const z of [-.12, .06, .24]) o.add(caixa(1.6, .05, .15, M.viga, 0, .45, z)); for (const y of [.65, .82]) o.add(caixa(1.6, .13, .04, M.viga, 0, y, -.24)); for (const x of [-.65, .65]) o.add(caixa(.07, .45, .45, M.ferro, x, .22, .06), caixa(.07, .9, .06, M.ferro, x, .45, -.22)); return o; },
+  mesa() { const o = new T.Group(); o.add(caixa(2, .07, .85, M.viga, 0, .76, 0)); for (const z of [-.72, .72]) o.add(caixa(2, .06, .3, M.viga, 0, .45, z)); for (const x of [-.7, .7]) o.add(caixa(.1, .06, 1.6, M.viga, x, .4, 0), barra([x, 0, -.6], [x, .74, -.2], .09, M.viga), barra([x, 0, .6], [x, .74, .2], .09, M.viga)); return o; },
+  fogo() { const o = new T.Group(), r = sorte(4), p = [], l = []; for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283; p.push(new T.IcosahedronGeometry(.17 + r() * .07, 1).scale(1.1, .8, 1).translate(Math.cos(a) * .95, .1, Math.sin(a) * .95)); } for (let i = 0; i < 6; i++) l.push(new T.CylinderGeometry(.05, .06, 1, 6).rotateZ(1.05).translate(.3, .24, 0).rotateY(i * 1.047)); const c = malha(new T.CylinderGeometry(.85, .85, .04, 24), M.escuro); c.position.y = .02; o.add(c, malha(mergeGeometries(p), liso(0x7d776e, { flatShading: true })), malha(mergeGeometries(l), M.roxo)); return o; },
+  pedras() { const r = sorte(6), p = []; for (let i = 0; i < 6; i++) { const t = .25 + r() * .4; p.push(new T.IcosahedronGeometry(t, 1).scale(1.2, .75, 1).rotateY(r() * 6).translate((r() - .5) * 1.4, t * .4, (r() - .5) * 1.1)); } return malha(mergeGeometries(p), liso(0x7b746b, { flatShading: true })); },
+  bebedouro() { const o = new T.Group(); o.add(caixa(2.2, .12, .9, M.concreto, 0, .06, 0)); for (const z of [-.4, .4]) o.add(caixa(2.2, .55, .1, M.concreto, 0, .3, z)); for (const x of [-1.05, 1.05]) o.add(caixa(.1, .55, .9, M.concreto, x, .3, 0)); o.add(caixa(2, .02, .7, liso(0x4e6a70, { roughness: .08, envMapIntensity: 1.6 }), 0, .47, 0)); return o; },
+  vaca() { const e = (x, y, z, a, b, c) => new T.SphereGeometry(1, 12, 9).scale(a, b, c).translate(x, y, z), o = new T.Group(); o.add(malha(mergeGeometries([e(0, .98, 0, .82, .38, .33), e(.62, 1.05, 0, .32, .33, .25), e(1.08, 1.22, 0, .27, .15, .14), ...[[.6, .17], [.6, -.17], [-.6, .17], [-.6, -.17]].map(([x, z]) => new T.CylinderGeometry(.075, .055, .8, 7).translate(x, .4, z)), new T.CylinderGeometry(.02, .03, .7, 5).translate(-.83, .85, 0)]), liso(0x7a4526)), malha(mergeGeometries([e(1.28, 1.17, 0, .09, .09, .1), new T.ConeGeometry(.03, .18, 5).translate(1, 1.42, .1), new T.ConeGeometry(.03, .18, 5).translate(1, 1.42, -.1)]), liso(0xd9c9b2))); return o; },
   ovelha: () => ovelha(0xcdb596), ovelhaMarrom: () => ovelha(0x7a4a30), ovelhaPreta: () => ovelha(0x2a2422),
 };
 export function criarObjetos(cena, animais) {
@@ -229,4 +235,32 @@ export function criarCanteiro(cena) {
   for (let i = 0; i < 190; i++) { const a = r() * 6.283, q = Math.sqrt(r()), x = cx + Math.cos(a) * q * 1.45, z = cz + Math.sin(a) * q * 2.6, y = altura(cx, cz) + .68, alto = (1 - q) * .75;
     if (i % 3) { for (let k = 0; k < 5; k++) { const h = .35 + alto + r() * .25, b = k * 1.26 + r(); poe([0x4d7f36, 0x6d9a42, 0x5a2f3d][i % 7 === 0 ? 2 : i % 2], new T.ConeGeometry(.06, h, 4).translate(0, h / 2, 0).rotateZ(.55).rotateY(b).translate(x, y, z)); } } else { const c = [0xd8452f, 0xf0c53a, 0xe98bb0, 0xf4f0e6, 0x8b5fb0][i / 3 % 5 | 0], h = .3 + alto * .7 + r() * .15; poe(0x5b8a3c, new T.IcosahedronGeometry(.16, 0).translate(x, y + h * .5, z)); for (let k = 0; k < 4; k++) poe(c, new T.IcosahedronGeometry(.055 + r() * .03, 0).translate(x + (r() - .5) * .3, y + h * .5 + .12 + r() * .1, z + (r() - .5) * .3)); } }
   for (const [c, l] of lote) g.add(malha(mergeGeometries(l), liso(c, { flatShading: true }))); return g;
+}
+
+// ---------- o que a pessoa inclui ----------
+// Objetos com largura e comprimento próprios
+const MEDIDOS = {
+  canteiro({ w, d }) { const g = new T.Group(), r = sorte(w * 10 + d | 0), f = new Map(), poe = (c, q) => (f.has(c) || f.set(c, []), f.get(c).push(q)); g.add(caixa(w, .24, d, mat({ map: rep(tijolo(), w / 2, .2) }), 0, .06, 0), caixa(w - .2, .1, d - .2, M.terra, 0, .17, 0));
+    for (let i = 0, n = Math.min(400, w * d * 9); i < n; i++) { const x = (r() - .5) * (w - .4), z = (r() - .5) * (d - .4), h = .22 + r() * .3; poe(0x5b8a3c, new T.IcosahedronGeometry(.15, 0).translate(x, .2 + h * .5, z)); if (i % 2) poe([0xd8452f, 0xf0c53a, 0xe98bb0, 0xf4f0e6, 0x8b5fb0][i % 5], new T.IcosahedronGeometry(.075, 0).translate(x + (r() - .5) * .2, .28 + h * .7, z + (r() - .5) * .2)); }
+    for (const [c, l] of f) g.add(malha(mergeGeometries(l), liso(c, { flatShading: true }))); return g; },
+  horta({ w, d }) { const g = new T.Group(), r = sorte(w * 7 + d | 0), l = []; g.add(caixa(w, .24, d, M.terra, 0, .08, 0)); for (const z of [-d / 2, d / 2]) g.add(caixa(w, .28, .06, M.viga, 0, .1, z)); for (const x of [-w / 2, w / 2]) g.add(caixa(.06, .28, d, M.viga, x, .1, 0));
+    for (let x = -w / 2 + .3; x < w / 2 - .1; x += .42) for (let z = -d / 2 + .28; z < d / 2 - .1; z += .42) l.push(new T.IcosahedronGeometry(.15 + r() * .06, 1).scale(1, .75, 1).translate(x, .3, z)); if (l.length) g.add(malha(mergeGeometries(l), liso(0x77a043, { flatShading: true }))); return g; },
+  pergolado({ w, d, h }) { const g = new T.Group(); for (const x of [-w / 2 + .1, w / 2 - .1]) for (const z of [-d / 2 + .1, d / 2 - .1]) g.add(caixa(.16, h + .5, .16, M.viga, x, h / 2 - .25, z)); for (const z of [-d / 2 + .1, d / 2 - .1]) g.add(caixa(w + .5, .2, .1, M.viga, 0, h, z)); for (let i = 0, n = Math.max(3, Math.round(w / .5)); i <= n; i++) g.add(caixa(.06, .16, d + .6, M.viga, -w / 2 + w * i / n, h + .17, 0)); return g; },
+  trapiche({ w, d, h }) { const g = new T.Group(), n = Math.max(2, Math.round(w / .22)); for (let i = 0; i < n; i++) g.add(caixa(w / n - .025, .05, d, M.viga, -w / 2 + w * (i + .5) / n, h, 0)); for (const z of [-d / 2 + .15, d / 2 - .15]) { g.add(caixa(w, .14, .08, M.roxo, 0, h - .1, z)); for (let x = -w / 2 + .2; x <= w / 2; x += Math.max(1.4, (w - .4) / 3)) g.add(caixa(.14, h + 1.8, .14, M.roxo, x, h / 2 - .75, z)); } return g; },
+};
+// Faixa que acompanha o chão
+function faixaNoChao([a, b], larg, m) { const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))), c = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / c * larg / 2, nz = (b[0] - a[0]) / c * larg / 2, pos = [], uv = [], ix = []; for (let i = 0; i <= n; i++) { const t = i / n; for (let k = 0; k <= 4; k++) { const s = 1 - k / 2, x = a[0] + (b[0] - a[0]) * t + nx * s, z = a[1] + (b[1] - a[1]) * t + nz * s; pos.push(x, altura(x, z) + .05, z); uv.push(k / 4 * larg / 2, t * c / 2); if (i && k) { const q = i * 5 + k; ix.push(q - 6, q - 5, q - 1, q - 1, q - 5, q); } } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); const o = new T.Mesh(g, m); o.receiveShadow = true; return o; }
+const mBritaChao = mat({ map: cascalho(), side: T.DoubleSide });
+// Cercas, muros e caminhos já saem no lugar; o resto sai na origem, para quem chamou posicionar.
+export const noLugar = o => !!o.estilo;
+export function montarIncluido(o, pontas) {
+  if (o.estilo) {
+    if (o.estilo === 'brita') { const g = new T.Group(); g.add(faixaNoChao(pontas, o.d, mBritaChao)); return g; }
+    if (o.estilo === 'lajota') { const g = new T.Group(), n = Math.max(1, Math.round(o.w / .72)); for (let i = 0; i < n; i++) { const [x, z] = aoLongo(pontas, o.w * (i + .5) / n), q = OBJ.lajota(); q.position.set(x, altura(x, z) + .01, z); q.rotation.y = o.giro + Math.sin(i * 7) * .06; g.add(q); } return g; }
+    const pts = o.estilo === 'portao' ? [pontas[0], aoLongo(pontas, o.w * .45), pontas[1]] : pontas;
+    return criarCercas(new T.Group(), [{ tipo: ['pedra', 'tijolo', 'cercaviva'].includes(o.estilo) ? 'muro' : 'cerca', estilo: o.estilo, altura: o.h, pts }]);
+  }
+  if (o.modelo) return MODELOS[o.modelo](o);
+  if (MEDIDOS[o.tipo]) return MEDIDOS[o.tipo](o);
+  const g = new T.Group(), q = OBJ[o.tipo](); g.add(q); return g;
 }

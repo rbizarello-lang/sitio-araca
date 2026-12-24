@@ -4,10 +4,12 @@ import { OrbitControls } from '../vendor/OrbitControls.js';
 import * as B from './base.js';
 import { criarCeu, tempo, estacao } from './ceu.js';
 import { criarTerreno, criarEntorno, criarAcudes, malhaAgua, materialAgua, uChao } from './terreno.js';
-import { criarPlantas, uVento, uForca, NOMES } from './plantas.js';
+import { criarPlantas, amostra, uVento, uForca } from './plantas.js';
 import { criarConstrucoes, criarLinhas, criarTraco, criarAnimais, predio, painelSolar, caixaDagua, mJanela } from './obras.js';
-import { criarCercas, criarPostes, criarObjetos, criarCanteiro } from './atual.js';
-import { CATALOGO, projeto, carregar, marcar, concluir, desfazer, pode, comPoligono, mudas, copia, validar } from './projeto.js';
+import { criarCercas, criarPostes, criarObjetos, criarCanteiro, montarIncluido, noLugar } from './atual.js';
+import { CATALOGO, projeto, carregar, marcar, concluir, desfazer, comPoligono, mudas, novaObra, pontas } from './projeto.js';
+import { criarIncluir, criarFotos } from './incluir.js';
+import { ligarNuvem, nuvem } from './nuvem.js';
 import { som } from './som.js';
 
 const { sitio, L, P, altura, num } = B, $ = s => document.querySelector(s), tela = $('#cena');
@@ -41,25 +43,35 @@ let atual, contas = {}, tiradas = 0;
 function mudarTempo(completo = true) {
   atual = ceu.atualizar(completo); mJanela.emissiveIntensity = atual.noite * 2.2; som.hora(atual.noite);
 }
-function mudarEstacao() { const e = estacao(tempo.mes); uChao.frio.value = e.frio; plantas.estacaoPlantas(e, comPoligono()); }
+function mudarEstacao() { const e = estacao(tempo.mes); if (plantas.vestirIncluidas(tempo.mes, e.frio)) plantas.incluir(mudas()); uChao.frio.value = e.frio; plantas.estacaoPlantas(e, comPoligono()); }
 
 // ---------- propostas na cena ----------
 const TIPO = { mata: 'Mata', lavoura: 'Lavoura', pasto: 'Pasto', horta: 'Horta', pomar: 'Pomar', acude: 'Açude', caminho: 'Caminho', cerca: 'Cerca', rede: 'Rede elétrica', construcao: 'Construção', arvore: 'Árvore', patio: 'Pátio', muro: 'Muro' };
 const soltar = g => g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+function montarObra(o, c) { // c: conta do platô ou do lago
+  let g;
+  if (o.tipo === 'lago') { g = new T.Group(); const m = malhaAgua(B.afastar(B.poligonoObra(o), .6), materialAgua(0x46584a)); m.position.y = c ? c.nivel : altura(o.x, o.z); g.add(m); return g; }
+  if (o.tipo === 'painel') g = painelSolar(o); else if (o.tipo === 'caixa') g = caixaDagua(o); else if (o.uso) g = predio({ ...o, fundo: o.plato ? 1.4 : 3 }); else g = montarIncluido(o, pontas(o));
+  if (noLugar(o)) return g;
+  const e = CATALOGO[o.tipo].solto && !CATALOGO[o.tipo].medida, chao = e || o.w < 3 ? altura(o.x, o.z) : Math.max(...B.poligonoObra(o).map(p => altura(...p)), altura(o.x, o.z)), agua = o.tipo === 'trapiche' ? Math.max(...sitio.itens.filter(i => i.tipo === 'acude' && B.dentro(i.pts, o.x, o.z)).map(i => i.nivelAtual ?? i.nivel), -Infinity) : -Infinity;
+  if (e) g.scale.setScalar(o.w / CATALOGO[o.tipo].w);
+  g.position.set(o.x, (o.plato && c ? c.piso : Math.max(chao, agua)) + (o.uso || o.modelo ? .12 : 0), o.z); g.rotation.y = o.giro; return g;
+}
+let chaoAntes = null; const prontas = new Map(); // cada obra só é refeita quando ela ou o chão dela muda
 function refazerObras() {
-  gObras.children.slice().forEach(c => { gObras.remove(c); soltar(c); });
-  const ativas = projeto.visivel ? projeto.obras : [], pol = comPoligono();
-  contas = B.moldarTerreno(ativas); terreno.refazer();
+  const ativas = projeto.visivel ? projeto.obras : [], pol = comPoligono(), chao = JSON.stringify(pol.map(o => [o.tipo, o.x, o.z, o.w, o.d, o.h, o.giro, o.plato]));
+  const mudouChao = chao !== chaoAntes; if (mudouChao) { chaoAntes = chao; contas = B.moldarTerreno(ativas); terreno.refazer(); }
+  const ficam = new Set();
   for (const o of ativas) {
-    let g; const c = contas[o.id];
-    if (o.tipo === 'lago') { if (!c) continue; g = new T.Group(); const m = malhaAgua(B.afastar(B.poligonoObra(o), .6), materialAgua(0x46584a)); m.position.y = c.nivel; g.add(m); }
-    else if (o.tipo === 'painel') g = painelSolar(o); else if (o.tipo === 'caixa') g = caixaDagua(o);
-    else if (o.uso) g = predio({ ...o, fundo: o.plato ? 1.4 : 3 });
-    else { const p = B.poligonoObra(o); g = new T.Group(); g.userData.area = p; }
-    if (o.tipo !== 'lago' && !g.userData.area) { const alto = o.plato && c ? c.piso : Math.max(...B.poligonoObra(o).map(p => altura(...p)), altura(o.x, o.z)); g.position.set(o.x, alto + (o.uso ? .12 : 0), o.z); g.rotation.y = o.giro; }
-    g.userData.obra = o; g.traverse(q => q.userData.dono = g); gObras.add(g);
+    if (o.tipo === 'arvore') continue; ficam.add(o.id);
+    const marcas = noLugar(o) ? Array.from({ length: Math.ceil(o.w / 2) + 1 }, (_, i, k = i / Math.ceil(o.w / 2)) => { const [a, b] = pontas(o); return altura(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k).toFixed(2); }) : [altura(o.x, o.z).toFixed(3), contas[o.id]?.piso, contas[o.id]?.nivel], sig = JSON.stringify([o, marcas]), q = prontas.get(o.id);
+    if (q?.sig === sig) { q.g.userData.obra = o; continue; }
+    if (q) { gObras.remove(q.g); soltar(q.g); }
+    const g = montarObra(o, contas[o.id]); g.userData.obra = o; g.traverse(f => f.userData.dono = g); gObras.add(g); prontas.set(o.id, { sig, g });
   }
-  tiradas = plantas.plantar(pol, mudas()); plantas.estacaoPlantas(estacao(tempo.mes), pol); ceu.luz.shadow.needsUpdate = true;
+  for (const [id, q] of prontas) if (!ficam.has(id)) { gObras.remove(q.g); soltar(q.g); prontas.delete(id); }
+  if (mudouChao) { tiradas = plantas.plantar(pol, mudas()); plantas.estacaoPlantas(estacao(tempo.mes), pol); } else plantas.incluir(mudas());
+  ceu.luz.shadow.needsUpdate = true;
 }
 
 // ---------- destaque da seleção ----------
@@ -73,10 +85,11 @@ function fita(pts, fechado, larg = .35, alto = .25) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(ix); return g;
 }
 const circulo = (x, z, r) => Array.from({ length: 32 }, (_, i) => [x + Math.cos(i / 32 * 6.2832) * r, z + Math.sin(i / 32 * 6.2832) * r]);
-let escolhido = null, obra = null;
+let escolhido = null, sombraDe = null;
 function destacar() {
   marca.geometry.dispose(); let g = null, acima = .25;
-  if (obra && projeto.visivel) g = fita(B.poligonoObra(obra), true, .3);
+  const alvo = inc.colocar ? sombraDe || inc.previa() : projeto.visivel && inc.obra;
+  if (alvo) g = fita(B.poligonoObra(alvo), true, B.limitar(distCam() / 160, .12, .5));
   else if (escolhido) { const p = escolhido.pts; const cx = distCam() > 120 ? .8 : .35; g = p.length === 1 ? fita(circulo(...p[0], escolhido.raio || 2), true, cx, acima) : fita(p, !['caminho', 'cerca', 'rede', 'muro'].includes(escolhido.tipo), cx, acima); }
   marca.geometry = g || new T.BufferGeometry(); marca.visible = !!g;
 }
@@ -102,6 +115,21 @@ const VISTAS = {
   Lavoura: () => vista(...c('Lavoura central'), 62 * encaixe(), -35, 20), Mata: () => vista(2, -112, 100 * encaixe(), -28, 24), 'De cima': () => vista(0, 14, 500 * Math.max(1, .52 / cam.aspect), 0, 89.9),
 };
 let modo = 'explorar';
+// ---------- giro e ângulo ----------
+// O giro acontece em volta do chão que está no meio da tela, e não de um ponto que ficou para trás.
+function pivotar() { const d = cam.getWorldDirection(V(0, 0, 0)); raio.ray.origin.copy(cam.position); raio.ray.direction.copy(d); const h = noChao(); if (h) { const t = h.distanceTo(cam.position); if (t > 4 && t < 700) orb.target.copy(h); } }
+const esf = new T.Spherical();
+function girarCam(az, sobe) { const o = cam.position.clone().sub(orb.target); esf.setFromVector3(o); esf.theta += az; esf.phi = B.limitar(esf.phi - sobe, .012, orb.maxPolarAngle); cam.position.copy(orb.target).add(o.setFromSpherical(esf)); cam.lookAt(orb.target); }
+const gira = { az: 0, sobe: 0, vel: 0, perto: 0 }; // o que falta girar, e o giro contínuo de botão apertado
+const INCLINA = [['Rente ao chão', 1.36], ['Inclinada', .92], ['De cima', .012]];
+function proximoAngulo() { voo = null; pivotar(); esf.setFromVector3(cam.position.clone().sub(orb.target)); const i = esf.phi > 1.14 ? 1 : esf.phi > .45 ? 2 : 0; gira.sobe = esf.phi - INCLINA[i][1]; dica(INCLINA[i][0]); }
+let umDedo = 'girar';
+function trocarDedo() { umDedo = umDedo === 'girar' ? 'mover' : 'girar'; const m = umDedo === 'mover'; orb.mouseButtons.LEFT = m ? T.MOUSE.PAN : T.MOUSE.ROTATE; orb.mouseButtons.RIGHT = m ? T.MOUSE.ROTATE : T.MOUSE.PAN; orb.touches.ONE = m ? T.TOUCH.PAN : T.TOUCH.ROTATE; $('#v-mover').setAttribute('aria-pressed', m); dica(m ? (celular ? 'Um dedo move a maquete.' : 'Arrastar move a maquete.') : (celular ? 'Um dedo gira a maquete.' : 'Arrastar gira a maquete.')); }
+function segurar(id, comeca, segue) { // toque dá um passo, segurar continua
+  const b = $(id); let r; const para = () => { clearTimeout(r); gira.vel = gira.perto = 0; };
+  b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); voo = null; pivotar(); r = setTimeout(segue, 320); }); b.addEventListener('pointerup', para); b.addEventListener('pointercancel', para);
+  b.addEventListener('click', () => { if (!r || !b.segurou) { voo = null; pivotar(); comeca(); } b.segurou = false; }); const s0 = segue; segue = () => { b.segurou = true; s0(); };
+}
 const andar = { yaw: 0, pitch: 0, vel: V(0, 0, 0), alt: 1.65 }, teclas = new Set(), joy = { x: 0, y: 0 };
 // o galpão grande é aberto nas duas pontas: dá para atravessar pelo corredor
 const corredor = (i, x, z) => { if (i.modelo !== 'galpaoGrande') return false; const zs = i.pts.map(p => p[1]), m = (Math.min(...zs) + Math.max(...zs)) / 2; return z > m - 2.4 && z < m + .6; };
@@ -117,13 +145,13 @@ function comecarCaminhada(x, z, olhar) {
 // ---------- modos ----------
 const dica = t => { const d = $('#dica'); d.textContent = t; d.classList.toggle('some', !t); clearTimeout(dica.r); if (t) dica.r = setTimeout(() => d.classList.add('some'), 9000); };
 const DICAS = {
-  explorar: celular ? 'Arraste para girar, use dois dedos para aproximar e mover. Toque em algo para saber o que é.' : 'Arraste para girar, role para aproximar, botão direito para mover. Clique em algo para saber o que é.',
+  explorar: celular ? 'Um dedo gira. Dois dedos movem, aproximam e torcem a vista. Toque em algo para saber o que é.' : 'Arraste para girar, role para aproximar, botão direito para mover, Q e E para girar. Clique em algo para saber o que é.',
   caminhar: celular ? 'Use a alavanca para andar e arraste a tela para olhar. Toque no chão para ir até lá.' : 'W A S D ou setas para andar, Shift para correr. Arraste para olhar. Clique no chão para ir até lá.',
-  medir: 'Clique no terreno para marcar pontos. Dois pontos dão a distância e o perfil. Três ou mais dão a área.', projetar: 'Escolha uma obra e clique no terreno para colocá-la.',
+  medir: 'Clique no terreno para marcar pontos. Dois pontos dão a distância e o perfil. Três ou mais dão a área.', projetar: '',
 };
 function mudarModo(m, opc = {}) {
   if (modo === 'passeio' && m !== 'passeio') pararPasseio();
-  const antes = modo; modo = m; escolhido = null; obra = null; colocar = null;
+  const antes = modo; modo = m; escolhido = null; sombraDe = null; inc.sair(); document.body.dataset.modo = m;
   document.querySelectorAll('#modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === m));
   orb.enabled = m !== 'caminhar'; $('#alavanca').hidden = !(m === 'caminhar' && celular); cam.fov = m === 'caminhar' ? 62 : 42; enquadrar();
   tela.classList.toggle('mira', m === 'medir'); limparMedida(m === 'medir'); destacar();
@@ -168,22 +196,43 @@ const PRIOR = { arvore: 0, construcao: 1, acude: 2, horta: 3, pomar: 4, cerca: 5
 function itemEm(x, z) {
   return sitio.itens.filter(i => i.tipo === 'arvore' ? Math.hypot(i.pts[0][0] - x, i.pts[0][1] - z) < i.raio : i.tipo === 'caminho' ? i.pts.some((p, k) => k && B.distSegmento(x, z, i.pts[k - 1], p) < i.largura / 2) : ['cerca', 'rede'].includes(i.tipo) ? i.pts.some((p, k) => k && B.distSegmento(x, z, i.pts[k - 1], p) < .8) : B.dentro(i.pts, x, z)).sort((a, b) => (PRIOR[a.tipo] ?? 9) - (PRIOR[b.tipo] ?? 9))[0];
 }
-let baixo = null, colocar = null, arrasto = null;
+// árvore incluída por onde o olhar passa: compara a mira com o eixo de cada uma
+function arvoreNaMira() {
+  const o = raio.ray.origin, d = raio.ray.direction, h2 = d.x * d.x + d.z * d.z; let melhor = null, perto = Infinity; if (h2 < 1e-6) return null;
+  projeto.obras.forEach(q => { if (q.tipo !== 'arvore' || !projeto.visivel) return; for (const [x, z, h, r] of mudas([q])) { const t = ((x - o.x) * d.x + (z - o.z) * d.z) / h2, y = o.y + d.y * t - altura(x, z); if (t > 0 && t < perto && y > -.5 && y < h && Math.hypot(o.x + d.x * t - x, o.z + d.z * t - z) < r * .85) { perto = t; melhor = q; } } });
+  return melhor;
+}
+function obraNaMira(h) {
+  const g = alvoDe(gObras), a = arvoreNaMira(); if (!projeto.visivel) return null;
+  return a || g?.g.userData.obra || h && projeto.obras.findLast(o => B.dentro(B.poligonoObra(o), h.x, h.z)) || null;
+}
+let baixo = null, arrasto = null, ultimoToque = null; const dedos = new Map(); let torcao = null;
+const angulo = () => { const [a, b] = [...dedos.values()]; return Math.atan2(b.y - a.y, b.x - a.x); };
 tela.addEventListener('pointerdown', e => {
   baixo = { x: e.clientX, y: e.clientY, t: performance.now(), n: (baixo?.solto === false ? 2 : 1), solto: false }; dica('');
-  if (modo === 'explorar' || modo === 'projetar') voo = null;
-  if (modo === 'projetar' && obra && !colocar && e.button === 0 && e.isPrimary) {
-    mirar(e); const h = noChao(), g = alvoDe(gObras);
-    if (g?.g.userData.obra === obra || h && B.dentro(B.poligonoObra(obra), h.x, h.z)) { arrasto = { dx: obra.x - h?.x || 0, dz: obra.z - h?.z || 0, antes: copia(), moveu: false }; orb.enabled = false; tela.setPointerCapture(e.pointerId); }
+  if (e.pointerType === 'touch') { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); torcao = dedos.size === 2 ? { a: angulo(), soma: 0 } : null; if (dedos.size > 1 && arrasto && !arrasto.moveu) { arrasto = null; orb.enabled = true; } }
+  if (modo === 'caminhar') return;
+  voo = null; pivotar();
+  if (modo === 'projetar' && inc.obra && !inc.colocar && e.button === 0 && e.isPrimary) {
+    mirar(e); const h = noChao(), o = inc.obra;
+    if (obraNaMira(h) === o || h && B.dentro(B.poligonoObra(o), h.x, h.z)) { arrasto = { dx: o.x - h?.x || 0, dz: o.z - h?.z || 0, moveu: false }; orb.enabled = false; tela.setPointerCapture(e.pointerId); }
   }
 });
 tela.addEventListener('pointermove', e => {
-  if (arrasto) { if (!arrasto.moveu && Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 5) return; if (!arrasto.moveu) { marcar(); arrasto.moveu = true; } mirar(e); const h = noChao(); if (h) { obra.x = B.limitar(h.x + arrasto.dx, -L / 2, L / 2); obra.z = B.limitar(h.z + arrasto.dz, -P / 2, P / 2); const g = gObras.children.find(q => q.userData.obra === obra); if (g && obra.tipo !== 'lago') g.position.set(obra.x, altura(obra.x, obra.z) + .2, obra.z); destacar(); } return; }
+  if (dedos.has(e.pointerId)) { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (torcao && dedos.size === 2 && modo !== 'caminhar' && !arrasto) { let a = angulo(), d = a - torcao.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; torcao.a = a; torcao.soma += d; if (torcao.pegou) girarCam(d, 0); else if (Math.abs(torcao.soma) > .1) torcao.pegou = true; } }
+  if (arrasto) {
+    if (!e.isPrimary || !arrasto.moveu && Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 6) return; if (!arrasto.moveu) { marcar(); arrasto.moveu = true; }
+    mirar(e); const h = noChao(), o = inc.obra; if (!h) return; o.x = B.limitar(h.x + arrasto.dx, -L / 2, L / 2); o.z = B.limitar(h.z + arrasto.dz, -P / 2, P / 2);
+    if (o.tipo === 'arvore') { plantas.incluir(mudas()); ceu.luz.shadow.needsUpdate = true; } else if (o.plato || o.tipo === 'lago') { const g = prontas.get(o.id)?.g; if (g && o.tipo !== 'lago') g.position.set(o.x, altura(o.x, o.z) + .2, o.z); } else refazerObras();
+    destacar(); return;
+  }
+  if (inc.colocar && e.pointerType === 'mouse' && !e.buttons) { mirar(e); const h = noChao(); sombraDe = h ? inc.previa(h.x, h.z) : null; destacar(); }
   if (modo === 'caminhar' && baixo && !baixo.solto && e.isPrimary) { andar.yaw += (e.movementX || 0) * .0042; andar.pitch = B.limitar(andar.pitch + (e.movementY || 0) * .0036, -1.2, 1.1); }
 });
 const solta = e => {
-  if (!baixo) return; const curto = Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 7 && performance.now() - baixo.t < 500 && baixo.n === 1; baixo.solto = true;
-  if (arrasto) { const m = arrasto.moveu; arrasto = null; orb.enabled = true; if (m) { concluir(); refazerObras(); destacar(); abrirPainel('projetar'); } return; }
+  dedos.delete(e.pointerId); torcao = null; if (!baixo) return; const curto = Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 7 && performance.now() - baixo.t < 500 && baixo.n === 1; baixo.solto = true;
+  if (arrasto) { const m = arrasto.moveu; arrasto = null; orb.enabled = true; if (m) { concluir(); refazerObras(); destacar(); abrirPainel('projetar'); } nuvem.soltar?.(); if (m || !curto) return; }
   if (e.type === 'pointerup' && curto && e.button === 0) clicar(e);
 };
 tela.addEventListener('pointerup', solta); tela.addEventListener('pointercancel', solta);
@@ -191,10 +240,12 @@ function clicar(e) {
   mirar(e); const h = noChao();
   if (modo === 'medir') { if (h) { medida.push([h.x, h.z]); desenharMedida(); } return; }
   if (modo === 'projetar') {
-    if (colocar && h) { marcar(); const m = CATALOGO[colocar], { ico, passo: _, ...r } = m; obra = { id: 'o' + Date.now().toString(36), tipo: colocar, x: h.x, z: h.z, giro: 0, ...r }; projeto.obras.push(obra); projeto.visivel = true; colocar = null; tela.classList.remove('mira'); concluir(); refazerObras(); destacar(); abrirPainel('projetar'); dica('Arraste a obra para mudar de lugar.'); return; }
-    const g = alvoDe(gObras); obra = g?.g.userData.obra || (h && projeto.visivel && projeto.obras.find(o => B.dentro(B.poligonoObra(o), h.x, h.z))) || null; destacar(); abrirPainel('projetar'); return;
+    sombraDe = null; if (inc.colocar) { if (h) inc.por(h.x, h.z); return; }
+    inc.obra = obraNaMira(h); inc.trocar = null; destacar(); abrirPainel('projetar'); return;
   }
   if (modo === 'caminhar') { if (h && h.distanceTo(cam.position) < 160 && !barrado(h.x, h.z)) { const p = V(h.x, h.y + andar.alt, h.z), d = B.limitar(h.distanceTo(cam.position) / 9, .6, 5), f = olhar(); voar(p, p.clone().add(f.multiplyScalar(5)), d); } return; }
+  const dois = ultimoToque && performance.now() - ultimoToque.t < 340 && Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < 32; ultimoToque = dois ? null : { x: e.clientX, y: e.clientY, t: performance.now() };
+  if (dois && h) { const d = cam.position.clone().sub(h).multiplyScalar(Math.max(.45, 14 / Math.max(14, h.distanceTo(cam.position)))); voar(h.clone().add(d), h, .7); return; } // dois toques: chegar perto
   const g = alvoDe(construcoes), dc = h ? h.distanceTo(cam.position) : Infinity;
   escolher(g && g.d < dc + .5 ? g.g.userData.item : h ? itemEm(h.x, h.z) : null, h);
 }
@@ -262,44 +313,28 @@ const TELAS = {
     const c = B.comprimento(medida), k = Math.max(1, Math.round(c)), pts = Array.from({ length: k + 1 }, (_, i) => B.aoLongo(medida, c * i / k)), real = n > 1 ? pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], altura(...p) - altura(...pts[i])), 0) : 0, dh = altura(...medida[n - 1]) - altura(...medida[0]);
     return { html: `<h2>Medir</h2>${n < 2 ? `<p>Cota do ponto: <b>${num(altura(...medida[0]), 1)} m</b>. Marque o próximo.</p>` : fatos([['Distância em planta', num(c, 1) + ' m'], ['Seguindo o terreno', num(real, 1) + ' m'], ['Desnível', (dh >= 0 ? '+' : '−') + num(Math.abs(dh), 1) + ' m'], ['Inclinação média', num(Math.abs(dh) / c * 100, 1) + '%'], n > 2 ? ['Área fechada', m2(Math.abs(B.area(medida)))] : null]) + perfilSVG(medida)}<div class="linha"><button class="bt" id="md-v">Tirar último</button><button class="bt" id="md-l">Limpar</button></div><p class="leve">Relevo estimado: use a distância com folga de uns 4 m e o desnível só como ideia.</p>`, liga() { $('#md-v').onclick = () => { medida.pop(); desenharMedida(); }; $('#md-l').onclick = () => { medida = []; desenharMedida(); }; } };
   },
-  projetar() {
-    const [a, b] = pode(), tem = projeto.obras.length;
-    const barra = `<div class="linha"><button class="bt" id="ds" ${a ? '' : 'disabled'}>Desfazer</button><button class="bt" id="rf" ${b ? '' : 'disabled'}>Refazer</button>${tem ? `<button class="bt" id="ver" aria-pressed="${projeto.visivel}">${projeto.visivel ? 'Com projeto' : 'Como é hoje'}</button>` : ''}</div>`;
-    const comum = () => { $('#ds').onclick = () => { desfazer(); obra = null; tudo(); }; $('#rf').onclick = () => { desfazer(false); obra = null; tudo(); }; if (tem) $('#ver').onclick = () => { projeto.visivel = !projeto.visivel; tudo(); }; }, tudo = () => { refazerObras(); destacar(); abrirPainel('projetar'); };
-    if (obra && projeto.visivel) {
-      const o = obra, k = contas[o.id], pol = B.poligonoObra(o), av = [], ar = o.w * o.d;
-      if (!B.dentro(sitio.traco, o.x, o.z) || pol.some(p => !B.dentro(sitio.traco, ...p))) av.push('Está fora ou em cima do traço medido no Google Earth.');
-      if (!['arvore'].includes(o.tipo)) { const bate = sitio.itens.find(i => ['construcao', 'acude'].includes(i.tipo) && (pol.some(p => B.dentro(i.pts, ...p)) || i.pts.some(p => B.dentro(pol, ...p)))); if (bate) av.push(`Encosta em ${bate.nome}.`); }
-      const dec = B.inclinacao(o.x, o.z, Math.max(2, o.w / 2)); if (o.uso && !o.plato && dec > .08) av.push('O chão aqui é inclinado. Um platô ajudaria.');
-      if (o.tipo === 'lago') av.push('Represar água pode exigir licença e outorga. Consulte antes de cavar.');
-      const f = [o.tipo === 'arvore' || o.tipo === 'caixa' ? null : ['Área', m2(o.tipo === 'lago' ? Math.abs(B.area(pol)) : ar)], k ? ['Corte', num(k.corte) + ' m³'] : null, k ? ['Aterro', num(k.aterro) + ' m³'] : null, o.tipo === 'lago' && k ? ['Água', num(k.volume) + ' m³'] : null, o.tipo === 'pomar' ? ['Mudas a cada 5 m', num(Math.max(1, Math.floor(o.w / 5)) * Math.max(1, Math.floor(o.d / 5)))] : null, o.tipo === 'painel' ? ['Placas', num(Math.max(1, Math.round(o.w / 1.15)) * Math.max(1, Math.round(o.d / 2.3)))] : null];
-      const opcoes = (id, v, l) => `<select id="${id}">${l.map(([x, y]) => `<option value="${x}" ${x == v ? 'selected' : ''}>${y}</option>`).join('')}</select>`;
-      const um = ['arvore', 'caixa'].includes(o.tipo);
-      return { html: `<h2>${esc(o.nome)}</h2><input type="text" id="ob-n" maxlength="60" value="${esc(o.nome)}" aria-label="Nome da obra">${faixa('ob-w', um ? (o.tipo === 'arvore' ? 'Largura da copa' : 'Diâmetro') : 'Comprimento', o.w, um ? 1.5 : 3, um ? 14 : 50, .5, num(o.w, 1) + ' m')}${um ? '' : faixa('ob-d', 'Largura', o.d, 2, 40, .5, num(o.d, 1) + ' m')}${faixa('ob-h', o.tipo === 'lago' ? 'Profundidade' : 'Altura', o.h, o.tipo === 'lago' ? .6 : 1, o.tipo === 'arvore' ? 22 : 9, .1, num(o.h, 1) + ' m')}${o.tipo === 'arvore' ? '' : faixa('ob-g', 'Giro', Math.round(o.giro * 180 / Math.PI), -180, 180, 5, Math.round(o.giro * 180 / Math.PI) + '°')}${o.uso && o.uso !== 'estufa' ? opcoes('ob-t', o.telhado, [['ceramica', 'Telhado de cerâmica'], ['metal', 'Telhado de metal'], ['fibrocimento', 'Telhado de fibrocimento']]) : ''}${o.tipo === 'arvore' ? opcoes('ob-e', o.esp, [0, 1, 2, 3, 4, 5, 7].map(i => [i, NOMES[i]])) : ''}${'plato' in o ? `<label class="chave"><span>Aplainar o terreno<small>Corta e aterra até nivelar</small></span><input type="checkbox" id="ob-p" ${o.plato ? 'checked' : ''}></label>` : ''}${fatos(f)}${av.map(t => `<p class="alerta">${esc(t)}</p>`).join('')}<div class="linha"><button class="bt" id="ob-c">Duplicar</button><button class="bt" id="ob-x">Excluir</button><button class="bt forte" id="ob-ok">Pronto</button></div>${barra}`, liga() {
-        comum(); let guardou = false; const antes = () => { if (!guardou) { marcar(); guardou = true; } }, muda = (id, k, fmt, conv = Number) => { const e = $(id); if (!e) return; e.oninput = () => { antes(); o[k] = conv(e.value); if (k === 'w' && um) o.d = o.w; $(id + '-v').textContent = fmt(e.value); refazerObras(); destacar(); }; e.onchange = () => { concluir(); abrirPainel('projetar'); }; };
-        muda('#ob-w', 'w', v => num(+v, 1) + ' m'); muda('#ob-d', 'd', v => num(+v, 1) + ' m'); muda('#ob-h', 'h', v => num(+v, 1) + ' m'); muda('#ob-g', 'giro', v => v + '°', v => v * Math.PI / 180);
-        for (const [id, kk, fn] of [['#ob-t', 'telhado', e => e.value], ['#ob-e', 'esp', e => +e.value], ['#ob-p', 'plato', e => e.checked], ['#ob-n', 'nome', e => e.value.trim() || CATALOGO[o.tipo].nome]]) if ($(id)) $(id).onchange = e => { antes(); o[kk] = fn(e.target); concluir(); tudo(); };
-        $('#ob-c').onclick = () => { marcar(); obra = { ...o, id: 'o' + Date.now().toString(36), x: B.limitar(o.x + o.w + 2, -L / 2, L / 2) }; projeto.obras.push(obra); concluir(); tudo(); }; $('#ob-x').onclick = () => { marcar(); projeto.obras = projeto.obras.filter(q => q !== o); obra = null; concluir(); tudo(); }; $('#ob-ok').onclick = () => { obra = null; destacar(); abrirPainel('projetar'); };
-      } };
-    }
-    const tot = Object.values(contas).reduce((s, q) => [s[0] + q.corte, s[1] + q.aterro], [0, 0]);
-    return { html: `<h2>Projetar</h2><p class="leve">Escolha e clique no terreno.</p><div class="catalogo">${Object.entries(CATALOGO).map(([k, q]) => `<button id="ct-${k}" aria-pressed="${colocar === k}">${q.ico}${q.nome}</button>`).join('')}</div>${tem ? `<h3>Neste projeto</h3><ul class="lista" id="obras">${projeto.obras.map((o, i) => `<li><button data-i="${i}">${esc(o.nome)}<small>${num(o.w, 1)} × ${num(o.d, 1)} m</small></button></li>`).join('')}</ul>${projeto.visivel ? fatos([['Corte e aterro', `${num(tot[0])} e ${num(tot[1])} m³`], ['Árvores no caminho', num(tiradas)]]) : ''}` : ''}${barra}<h3>Guardar ou levar</h3><p class="leve">O projeto fica salvo só neste navegador. Para levar a outro aparelho, copie o texto e cole lá.</p><textarea id="cod" aria-label="Texto do projeto" placeholder="Cole aqui um projeto copiado"></textarea><div class="linha"><button class="bt" id="cp" ${tem ? '' : 'disabled'}>Copiar projeto</button><button class="bt" id="ab">Abrir o colado</button></div><p id="cod-r" role="status"></p>`, liga() {
-      comum(); for (const k of Object.keys(CATALOGO)) $('#ct-' + k).onclick = () => { colocar = colocar === k ? null : k; tela.classList.toggle('mira', !!colocar); dica(colocar ? `Clique no terreno onde vai ${CATALOGO[k].nome.toLowerCase()}.` : ''); abrirPainel('projetar'); };
-      if (tem) $('#obras').onclick = e => { const q = e.target.closest('button'); if (!q) return; projeto.visivel || (projeto.visivel = true, refazerObras()); obra = projeto.obras[q.dataset.i]; destacar(); const [p, t] = vista(obra.x, obra.z, B.limitar(Math.max(obra.w, obra.d) * 3.2, 28, 160) * encaixe(), 32, 32); voar(p, t); abrirPainel('projetar'); };
-      $('#cp').onclick = async () => { const t = JSON.stringify(projeto.obras.map(({ id, ...o }) => o)); $('#cod').value = t; try { await navigator.clipboard.writeText(t); $('#cod-r').textContent = 'Projeto copiado.'; } catch { $('#cod').select(); $('#cod-r').textContent = 'Selecione o texto acima e copie.'; } };
-      $('#ab').onclick = () => { try { const n = validar(JSON.parse($('#cod').value)); marcar(); projeto.obras = n; obra = null; concluir(); tudo(); $('#cod-r').textContent = `Projeto aberto, com ${n.length} ${n.length === 1 ? 'obra' : 'obras'}.`; } catch { $('#cod-r').textContent = 'Esse texto não é um projeto copiado daqui. Copie de novo, inteiro.'; } };
-    } };
-  },
+  projetar: () => inc.tela(),
 };
-function abrirPainel(n) { const t = TELAS[n](); if (!t) return fecharPainel(); const mesmo = aberto === n, y = $('#painel').scrollTop; aberto = n; $('#painel').hidden = false; $('#conteudo').innerHTML = t.html; t.liga(); $('#painel').scrollTop = mesmo ? y : 0; document.querySelectorAll('#ferramentas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.painel === n)); }
+function abrirPainel(n) { document.querySelector('#painel').classList.toggle('curto', n === 'projetar' && !!(inc.colocar || inc.obra)); const t = TELAS[n](); if (!t) return fecharPainel(); const mesmo = aberto === n, y = $('#painel').scrollTop; aberto = n; $('#painel').hidden = false; $('#conteudo').innerHTML = t.html; t.liga(); $('#painel').scrollTop = mesmo ? y : 0; document.querySelectorAll('#ferramentas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.painel === n)); }
 function fecharPainel() { aberto = null; $('#painel').hidden = true; document.querySelectorAll('#ferramentas button').forEach(b => b.setAttribute('aria-pressed', false)); }
 document.querySelectorAll('#ferramentas button').forEach(b => b.onclick = () => aberto === b.dataset.painel ? fecharPainel() : abrirPainel(b.dataset.painel));
 document.querySelectorAll('#modos button').forEach(b => b.onclick = () => mudarModo(modo === b.dataset.modo ? 'explorar' : b.dataset.modo));
 $('#b-dados').onclick = () => abrirPainel('dados');
-$('#fechar').onclick = () => { if (['projetar', 'medir'].includes(aberto)) return mudarModo('explorar'); if (aberto === 'item') { escolhido = null; destacar(); } fecharPainel(); };
-$('#bussola').onclick = () => { if (modo === 'caminhar') { andar.yaw = -B.NORTE; return; } const o = cam.position.clone().sub(orb.target), r = Math.hypot(o.x, o.z); voar(orb.target.clone().add(V(-Math.sin(B.NORTE) * r, o.y, Math.cos(B.NORTE) * r)), orb.target.clone(), 1); };
+$('#fechar').onclick = () => { if (aberto === 'projetar' && (inc.colocar || inc.obra || inc.trocar)) { inc.sair(); destacar(); return abrirPainel('projetar'); } if (['projetar', 'medir'].includes(aberto)) return mudarModo('explorar'); if (aberto === 'item') { escolhido = null; destacar(); } fecharPainel(); };
+$('#v-esq').title = $('#v-dir').title = 'Segure para girar sem parar';
+segurar('#v-esq', () => { gira.az -= Math.PI / 6; }, () => { gira.vel = -.9; }); segurar('#v-dir', () => { gira.az += Math.PI / 6; }, () => { gira.vel = .9; });
+segurar('#v-perto', () => { voar(orb.target.clone().add(cam.position.clone().sub(orb.target).multiplyScalar(Math.max(.62, 8 / distCam()))), orb.target.clone(), .35); }, () => { gira.perto = distCam() > 9 ? 1.1 : 0; }); segurar('#v-longe', () => { voar(orb.target.clone().add(cam.position.clone().sub(orb.target).multiplyScalar(Math.min(1.6, 600 / distCam()))), orb.target.clone(), .35); }, () => { gira.perto = -1; });
+$('#v-angulo').onclick = proximoAngulo; $('#v-mover').onclick = trocarDedo;
+{ // a bússola gira a vista quando arrastada, e volta ao norte com um toque
+  const b = $('#bussola'), ang = e => { const r = b.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2); }; let a = null, soma = 0;
+  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); a = ang(e); soma = 0; if (modo !== 'caminhar') { voo = null; pivotar(); } };
+  b.onpointermove = e => { if (a === null) return; const n = ang(e); let d = n - a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; a = n; soma += Math.abs(d); if (soma > .15) modo === 'caminhar' ? andar.yaw += d : girarCam(d, 0); };
+  b.onpointerup = b.onpointercancel = () => { a = null; };
+  const norte = () => { if (modo === 'caminhar') { andar.yaw = -B.NORTE; return; } const o = cam.position.clone().sub(orb.target), r = Math.hypot(o.x, o.z); voar(orb.target.clone().add(V(-Math.sin(B.NORTE) * r, o.y, Math.cos(B.NORTE) * r)), orb.target.clone(), 1); };
+  b.onclick = () => { if (soma <= .15) norte(); soma = 0; };
+}
 const emCampo = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
-addEventListener('keydown', e => { if (emCampo(e) || e.ctrlKey || e.metaKey) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && modo === 'projetar' && !emCampo(e)) { e.preventDefault(); desfazer(!e.shiftKey); obra = null; refazerObras(); destacar(); abrirPainel('projetar'); } return; } if (e.key === 'Escape') return aberto && modo === 'explorar' ? $('#fechar').click() : mudarModo('explorar'); if ((e.key === 'Delete' || e.key === 'Backspace') && obra) return $('#ob-x')?.click(); teclas.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow') && e.target === tela) e.preventDefault(); });
+addEventListener('keydown', e => { if (emCampo(e) || e.ctrlKey || e.metaKey) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && modo === 'projetar' && !emCampo(e)) { e.preventDefault(); desfazer(!e.shiftKey); inc.obra = null; refazerObras(); destacar(); abrirPainel('projetar'); } return; } if (e.key === 'Escape' && modo === 'projetar' && (inc.colocar || inc.obra)) { inc.sair(); destacar(); return abrirPainel('projetar'); } if (e.key === 'Escape') return aberto && modo === 'explorar' ? $('#fechar').click() : mudarModo('explorar'); if ((e.key === 'Delete' || e.key === 'Backspace') && inc.obra) return $('#ob-x')?.click(); teclas.add(e.key.toLowerCase()); if (e.key.startsWith('Arrow') && e.target === tela) e.preventDefault(); });
 addEventListener('keyup', e => teclas.delete(e.key.toLowerCase())); addEventListener('blur', () => teclas.clear());
 { const a = $('#alavanca'), i = a.firstElementChild, mexe = e => { const r = a.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1, k = Math.max(1, Math.hypot(x, y)); joy.x = x / k; joy.y = y / k; i.style.transform = `translate(${joy.x * 34}px,${joy.y * 34}px)`; }, para = () => { joy.x = joy.y = 0; i.style.transform = ''; }; a.onpointerdown = e => { a.setPointerCapture(e.pointerId); mexe(e); }; a.onpointermove = e => a.hasPointerCapture(e.pointerId) && mexe(e); a.onpointerup = a.onpointercancel = para; }
 
@@ -337,21 +372,26 @@ function quadro(agora, dtFixo) {
     const vel = Math.hypot(andar.vel.x, andar.vel.z), y = altura(p.x, p.z) + andar.alt + (calmo ? 0 : Math.sin(uVento.value * 8.5) * .025 * Math.min(1, vel / 2.6)); p.y += (y - p.y) * (1 - Math.exp(-dt * 12)); orb.target.copy(p).addScaledVector(olhar(), 5); cam.lookAt(orb.target);
   } else {
     const t = k => teclas.has(k), fr = (t('arrowup') || t('w')) - (t('arrowdown') || t('s')), la = (t('arrowright') || t('d')) - (t('arrowleft') || t('a')); if (fr || la) { const f = orb.target.clone().sub(cam.position).setY(0).normalize(), v = distCam() * .7 * dt, m = V(f.x * fr - f.z * la, 0, f.z * fr + f.x * la).multiplyScalar(v); cam.position.add(m); orb.target.add(m); }
-    if (t('+') || t('=')) cam.position.lerp(orb.target, dt * 1.2); if (t('-')) cam.position.lerp(orb.target, -dt * 1.2);
+    if (t('+') || t('=')) cam.position.lerp(orb.target, dt * 1.2); if (t('-')) cam.position.lerp(orb.target, -dt * 1.2); if (t('q') || t('e')) girarCam((t('e') - t('q')) * 1.1 * dt, 0);
+    if (gira.vel) girarCam(gira.vel * dt, 0); if (gira.perto) cam.position.lerp(orb.target, 1 - Math.exp(-gira.perto * dt)); if (gira.az || gira.sobe) { const k = calmo ? 1 : 1 - Math.exp(-dt * 8), a = Math.abs(gira.az) < .002 ? gira.az : gira.az * k, b = Math.abs(gira.sobe) < .002 ? gira.sobe : gira.sobe * k; girarCam(a, b); gira.az -= a; gira.sobe -= b; }
     const q = orb.target; q.x = B.limitar(q.x, -L / 2, L / 2); q.z = B.limitar(q.z, -P / 2, P / 2); const y = altura(q.x, q.z); if (Math.abs(q.y - y) > 14) { cam.position.y += y - q.y; q.y = y; } orb.update(); const mn = altura(cam.position.x, cam.position.z) + 1.3; if (B.dentroDoModelo(cam.position.x, cam.position.z) && cam.position.y < mn) cam.position.y = mn;
   }
   const quer = !aberto ? 0 : leveTela() ? innerHeight * .2 : 172; if (Math.abs(quer - desvio) > .5) { desvio += (quer - desvio) * (dtFixo || calmo ? 1 : 1 - Math.exp(-dt * 7)); enquadrar(); }
   const dir = cam.getWorldDirection(aux).clone(), dist = modo === 'caminhar' ? 24 : distCam(); ceu.focarSombra(modo === 'caminhar' ? cam.position.x + dir.x * 16 : orb.target.x, modo === 'caminhar' ? cam.position.z + dir.z * 16 : orb.target.z, dist);
   const fc = plantas.relvaFoco, l = modo === 'caminhar' ? 12 : 0; fc.set((modo === 'caminhar' ? cam.position.x : orb.target.x) + dir.x * l, B.limitar((78 - dist) / 34, 0, 1), (modo === 'caminhar' ? cam.position.z : orb.target.z) + dir.z * l);
   cena.fog.near = entorno.visible ? 90 : 500; cena.fog.far = entorno.visible ? 850 : 2400; document.getElementById('agulha').setAttribute('transform', `rotate(${(Math.atan2(dir.x, -dir.z) * -1 + B.NORTE) * 180 / Math.PI})`);
-  nomes(); render.render(cena, cam); quadros++;
+  nomes(); fotos.tirar(); render.render(cena, cam); quadros++;
   if (!dtFixo && !voo && quadros > 30) { lentos = dt > .045 ? lentos + 1 : Math.max(0, lentos - 1); if (lentos > 45 && nitidez > .8) { nitidez = Math.max(.75, nitidez * .8); render.setPixelRatio(nitidez); lentos = 0; } }
 }
 
 await passo('Acendendo o sol', 92);
+const fotos = criarFotos(render, cena, chave => { const [tipo, esp] = chave.split(':'); return tipo === 'arvore' ? amostra(esp, tempo.mes) : montarObra(novaObra(tipo, 24, 112)); });
+const inc = criarIncluir({ refazer: refazerObras, destacar, abrir: () => modo === 'projetar' && abrirPainel('projetar'), dica, contas: () => contas, tiradas: () => tiradas, centro: () => [orb.target.x, orb.target.z], foto: fotos.foto, celular, tela,
+  mostrar: o => { const [p, a] = vista(o.x, o.z, B.limitar(Math.max(o.w, o.d, o.h) * 3.2, 22, 170) * encaixe(), 32, 32); voar(p, a); } });
 ajustar(); carregar(); mudarTempo(); refazerObras(); mudarEstacao(); aplicarCamadas();
 { const [p, a] = VISTAS.Geral(); cam.position.copy(p); orb.target.copy(a); cam.lookAt(a); }
 mudarModo('explorar'); if (innerWidth > 1000) abrirPainel('lugares');
-window.maquete = { quadro, mudarModo, abrirPainel, VISTAS, voar, cam, orb, tempo, mudarTempo, mudarEstacao, camadas, aplicarCamadas, projeto, refazerObras, render, vista, irAte, item, escolher, get modo() { return modo; }, get contas() { return contas; }, get tiradas() { return tiradas; }, comecarCaminhada, PARADAS, irParada, andar };
+window.maquete = { quadro, mudarModo, abrirPainel, VISTAS, voar, cam, orb, tempo, mudarTempo, mudarEstacao, camadas, aplicarCamadas, projeto, refazerObras, render, vista, irAte, item, escolher, get modo() { return modo; }, get contas() { return contas; }, get tiradas() { return tiradas; }, comecarCaminhada, PARADAS, irParada, andar, inc, girarCam, gira, dedo: () => umDedo };
+ligarNuvem(mudou => { if (mudou) { inc.obra = null; refazerObras(); destacar(); } if (mudou && modo === 'projetar') abrirPainel('projetar'); else if ($('#nuvem') && nuvem.estado === 'salvo') $('#nuvem').textContent = 'Guardado na sua conta. Abre igual no celular e no computador.'; }, () => !!arrasto);
 const teste = location.hash === '#teste'; quadro(performance.now(), .016); $('#espera').classList.add('fim'); setTimeout(() => $('#espera').remove(), 900);
 if (!teste) render.setAnimationLoop(t => quadro(t));

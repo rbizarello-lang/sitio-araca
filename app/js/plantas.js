@@ -4,6 +4,8 @@ import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { sitio, L, P, altura, sorte, dentro, area, limitar, distPoligono, afastar } from './base.js';
 import { folhas, casca, capim, lavouraTex } from './texturas.js';
 import { alturaEntorno } from './terreno.js';
+import { FORMA, especie } from './especies.js';
+import { FORMAS } from './formas.js';
 
 export const uVento = { value: 0 }, uForca = { value: 1 };
 const VENTO = `vec4 oi=instanceMatrix*vec4(0.,0.,0.,1.);float fase=oi.x*.21+oi.z*.17;float am=uForca*.018*position.y*(.6+.4*sin(tVento*.5+fase*.3));
@@ -11,17 +13,17 @@ const VENTO = `vec4 oi=instanceMatrix*vec4(0.,0.,0.,1.);float fase=oi.x*.21+oi.z
 
 function materialFolha(tipo, queda = 0) {
   const m = new T.MeshStandardMaterial({ map: folhas(tipo), alphaTest: 0.3, side: T.DoubleSide, roughness: 0.82, vertexColors: true, envMapIntensity: 0.55, alphaToCoverage: true });
-  m.userData.queda = { value: queda };
+  m.userData.queda = { value: queda }; m.userData.limiar = { value: .42 };
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { tVento: uVento, uForca, queda: m.userData.queda });
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cartao;uniform float tVento,uForca,queda;varying float vLuz;')
+    Object.assign(s.uniforms, { tVento: uVento, uForca, queda: m.userData.queda, limiar: m.userData.limiar });
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 cartao;uniform float tVento,uForca,queda,limiar;varying float vLuz;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
         ${VENTO}
         float sz=fract(sin(dot(oi.xz,vec2(12.9,78.2)))*43758.5);
         // o miolo (cartao.w = 2) some de perto e quando a árvore perde as folhas
         float miolo=step(1.5,cartao.w),perto=1.-smoothstep(28.,60.,distance((modelMatrix*oi).xyz,cameraPosition));
-        float cai=mix(step(cartao.w,queda*step(.42,sz)),max(perto,step(.3,queda*step(.42,sz))),miolo);transformed=mix(transformed,cartao.xyz,cai);
+        float cai=mix(step(cartao.w,queda*step(limiar,sz)),max(perto,step(.3,queda*step(limiar,sz))),miolo);transformed=mix(transformed,cartao.xyz,cai);
         #endif
         vLuz=.55+.45*min(cartao.w,1.);`);
     // copa iluminada como volume: a normal não vira nas costas da folha, e a luz atravessa um pouco
@@ -135,7 +137,23 @@ function modelo(esp, sem) {
 }
 
 const TOM = { 0: [0x838f4e, 0x949f58, 0x727e46], 1: [0x7c8a4f, 0x8d9856, 0x6c7a47], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x7f9a62, 0x8aa368, 0x748f5a], 5: [0x72954f, 0x7f9f56, 0x678a49], 6: [0x7d9853, 0x8fa65e, 0x6c874a], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e], 8: [0xa3b79c, 0x97ae92, 0xadc0a4], 9: [0x55623f, 0x5e6b47, 0x4c5939], 10: [0x9aa07a, 0x8d9470, 0xa6a985], 11: [0x75844a, 0x808e52, 0x697843], 12: [0x9cc460, 0xaed070, 0x8cb654], 13: [0x808d4e, 0x8a9656, 0x748147], 14: [0x7f9a62, 0x8aa368, 0x748f5a] };
-export const NOMES = ['Copa larga', 'Copa alta', 'Araucária', 'Ipê', 'Jerivá', 'Frutífera', 'Arbusto', 'Eucalipto'];
+const TEXTURA = ['folha', 'folha', 'agulha', 'folha', 'palma', 'folha', 'arbusto', 'folha', 'palma', 'agulha', 'arbusto', 'folha', 'banana', 'folha', 'palma'];
+const moldes = new Map();
+function molde(forma, v) { // porte de uma espécie do catálogo, feito uma vez só
+  const k = forma + v; if (moldes.has(k)) return moldes.get(k);
+  const n = FORMA[forma] ?? 0, m = FORMAS[forma] ? FORMAS[forma]({ V, galho, copa, miolo, palmas }, sorte(v * 101 + 17), v) : { ...modelo(n, v), material: TEXTURA[n] };
+  const q = { ...m, tronco: mergeGeometries(m.tr) }; moldes.set(k, q); return q;
+}
+function vestir(e, material, mes, frio = 0) { // folha, flor e fruto do mês
+  const flor = e.flor?.meses.includes(mes), cheia = flor && e.queda === 'decidua', fruta = !flor && e.fruto?.meses.includes(mes) && material === 'folha', tipo = cheia ? 'flor' : fruta ? 'fruta' : material;
+  const m = materialFolha(tipo, flor ? 0 : { decidua: .9, semi: .45 }[e.queda] * frio || 0); m.userData.limiar.value = -1;
+  const tons = e.folha.map(c => new T.Color(c)); if (flor) tons.forEach(c => cheia ? c.set(e.flor.cor).multiplyScalar(1.7) : c.lerp(new T.Color(e.flor.cor), .45));
+  return { m, tons };
+}
+export function amostra(id, mes) { // uma árvore solta, para a miniatura
+  const e = especie(id), q = molde(e.forma, 0), { m, tons } = vestir(e, q.material, mes), g = new T.Group(), s = new T.Vector3(e.copa[1] / 2 / q.R, e.h[1] / q.H, e.copa[1] / 2 / q.R);
+  m.color.copy(tons[0]); g.add(new T.Mesh(q.folha, m), new T.Mesh(q.tronco, mCasca)); g.scale.copy(s); g.userData.solta = () => m.dispose(); return g;
+}
 
 export function criarPlantas(cena, texAlt, texMasc, leve) {
   const grupo = new T.Group(), dentroMata = new T.Group(); cena.add(grupo, dentroMata); grupo.add(dentroMata);
@@ -148,7 +166,6 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
   for (let i = 0; i < (leve ? 40 : 110); i++) { const q = r(); fora.push([L / 2 + 14 + q * 60, 20 + r() * 110, 6 + r() * 6, 2.6 + r(), r() < .6 ? 0 : 1, r() * 6]); }
   for (let i = 0; i < 12; i++) fora.push([L / 2 + 34 + r() * 26, 58 + r() * 22, 17 + r() * 5, 3.6, 7, r() * 6]); // eucaliptos vistos a leste
   for (let i = 0; i < 13; i++) fora.push([12 - i * 7, P / 2 + 15 + r() * 4, 11 + r() * 4, 3, 1, r() * 6]); // árvores altas do outro lado da estrada
-  const novas = []; // árvores das propostas
   for (let esp = 0; esp < 15; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
     const mod = modelo(esp, v), tr = mergeGeometries(mod.tr), da = bruta.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v), df = fora.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v);
     if (leve) { const f = (mod.fixo || 0) * 3; mod.folha.setDrawRange(0, f + Math.round((mod.folha.index.count - f) / 6 * .8) * 6); }
@@ -158,17 +175,17 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
       for (const m of [a, b]) { m.castShadow = true; m.receiveShadow = m === a ? !leve : true; m.frustumCulled = false; }
       return { esp, H: mod.H, R: mod.R, lista, a, b, v };
     };
-    const l = fz(da, esp === 6 || esp > 7 ? 0 : 60), f = fz(df, 0);
+    const l = fz(da, 0), f = fz(df, 0);
     if (l) { lotes.push(l); grupo.add(l.a, l.b); } if (f) { f.fora = true; lotes.push(f); f.a.castShadow = f.b.castShadow = false; }
   }
   const foraG = new T.Group(); lotes.filter(l => l.fora).forEach(l => foraG.add(l.a, l.b));
 
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Vector3(), O = new T.Vector3(), Y = V(0, 1, 0), C = new T.Color();
-  function plantar(obras = [], extras = []) { // refaz posições; esconde o que está debaixo de obra
+  function plantar(obras = [], extras) { // refaz posições; esconde o que está debaixo de obra
     const livres = obras.filter(o => o.pol);
     let tiradas = 0;
     for (const l of lotes) {
-      const todos = l.fora ? l.lista : [...l.lista, ...extras.filter((e, i) => e[4] === l.esp && i % (leve ? 2 : 3) === l.v)];
+      const todos = l.lista;
       let n = 0;
       for (const [x, z, h, raio, , giro] of todos) {
         if (!l.fora && livres.some(o => Math.hypot(o.x - x, o.z - z) < o.alcance && (dentro(o.pol, x, z) || distPoligono(o.pol, x, z) < 1.1))) { if (l.esp !== 6) tiradas++; continue; }
@@ -179,7 +196,28 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
       }
       l.a.count = l.b.count = n; l.a.instanceMatrix.needsUpdate = l.b.instanceMatrix.needsUpdate = true; if (l.a.instanceColor) l.a.instanceColor.needsUpdate = true;
     }
+    if (extras) incluir(extras);
     return tiradas;
+  }
+  // árvores incluídas pela pessoa: um lote por espécie e variante, que cresce quando precisa
+  const incluidas = new Map(), gInc = new T.Group(); grupo.add(gInc); let mes = 12, frio = 0;
+  function incluir(extras) {
+    for (const l of incluidas.values()) l.n = 0;
+    const contagem = new Map(); extras.forEach((e, i) => { const k = e[4] + '|' + i % 2; contagem.set(k, (contagem.get(k) || 0) + 1); });
+    for (const [k, n] of contagem) {
+      let l = incluidas.get(k); if (l && l.cabe >= n) continue;
+      if (l) { gInc.remove(l.a, l.b); l.a.dispose(); l.b.dispose(); }
+      const [id, v] = k.split('|'), e = especie(id), q = molde(e.forma, +v), cabe = Math.max(8, 2 ** Math.ceil(Math.log2(n))), r = vestir(e, q.material, mes, frio);
+      l = { e, q, cabe, n: 0, tons: r.tons, a: new T.InstancedMesh(q.folha, r.m, cabe), b: new T.InstancedMesh(q.tronco, mCasca, cabe) };
+      for (const m of [l.a, l.b]) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; } if (leve) l.a.receiveShadow = false; gInc.add(l.a, l.b); incluidas.set(k, l);
+    }
+    extras.forEach(([x, z, h, raio, id, giro], i) => { const l = incluidas.get(id + '|' + i % 2); M.compose(O.set(x, altura(x, z) - .05, z), Q.setFromAxisAngle(Y, giro), E.set(raio / l.q.R, h / l.q.H, raio / l.q.R)); C.copy(l.tons[i % l.tons.length]); l.a.setMatrixAt(l.n, M); l.b.setMatrixAt(l.n, M); l.a.setColorAt(l.n++, C); });
+    for (const l of incluidas.values()) { l.a.count = l.b.count = l.n; l.a.visible = l.b.visible = l.n > 0; l.a.instanceMatrix.needsUpdate = l.b.instanceMatrix.needsUpdate = true; if (l.a.instanceColor) l.a.instanceColor.needsUpdate = true; }
+  }
+  function vestirIncluidas(m, f) { // troca de estação
+    if (m === mes && f === frio) return false; mes = m; frio = f;
+    for (const l of incluidas.values()) { const r = vestir(l.e, l.q.material, mes, frio); l.a.material.dispose(); l.a.material = r.m; l.tons = r.tons; }
+    return true;
   }
 
   // lavoura em linha
@@ -238,5 +276,5 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
     mC.color.set(0xa6b95a).lerp(new T.Color(0xc0aa6c), e.frio * .7); mT.color.set(0x8fa352).lerp(new T.Color(0xc4ad72), e.frio * .75);
     plantarLavoura(e, obras);
   }
-  return { grupo, foraG, plantar, estacaoPlantas, relvaFoco: uC.foco.value, total: bruta.filter(p => p[4] !== 6).length };
+  return { grupo, foraG, plantar, incluir, vestirIncluidas, estacaoPlantas, relvaFoco: uC.foco.value, total: bruta.filter(p => p[4] !== 6).length };
 }
