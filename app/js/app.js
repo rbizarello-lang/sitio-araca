@@ -97,7 +97,7 @@ function destacar() {
 // ---------- câmera ----------
 const orb = new OrbitControls(cam, tela);
 Object.assign(orb, { enableDamping: !calmo, dampingFactor: .08, minDistance: 7, maxDistance: 620, maxPolarAngle: 1.52, zoomToCursor: true, screenSpacePanning: false });
-orb.mouseButtons = { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.PAN };
+orb.mouseButtons = { LEFT: null, MIDDLE: T.MOUSE.DOLLY, RIGHT: null }; // esquerdo e direito são tratados em "mouse"
 const distCam = () => cam.position.distanceTo(orb.target);
 let voo = null;
 function voar(pos, alvo, dur = 1.6, fim) {
@@ -123,8 +123,37 @@ function girarCam(az, sobe) { const o = cam.position.clone().sub(orb.target); es
 const gira = { az: 0, sobe: 0, vel: 0, perto: 0 }; // o que falta girar, e o giro contínuo de botão apertado
 const INCLINA = [['Rente ao chão', 1.36], ['Inclinada', .92], ['De cima', .012]];
 function proximoAngulo() { voo = null; pivotar(); esf.setFromVector3(cam.position.clone().sub(orb.target)); const i = esf.phi > 1.14 ? 1 : esf.phi > .45 ? 2 : 0; gira.sobe = esf.phi - INCLINA[i][1]; dica(INCLINA[i][0]); }
-let umDedo = 'girar';
-function trocarDedo() { umDedo = umDedo === 'girar' ? 'mover' : 'girar'; const m = umDedo === 'mover'; orb.mouseButtons.LEFT = m ? T.MOUSE.PAN : T.MOUSE.ROTATE; orb.mouseButtons.RIGHT = m ? T.MOUSE.ROTATE : T.MOUSE.PAN; orb.touches.ONE = m ? T.TOUCH.PAN : T.TOUCH.ROTATE; $('#v-mover').setAttribute('aria-pressed', m); dica(m ? (celular ? 'Um dedo move a maquete.' : 'Arrastar move a maquete.') : (celular ? 'Um dedo gira a maquete.' : 'Arrastar gira a maquete.')); }
+let umDedo = celular ? 'girar' : 'mover'; if (!celular) orb.touches.ONE = T.TOUCH.PAN;
+function trocarDedo() { umDedo = umDedo === 'girar' ? 'mover' : 'girar'; const m = umDedo === 'mover'; orb.touches.ONE = m ? T.TOUCH.PAN : T.TOUCH.ROTATE; $('#v-mover').setAttribute('aria-pressed', m); dica(celular ? (m ? 'Um dedo move a maquete.' : 'Um dedo gira a maquete.') : m ? 'Botão esquerdo anda, botão direito gira.' : 'Botão esquerdo gira, botão direito anda.'); }
+$('#v-mover').setAttribute('aria-pressed', !celular);
+// ---------- mouse ----------
+// Andar: o ponto do chão que foi pego fica debaixo do cursor. Girar: a vista roda em volta do ponto clicado.
+let mao = null; const quat = new T.Quaternion(), EIXO = V(0, 1, 0), noAr = (x, z) => Math.abs(x) <= L / 2 && Math.abs(z) <= P / 2;
+function alvoAdiante(antes) { // o alvo dos outros controles volta para o meio da tela, sem mexer na vista
+  const d = cam.getWorldDirection(V(0, 0, 0)); raio.ray.origin.copy(cam.position); raio.ray.direction.copy(d); const h = noChao(); let t = h ? h.distanceTo(cam.position) : antes;
+  for (let i = 0; i < 24 && t > 6 && !noAr(cam.position.x + d.x * t, cam.position.z + d.z * t); i++) t *= .85; orb.target.copy(cam.position).addScaledVector(d, Math.max(t, orb.minDistance + .5));
+}
+function girarEm(p, az, incl) {
+  const antes = distCam(), d = cam.getWorldDirection(V(0, 0, 0)), phi = Math.acos(B.limitar(-d.y, -1, 1)), lado = V(1, 0, 0).applyQuaternion(cam.quaternion), o = cam.position.clone().sub(p), novo = B.limitar(phi + incl, .02, orb.maxPolarAngle) - phi;
+  const roda = q => { o.applyQuaternion(q); cam.quaternion.premultiply(q); };
+  const alto = o.clone().applyQuaternion(quat.setFromAxisAngle(lado, novo)).add(p); if (alto.y > altura(alto.x, alto.z) + 1.4) roda(quat);
+  roda(quat.setFromAxisAngle(EIXO, az)); cam.position.copy(p).add(o); cam.updateMatrixWorld(); alvoAdiante(antes);
+}
+function andarMouse(e) {
+  mirar(e); const { origin: o, direction: d } = raio.ray, m = V(0, 0, 0), t = d.y < -.04 ? (mao.p.y - o.y) / d.y : -1;
+  if (t > 0) m.copy(mao.p).sub(o).addScaledVector(d, -t).setY(0); else { const f = cam.getWorldDirection(V(0, 0, 0)).setY(0).normalize(), k = distCam() / innerHeight; m.addScaledVector(f, (e.clientY - mao.y) * k * 1.6); m.x += f.z * (e.clientX - mao.x) * k; m.z -= f.x * (e.clientX - mao.x) * k; }
+  m.clampLength(0, Math.max(3, distCam() * .35)); cam.position.add(m); orb.target.add(m); cam.updateMatrixWorld();
+}
+function pegar(e) {
+  const acao = (e.button === 2) === (umDedo === 'mover') ? 'girar' : 'andar'; mirar(e); const { origin: o, direction: d } = raio.ray, t = (orb.target.y - o.y) / d.y, h = noChao() || (d.y < -.04 && t > 0 && t < 700 ? o.clone().addScaledVector(d, t) : orb.target.clone()); mao = { acao, p: h.clone(), x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, puxou: false };
+}
+function puxar(e) {
+  if (!mao.puxou) { if (Math.hypot(e.clientX - mao.x0, e.clientY - mao.y0) < 4) return; mao.puxou = true; tela.dataset.mao = mao.acao; $('#pivo').hidden = mao.acao !== 'girar'; }
+  if (mao.acao === 'andar') andarMouse(e); else { const k = 4.2 / innerHeight; girarEm(mao.p, -(e.clientX - mao.x) * k, -(e.clientY - mao.y) * k); const q = mao.p.clone().project(cam), r = tela.getBoundingClientRect(); $('#pivo').style.transform = `translate(${(q.x + 1) / 2 * r.width + r.left}px,${(1 - q.y) / 2 * r.height + r.top}px)`; }
+  mao.x = e.clientX; mao.y = e.clientY;
+}
+function largarMouse() { mao = null; delete tela.dataset.mao; $('#pivo').hidden = true; }
+tela.addEventListener('contextmenu', e => e.preventDefault());
 function segurar(id, comeca, segue) { // toque dá um passo, segurar continua
   const b = $(id); let r; const para = () => { clearTimeout(r); gira.vel = gira.perto = 0; };
   b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); voo = null; pivotar(); r = setTimeout(segue, 320); }); b.addEventListener('pointerup', para); b.addEventListener('pointercancel', para);
@@ -145,7 +174,7 @@ function comecarCaminhada(x, z, olhar) {
 // ---------- modos ----------
 const dica = t => { const d = $('#dica'); d.textContent = t; d.classList.toggle('some', !t); clearTimeout(dica.r); if (t) dica.r = setTimeout(() => d.classList.add('some'), 9000); };
 const DICAS = {
-  explorar: celular ? 'Um dedo gira. Dois dedos movem, aproximam e torcem a vista. Toque em algo para saber o que é.' : 'Arraste para girar, role para aproximar, botão direito para mover, Q e E para girar. Clique em algo para saber o que é.',
+  explorar: celular ? 'Um dedo gira. Dois dedos movem, aproximam e torcem a vista. Toque em algo para saber o que é.' : 'Botão esquerdo: puxe para andar. Botão direito: gire em volta do ponto clicado. Role para aproximar.',
   caminhar: celular ? 'Use a alavanca para andar e arraste a tela para olhar. Toque no chão para ir até lá.' : 'W A S D ou setas para andar, Shift para correr. Arraste para olhar. Clique no chão para ir até lá.',
   medir: 'Clique no terreno para marcar pontos. Dois pontos dão a distância e o perfil. Três ou mais dão a área.', projetar: '',
 };
@@ -217,10 +246,12 @@ tela.addEventListener('pointerdown', e => {
     mirar(e); const h = noChao(), o = inc.obra;
     if (obraNaMira(h) === o || h && B.dentro(B.poligonoObra(o), h.x, h.z)) { arrasto = { dx: o.x - h?.x || 0, dz: o.z - h?.z || 0, moveu: false }; orb.enabled = false; tela.setPointerCapture(e.pointerId); }
   }
+  if (e.pointerType === 'mouse' && !arrasto && (e.button === 0 || e.button === 2)) { pegar(e); tela.setPointerCapture(e.pointerId); }
 });
 tela.addEventListener('pointermove', e => {
   if (dedos.has(e.pointerId)) { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (torcao && dedos.size === 2 && modo !== 'caminhar' && !arrasto) { let a = angulo(), d = a - torcao.a; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; torcao.a = a; torcao.soma += d; if (torcao.pegou) girarCam(d, 0); else if (Math.abs(torcao.soma) > .1) torcao.pegou = true; } }
+  if (mao) { if (!e.buttons) largarMouse(); else puxar(e); return; }
   if (arrasto) {
     if (!e.isPrimary || !arrasto.moveu && Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 6) return; if (!arrasto.moveu) { marcar(); arrasto.moveu = true; }
     mirar(e); const h = noChao(), o = inc.obra; if (!h) return; o.x = B.limitar(h.x + arrasto.dx, -L / 2, L / 2); o.z = B.limitar(h.z + arrasto.dz, -P / 2, P / 2);
@@ -231,7 +262,7 @@ tela.addEventListener('pointermove', e => {
   if (modo === 'caminhar' && baixo && !baixo.solto && e.isPrimary) { andar.yaw += (e.movementX || 0) * .0042; andar.pitch = B.limitar(andar.pitch + (e.movementY || 0) * .0036, -1.2, 1.1); }
 });
 const solta = e => {
-  dedos.delete(e.pointerId); torcao = null; if (!baixo) return; const curto = Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 7 && performance.now() - baixo.t < 500 && baixo.n === 1; baixo.solto = true;
+  dedos.delete(e.pointerId); torcao = null; if (mao) largarMouse(); if (!baixo) return; const curto = Math.hypot(e.clientX - baixo.x, e.clientY - baixo.y) < 7 && performance.now() - baixo.t < 500 && baixo.n === 1; baixo.solto = true;
   if (arrasto) { const m = arrasto.moveu; arrasto = null; orb.enabled = true; if (m) { concluir(); refazerObras(); destacar(); abrirPainel('projetar'); } nuvem.soltar?.(); if (m || !curto) return; }
   if (e.type === 'pointerup' && curto && e.button === 0) clicar(e);
 };
@@ -267,7 +298,7 @@ let aberto = null, sobeDia = null;
 const camadas = { plantas: true, construcoes: true, agua: true, linhas: true, animais: true, nomes: true, objetos: true, canteiro: false, traco: false, curvas: false, declive: false, foto: false, entorno: false };
 const LINHAS = [['plantas', 'Vegetação', 'Espécies ilustrativas, sem inventário'], ['construcoes', 'Construções'], ['agua', 'Água dos açudes'], ['objetos', 'Material de obra'], ['canteiro', 'Canteiro plantado', 'Como pode ficar. Espécies ilustrativas'], ['linhas', 'Cercas, muros e rede elétrica'], ['animais', 'Animais no pasto', 'Quantidade ilustrativa'], ['nomes', 'Nomes na maquete'], ['entorno', 'Paisagem em volta', 'Ilustrativa, não é a vizinhança real']];
 const ANALISE = [['traco', 'Traço medido no Google Earth', 'De 27/09/2026. Não é a divisa oficial'], ['curvas', 'Curvas de nível', 'A cada 1 m, reforço a cada 5 m'], ['declive', 'Declividade', 'Claro é plano, vinho passa de 45%'], ['foto', 'Foto de satélite no chão']];
-function aplicarCamadas() { const k = camadas; plantas.grupo.visible = k.plantas; construcoes.visible = k.construcoes; agua.grupo.visible = k.agua; linhas.visible = k.linhas; objetos.visible = k.objetos; canteiro.visible = k.canteiro; objetos.children.forEach(o => { if (o.position.x > 8.9 && o.position.x < 12.4 && o.position.z > 131 && o.position.z < 137.7) o.visible = !k.canteiro; }); animais.visible = k.animais; traco.visible = k.traco; uChao.curvas.value = +k.curvas; uChao.declive.value = +k.declive; uChao.mFoto.value = +k.foto; if (!['caminhar', 'passeio'].includes(modo)) foraDoCorte(k.entorno); ceu.luz.shadow.needsUpdate = true; }
+function aplicarCamadas() { const k = camadas; plantas.grupo.visible = k.plantas; construcoes.visible = k.construcoes; agua.grupo.visible = k.agua; linhas.visible = k.linhas; objetos.visible = k.objetos; canteiro.visible = k.canteiro; objetos.children.forEach(o => { if (o.position.x > 8.9 && o.position.x < 11.4 && o.position.z > 134.4 && o.position.z < 139.4) o.visible = !k.canteiro; }); animais.visible = k.animais; traco.visible = k.traco; uChao.curvas.value = +k.curvas; uChao.declive.value = +k.declive; uChao.mFoto.value = +k.foto; if (!['caminhar', 'passeio'].includes(modo)) foraDoCorte(k.entorno); ceu.luz.shadow.needsUpdate = true; }
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], hm = h => `${Math.floor(h + 1e-6)}h${String(Math.floor((h % 1) * 60 + .01)).padStart(2, '0')}`;
 const faixa = (id, nome, v, a, b, p, txt) => `<label class="campo"><span>${nome}<output id="${id}-v">${txt}</output></span><input type="range" id="${id}" min="${a}" max="${b}" step="${p}" value="${v}"></label>`;
 const fatos = l => `<dl>${l.filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
@@ -374,7 +405,7 @@ function quadro(agora, dtFixo) {
     const t = k => teclas.has(k), fr = (t('arrowup') || t('w')) - (t('arrowdown') || t('s')), la = (t('arrowright') || t('d')) - (t('arrowleft') || t('a')); if (fr || la) { const f = orb.target.clone().sub(cam.position).setY(0).normalize(), v = distCam() * .7 * dt, m = V(f.x * fr - f.z * la, 0, f.z * fr + f.x * la).multiplyScalar(v); cam.position.add(m); orb.target.add(m); }
     if (t('+') || t('=')) cam.position.lerp(orb.target, dt * 1.2); if (t('-')) cam.position.lerp(orb.target, -dt * 1.2); if (t('q') || t('e')) girarCam((t('e') - t('q')) * 1.1 * dt, 0);
     if (gira.vel) girarCam(gira.vel * dt, 0); if (gira.perto) cam.position.lerp(orb.target, 1 - Math.exp(-gira.perto * dt)); if (gira.az || gira.sobe) { const k = calmo ? 1 : 1 - Math.exp(-dt * 8), a = Math.abs(gira.az) < .002 ? gira.az : gira.az * k, b = Math.abs(gira.sobe) < .002 ? gira.sobe : gira.sobe * k; girarCam(a, b); gira.az -= a; gira.sobe -= b; }
-    const q = orb.target; q.x = B.limitar(q.x, -L / 2, L / 2); q.z = B.limitar(q.z, -P / 2, P / 2); const y = altura(q.x, q.z); if (Math.abs(q.y - y) > 14) { cam.position.y += y - q.y; q.y = y; } orb.update(); const mn = altura(cam.position.x, cam.position.z) + 1.3; if (B.dentroDoModelo(cam.position.x, cam.position.z) && cam.position.y < mn) cam.position.y = mn;
+    const q = orb.target, fx = B.limitar(q.x, -L / 2, L / 2) - q.x, fz = B.limitar(q.z, -P / 2, P / 2) - q.z; if (!mao || mao.acao === 'andar') { q.x += fx; q.z += fz; cam.position.x += fx; cam.position.z += fz; } const y = altura(q.x, q.z); if (y - q.y > 14) { cam.position.y += y - q.y; q.y = y; } orb.update(); const mn = altura(cam.position.x, cam.position.z) + 1.3; if (B.dentroDoModelo(cam.position.x, cam.position.z) && cam.position.y < mn) cam.position.y = mn;
   }
   const quer = !aberto ? 0 : leveTela() ? innerHeight * .2 : 172; if (Math.abs(quer - desvio) > .5) { desvio += (quer - desvio) * (dtFixo || calmo ? 1 : 1 - Math.exp(-dt * 7)); enquadrar(); }
   const dir = cam.getWorldDirection(aux).clone(), dist = modo === 'caminhar' ? 24 : distCam(); ceu.focarSombra(modo === 'caminhar' ? cam.position.x + dir.x * 16 : orb.target.x, modo === 'caminhar' ? cam.position.z + dir.z * 16 : orb.target.z, dist);

@@ -18,7 +18,7 @@ Depois abra `http://localhost:8000`. Abrir o `index.html` com dois cliques não 
 - **Passeio:** visita guiada.
 - **Medir:** distância e perfil do terreno.
 - **Incluir:** escolher no catálogo (árvores nativas, construções, cercas, objetos), tocar no terreno para colocar e arrastar para mover. Árvores podem ir em linha ou em grupo. Há corte e aterro, desfazer e refazer. O projeto fica salvo no navegador, pode ser copiado como texto e, na versão aberta pelo claude.ai, fica guardado na conta.
-- **Girar:** um dedo gira; dois dedos movem, aproximam e torcem a vista. Os botões à esquerda giram, mudam o ângulo e trocam o arraste de girar para mover. A bússola pode ser arrastada.
+- **Girar:** no mouse, o botão esquerdo puxa o terreno e o direito gira em volta do ponto clicado. No toque, um dedo gira; dois dedos movem, aproximam e torcem a vista. Os botões à esquerda giram, mudam o ângulo e trocam o arraste de girar para mover. A bússola pode ser arrastada.
 - **Sol e estação, Camadas:** hora, mês, curvas de nível, declividade, foto original e caminho medido.
 
 ## O que é estimado
