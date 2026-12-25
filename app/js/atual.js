@@ -82,16 +82,16 @@ export const MODELOS = {
   },
   // Casa (cor de pêssego nas fotos, pintada como a construção branca): cumeeira em x, um piso
   casaPessego({ w, d, h }) {
-    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + d / 2 * .42, p = PINTURA, gra = liso(0x6b3f2d);
+    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + d / 2 * .42, p = PINTURA, pi = liso(0x7d3a2e), gra = liso(0x6b3f2d);
     g.add(caixa(w + .2, 2.6, d + .2, M.cimento, 0, -1.28, 0), caixa(w, h, d - 1.8, p, 0, h / 2, -.9), caixa(a + .9, h, 1.8, p, (a - .9) / 2, h / 2, b - .9), caixa(a - 3.9, h, 1.8, p, -a + (a - 3.9) / 2, h / 2, b - .9), caixa(3, .5, 1.8, p, -2.4, h - .25, b - .9)); // o vão entre os dois volumes da frente é o alpendre
-    g.add(caixa(3, .1, 1.8, M.piso, -2.4, .05, b - .9), caixa(1, 2.1, .08, M.porta, -1.9, 1.1, b - 1.76), caixa(w + 1.6, .16, 1.1, M.piso, 0, -.02, b + .55), caixa(1.1, .16, d + 1.1, M.piso, -a - .55, -.02, .55));
+    g.add(caixa(3, .1, 1.8, pi, -2.4, .05, b - .9), caixa(1, 2.1, .08, M.porta, -1.9, 1.1, b - 1.76), caixa(w + 1.6, .16, 1.1, pi, 0, -.02, b + .55), caixa(1.1, .16, d + 1.1, pi, -a - .55, -.02, .55));
     for (const x of [-4.6, -7.2]) g.add(caixa(.85, .62, .32, M.branco, x, 1.95, b + .16), caixa(.5, .5, .02, M.ferro, x - .1, 1.95, b + .33)); // aparelhos de ar
     for (let i = 0; i <= 12; i++) g.add(caixa(.05, .7, .05, M.branco, -a - 1.05, .35, -b + i * .45)); g.add(caixa(.06, .06, 5.4, M.folha, -a - 1.05, .72, -b + 2.7)); // gradil baixo no canto noroeste
     for (const s of [-1, 1]) g.add(parede([[-b, h], [b, h], [0, topo]], [], p, 'z', s * (a - .07), .14));
     g.add(agua(-a - .7, a + .5, 0, topo + .1, b + .8, h - .3, telha(), 1.6, 0xaeb4aa), agua(-a - .7, a + .5, 0, topo + .1, -b - .8, h - .3, telha(), 1.6, 0xaeb4aa), caixa(w + 1.2, .14, .3, mat({ map: rep(telha(), 9, .2) }), 0, topo + .12, 0));
     const jan = (x, z, dx, l = 1.4) => { g.add(dx ? caixa(.1, 1.2, l, gra, x, 1.65, z) : caixa(l, 1.2, .1, gra, x, 1.65, z), dx ? caixa(.14, 1, l - .2, M.vidro, x, 1.65, z) : caixa(l - .2, 1, .14, M.vidro, x, 1.65, z)); };
     for (const x of [a - 2, a - 5.4]) jan(x, b + .02, false, 1.7); jan(-a + 1.6, b + .02, false, 1.2); for (const x of [a - 2, a - 5.4]) for (let i = -4; i <= 4; i++) g.add(caixa(.025, 1.2, .025, gra, x + i * .19, 1.65, b + .14)); for (const x of [-a + 3, 0, a - 3]) jan(x, -b - .02, false); for (const z of [-2.5, 2.4]) jan(-a - .02, z, true);
-    g.add(caixa(.1, 2.1, .95, M.escuro, a + .03, 1.05, b - 2.2), caixa(.12, 2.25, 1.15, liso(0xcf6b2f), a + .01, 1.12, b - 2.2)); for (const x of [2.2, 3.2]) { const c = malha(new T.CylinderGeometry(.16, .16, 1.5, 12), M.preto); c.position.set(x, topo - .3, b * .45); g.add(c); }
+    g.add(caixa(.1, 2.1, .95, M.escuro, a + .03, 1.05, b - 2.2), caixa(.12, 2.25, 1.15, p, a + .01, 1.12, b - 2.2)); for (const x of [2.2, 3.2]) { const c = malha(new T.CylinderGeometry(.16, .16, 1.5, 12), M.preto); c.position.set(x, topo - .3, b * .45); g.add(c); }
     return g;
   },
   // Construção branca em obra: um piso no lado da estrada (sul), dois no lado de baixo (norte)
