@@ -49,6 +49,9 @@ textarea{font-size:13px;min-height:70px}
 .alerta{background:light-dark(#fbe3b4,#4a3613);border-radius:8px;padding:8px 11px;font-size:15px;line-height:1.3}
 .perfil{width:100%;height:140px;display:block;margin-top:10px}.perfil text{font-size:13px;fill:var(--suave)}
 #dica{position:fixed;z-index:3;left:50%;bottom:92px;transform:translateX(-50%);background:rgb(22 30 20/.82);color:#fff;border-radius:8px;padding:8px 14px;font-size:15.5px;max-width:min(560px,calc(100% - 170px));text-align:center;transition:opacity .4s;pointer-events:none;text-wrap:balance}#dica:empty,#dica.some{opacity:0}
+#versoes{position:fixed;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;background:var(--papel);border-radius:12px;box-shadow:var(--sombra);padding:4px;white-space:nowrap}
+#versoes span{padding:0 8px 0 10px;color:var(--suave);font-size:15px}#versoes button{min-height:44px;padding:0 14px;border-radius:9px;font-weight:700}#versoes button:hover{background:var(--campo)}#versoes button[aria-pressed=true]{background:var(--mata);color:var(--sobre)}
+.com-versoes #dica{bottom:154px}.medidas small{display:block;color:var(--suave)}
 #legenda{position:fixed;z-index:4;left:50%;bottom:92px;transform:translateX(-50%);width:min(560px,calc(100% - 170px));background:var(--papel);border-radius:12px;box-shadow:var(--sombra);padding:13px 16px}
 #legenda h2{font-size:21px;font-weight:800;line-height:1.1}#legenda p{margin:4px 0 0}#legenda .linha{margin-top:9px}#legenda .bt{flex:0 1 auto}
 #rotulos{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}#rotulos span{position:absolute;left:0;top:0;color:#fff;font-weight:700;font-size:15px;line-height:1;white-space:nowrap;text-shadow:0 0 3px #1a2415,0 0 7px #1a2415,0 1px 2px #000;will-change:transform}
@@ -72,7 +75,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:800;font-size:17px;mi
  #giro{left:10px;top:76px;transform:none}#giro button{width:44px;height:44px}#v-perto,#v-longe{display:none!important}input,select,textarea{font-size:16px!important}
  .abas{margin-inline:-16px;padding-inline:16px}.cabeca img{width:52px}#painel.curto{max-height:40%}
  #bussola{right:10px;top:178px;bottom:auto;width:48px;height:48px}#bussola svg{width:48px;height:48px}
- #dica{bottom:80px;max-width:calc(100% - 24px);width:max-content}#legenda{bottom:76px;width:calc(100% - 16px)}#alavanca{bottom:92px;left:18px}
+ #versoes{bottom:78px}#versoes span{display:none}#versoes button{padding:0 13px}.com-versoes #dica{bottom:138px!important}#dica{bottom:80px;max-width:calc(100% - 24px);width:max-content}#legenda{bottom:76px;width:calc(100% - 16px)}#alavanca{bottom:92px;left:18px}
 }
 @media(max-height:620px) and (min-width:761px){#painel{max-height:calc(100% - 170px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

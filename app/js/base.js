@@ -109,6 +109,24 @@ export const poligonoObra = o => {
   return cantos.map(([x, z]) => [o.x + x * c + z * s, o.z - x * s + z * c]);
 };
 
+// Troca o relevo de partida: o de hoje mais os trechos de uma proposta. Mesma conta de "chao" em gerar_dados.py.
+const alturaHoje = alturaBase.slice();
+export function moldarBase(trechos = []) {
+  alturaBase.set(alturaHoje);
+  for (const { pts, perfil, borda } of trechos) {
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), lim = (v, n, d, t) => limitar(Math.round((v + t / 2) / d), 0, n - 1);
+    for (let j = lim(Math.min(...zs) - borda, NZ, DZ, P); j <= lim(Math.max(...zs) + borda, NZ, DZ, P); j++) for (let i = lim(Math.min(...xs) - borda, NX, DX, L); i <= lim(Math.max(...xs) + borda, NX, DX, L); i++) {
+      const x = i * DX - L / 2, z = j * DZ - P / 2, t = suave(1 - (dentro(pts, x, z) ? 0 : distPoligono(pts, x, z)) / borda), k = j * NX + i;
+      if (t) alturaBase[k] = alturaBase[k] * (1 - t) + noPerfil(perfil, z) * t;
+    }
+  }
+}
+export function noPerfil(p, z) { // perfil: [[z, y], ...] em ordem de z
+  if (z <= p[0][0]) return p[0][1];
+  for (let i = 1; i < p.length; i++) if (z <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (z - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
+  return p.at(-1)[1];
+}
+
 // Aplica platôs e lagos das propostas. Devolve corte e aterro em m³ por obra.
 export function moldarTerreno(obras) {
   alturas.set(alturaBase);

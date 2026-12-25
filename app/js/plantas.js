@@ -255,15 +255,15 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
   const nCap = leve ? 7000 : 26000, RAIO = 30, gC = cruz(.62, .42, 2), nn = gC.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0);
   const ig = new T.InstancedBufferGeometry(); ig.index = gC.index; for (const k of ['position', 'normal', 'uv']) ig.setAttribute(k, gC.attributes[k]);
   const s4 = new Float32Array(nCap * 4), rc = sorte(2); for (let i = 0; i < s4.length; i++) s4[i] = rc(); ig.setAttribute('sorteio', new T.InstancedBufferAttribute(s4, 4)); ig.instanceCount = nCap;
-  const uC = { foco: { value: new T.Vector3() }, tAlt: { value: texAlt }, tMasc: { value: texMasc } };
+  const uC = { foco: { value: new T.Vector3() }, tAlt: { value: texAlt }, tMasc: { value: texMasc }, semCapim: { value: new T.Vector4() } }; // semCapim: retângulo x0, z0, x1, z1 com piso, onde o capim não nasce
   const mC = new T.MeshStandardMaterial({ map: capim(), alphaTest: .42, side: T.DoubleSide, color: 0xa6b95a, roughness: .9, envMapIntensity: .6 });
   mC.onBeforeCompile = s => {
     Object.assign(s.uniforms, uC, { tVento: uVento, uForca });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 sorteio;uniform vec3 foco;uniform sampler2D tAlt,tMasc;uniform float tVento,uForca;varying float vTom;
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 sorteio;uniform vec3 foco;uniform vec4 semCapim;uniform sampler2D tAlt,tMasc;uniform float tVento,uForca;varying float vTom;
       float alt(vec2 p){vec2 g=(p/vec2(${L.toFixed(3)},${P.toFixed(3)})+.5)*vec2(textureSize(tAlt,0)-1);ivec2 i=ivec2(floor(g));vec2 f=g-vec2(i);return mix(mix(texelFetch(tAlt,i,0).r,texelFetch(tAlt,i+ivec2(1,0),0).r,f.x),mix(texelFetch(tAlt,i+ivec2(0,1),0).r,texelFetch(tAlt,i+ivec2(1,1),0).r,f.x),f.y);}`)
       .replace('#include <begin_vertex>', `vec2 c=sorteio.xy*${(RAIO * 2).toFixed(1)};c=foco.xz+mod(c-foco.xz,${(RAIO * 2).toFixed(1)})-${RAIO.toFixed(1)};
         vec2 q=c/vec2(${L.toFixed(3)},${P.toFixed(3)})+.5;float d=length(c-foco.xz);vec3 mm=texture2D(tMasc,vec2(q.x,1.-q.y)).rgb;
-        float baixo=1.-step(.4,mm.r);float k=step(sorteio.z,mix(mm.r*.95,smoothstep(.18,.33,mm.r),baixo)+mm.g*.12)*mix(1.,.34,baixo)*(1.-smoothstep(${(RAIO * .6).toFixed(1)},${RAIO.toFixed(1)},d))*step(0.,min(min(q.x,q.y),min(1.-q.x,1.-q.y)))*foco.y;
+        float baixo=1.-step(.4,mm.r);float k=step(sorteio.z,mix(mm.r*.95,smoothstep(.18,.33,mm.r),baixo)+mm.g*.12)*mix(1.,.34,baixo)*(1.-smoothstep(${(RAIO * .6).toFixed(1)},${RAIO.toFixed(1)},d))*step(0.,min(min(q.x,q.y),min(1.-q.x,1.-q.y)))*foco.y;if(c.x>semCapim.x&&c.y>semCapim.y&&c.x<semCapim.z&&c.y<semCapim.w)k=0.;
         float a=sorteio.w*6.283;vec3 transformed=position*k*(.55+.9*fract(sorteio.w*7.3));transformed.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*transformed.xz;
         transformed.x+=sin(tVento*2.2+c.x*.6+c.y*.4)*.10*uForca*transformed.y;transformed+=vec3(c.x,alt(c)-.02,c.y);vTom=fract(sorteio.w*3.7);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vTom;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb*=.72+.5*vTom;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;');
@@ -279,5 +279,5 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
     mC.color.set(0xa6b95a).lerp(new T.Color(0xc0aa6c), e.frio * .7); mT.color.set(0x8fa352).lerp(new T.Color(0xc4ad72), e.frio * .75);
     plantarLavoura(e, obras);
   }
-  return { grupo, foraG, plantar, incluir, vestirIncluidas, estacaoPlantas, relvaFoco: uC.foco.value, total: bruta.filter(p => p[4] !== 6).length };
+  return { grupo, foraG, plantar, incluir, vestirIncluidas, estacaoPlantas, relvaFoco: uC.foco.value, semCapim: uC.semCapim.value, total: bruta.filter(p => p[4] !== 6).length };
 }

@@ -56,7 +56,7 @@ def main():
         novo["pts"] = [[round(v, 2) for v in m(p)] for p in it["pts"]]
         itens.append(novo)
     cotas_m = [m((c["x"], c["y"])) + [c["z"], c["fonte"]] for c in exportado["cotas"]]
-    arvores_campo, objetos = [], []
+    arvores_campo, objetos, chaos, medidas = [], [], [], []
 
     def ajustar_comprimento(it):
         """Estica ou encolhe a construção ao longo de x, a partir do centro, até o comprimento informado."""
@@ -76,6 +76,8 @@ def main():
         cotas_m += [c["pt"] + ["estimada"] for c in campo["cotas"]]
         arvores_campo += campo["arvores"]
         objetos += campo["objetos"]
+        chaos += campo.get("chao", [])
+        medidas += campo.get("medidas", [])
     por = lambda *t: [i for i in itens if i["tipo"] in t]
 
     # ---------- relevo ----------
@@ -128,6 +130,11 @@ def main():
         t = suave(1 - distance_transform_edt(~k) * CELULA / 2.5)
         alt = (alt * (1 - t) + piso * t).astype(np.float32)
         c["piso"] = round(piso, 2)
+    for r in chaos:  # trechos com perfil próprio ao longo de z, lidos nas fotos; js/base.js faz a mesma conta nas propostas
+        k = mascara(r["pts"])
+        alvo = np.interp(gz, [p[0] for p in r["perfil"]], [p[1] for p in r["perfil"]])
+        t = suave(1 - distance_transform_edt(~k) * CELULA / r["borda"])
+        alt = (alt * (1 - t) + alvo * t).astype(np.float32)
     amin, amax = float(alt.min()), float(alt.max())
     q16 = np.round((alt - amin) / (amax - amin) * 65535).astype("<u2")
 
@@ -281,7 +288,7 @@ def main():
         "largura": round(larg, 2), "profundidade": round(prof, 2), "imagem": [lp, ap],
         "calibracao": {k: v for k, v in cal.items() if k != "traco_px"},
         "traco": [[round(v, 2) for v in m(p)] for p in cal["traco_px"]],
-        "cotas": [[round(c[0], 2), round(c[1], 2), c[2], c[3]] for c in cotas_m], "objetos": objetos,
+        "cotas": [[round(c[0], 2), round(c[1], 2), c[2], c[3]] for c in cotas_m], "objetos": objetos, "medidas": medidas,
         "itens": itens, "vegetacao": veg,
         "relevo": {"nx": nx, "nz": nz, "min": round(amin, 4), "max": round(amax, 4), "u16": base64.b64encode(q16.tobytes()).decode()},
     }

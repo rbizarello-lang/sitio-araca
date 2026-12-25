@@ -89,6 +89,10 @@ export const pedra = () => uma('pedra', () => tela(256, 256, (g, w, h) => {
   for (let i = 0; i < 130; i++) { const v = .6 + r() * .6, x = r() * w, y = r() * h, a = 14 + r() * 18; g.fillStyle = `rgb(${128 * v | 0},${112 * v | 0},${100 * v | 0})`; for (const dx of [0, -w, w]) { g.beginPath(); g.ellipse(x + dx, y, a, a * .6, r() * .6 - .3, 0, 7); g.fill(); g.strokeStyle = 'rgba(40,28,20,.6)'; g.stroke(); } }
   grao(g, w, h, 900, .12);
 }));
+export const lajota = (clara = false) => uma('lajota' + clara, () => tela(256, 256, (g, w, h) => { // quatro lajotas por lado, com rejunte claro
+  const r = sorte(61), n = w / 4; g.fillStyle = clara ? '#a89c8a' : '#a98a76'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = r() * 22; g.fillStyle = clara ? `rgb(${205 + v},${193 + v},${172 + v})` : `rgb(${148 + v},${50 + v * .5},${30 + v * .4})`; g.fillRect(i * n + 1.5, j * n + 1.5, n - 3, n - 3); }
+  grao(g, w, h, 900, .05); }));
 export const reboco = () => uma('reboco', () => tela(128, 128, (g, w, h) => { g.fillStyle = '#e9e1d0'; g.fillRect(0, 0, w, h); grao(g, w, h, 1500, .05); }));
 export const casca = () => uma('casca', () => tela(64, 128, (g, w, h) => { g.fillStyle = '#7d6a55'; g.fillRect(0, 0, w, h); const r = sorte(6); for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${r() < .6 ? '35,25,18' : '190,175,150'},${.12 + r() * .25})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 8 + r() * 26); } }));
 

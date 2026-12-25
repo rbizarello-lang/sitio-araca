@@ -47,11 +47,14 @@ cd app && node --test
 `ferramentas/campo-AAAA-MM-DD.json` guarda o que as fotos do chão mudam em relação à planta: o que sai, o que muda e o que entra. `gerar_dados.py` aplica todos em ordem de data.
 O de 24/12/2026 veio de fotos e vídeos do dono, com posições e alturas lidas a olho. Não coloque no repositório as fotos, placas de carro, telefones ou coordenadas de placas.
 
+`ferramentas/campo-2026-12-25.json` traz o espaço entre as casas e a lista `medidas`, com margem e origem de cada valor. A única medida informada é o vão da porta de baixo do anexo novo, 1,25 × 2,25 m; o resto é estimado.
+
 ## Arquivos
 
 - `js/base.js`: dados, relevo, sol, volumes.
 - `js/ceu.js`, `terreno.js`, `plantas.js`, `obras.js`, `texturas.js`, `som.js`: a cena.
 - `js/atual.js`: construções, muros, cercas e obra como nas fotos de 24/12/2026, e o canteiro plantado.
+- `js/entrecasas.js`: o espaço entre a casa e a casa antiga em três versões (hoje, proposta e proposta com piscina), com chão, árvores e obras de cada uma. As propostas são sugestão, sem projeto.
 - `js/projeto.js`: o que a pessoa incluiu. `js/incluir.js`: o painel, o catálogo e as miniaturas. `js/nuvem.js`: guarda na conta.
 - `js/especies.js`, `arvores.js`, `formas.js`: portes genéricos, dados das nativas com fontes e os modelos delas.
 - `js/app.js`: modos, painéis e controles.
