@@ -54,7 +54,7 @@ O de 24/12/2026 veio de fotos e vídeos do dono, com posições e alturas lidas 
 - `js/base.js`: dados, relevo, sol, volumes.
 - `js/ceu.js`, `terreno.js`, `plantas.js`, `obras.js`, `texturas.js`, `som.js`: a cena.
 - `js/atual.js`: construções, muros, cercas e obra como nas fotos de 24/12/2026, e o canteiro plantado.
-- `js/entrecasas.js`: o espaço entre a casa e a casa antiga em três versões (hoje, com piscina em três níveis, e sem piscina), com chão, árvores e obras de cada uma. As propostas são sugestão, sem projeto.
+- `js/entrecasas.js`: o espaço entre a casa e a casa antiga em três versões (hoje, com piscina em três níveis ligados por rampas, e sem piscina), com chão, árvores e obras de cada uma. As propostas são sugestão, sem projeto.
 - `js/projeto.js`: o que a pessoa incluiu. `js/incluir.js`: o painel, o catálogo e as miniaturas. `js/nuvem.js`: guarda na conta.
 - `js/especies.js`, `arvores.js`, `formas.js`: portes genéricos, dados das nativas com fontes e os modelos delas.
 - `js/app.js`: modos, painéis e controles.

@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { sitio, altura, aoLongo, comprimento, sorte } from './base.js';
-import { telha, zinco, lajota, tabuas, tabuasVelhas, reboco, tijolo, pedra, cascalho, folhas } from './texturas.js';
+import { reboco_velho, descascada, telha, zinco, lajota, tabuas, tabuasVelhas, reboco, tijolo, pedra, cascalho, folhas } from './texturas.js';
 
 export const mat = o => new T.MeshStandardMaterial({ roughness: .9, envMapIntensity: .55, ...o });
 export const rep = (t, x, y) => { const c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c; };
@@ -62,20 +62,28 @@ export const MODELOS = {
     for (let i = 0; i <= 6; i++) { const x = -a + .1 + (w - .2) * i / 6; g.add(caixa(.16, h - .6, .16, M.viga, x, (h - .6) / 2, b)); } for (const y of [.35, .75, 1.15]) g.add(caixa(w, .16, .05, M.cinza, 0, y, b + .1));
     return g;
   },
-  // Casa antiga: dois pisos, enxaimel, empena para o acesso (leste) e varanda para o galpão (norte)
+  // Casa antiga: dois pisos, enxaimel, empena para o acesso (leste) e varanda para o galpão (norte).
+  // Do lado da casa (sul) o telhado desce comprido até uma varanda térrea, como no vídeo IMG_6653
   enxaimel({ w, d, h }) {
     const g = new T.Group(), a = w / 2, b = d / 2, topo = h + d / 2 * .92, y1 = 2.45, ver = mat({ map: rep(tijolo(.08), .55, .55), color: 0xc4a294 }), cal = mat({ map: rep(tijolo(.6), .55, .55), color: 0xd2c2b2 }), ven = mat({ map: rep(tabuas(), .2, 1.5), color: 0x8a5a3c });
     g.add(caixa(w + .3, 1.4, d + .3, mat({ map: rep(pedra(), 4, .5) }), 0, -.68, 0));
-    const emp = [[-b, 0], [b, 0], [b, h], [0, topo], [-b, h]]; for (const s of [-1, 1]) { g.add(parede([[-b, 0], [b, 0], [b, h], [-b, h]], [], ver, 'z', s * a), parede([[-b, h], [b, h], [0, topo]], [], mat({ map: rep(tabuas(), .4, .2), color: 0x9a5a50 }), 'z', s * a, .14)); }
-    g.add(parede([[-a, 0], [a, 0], [a, h], [-a, h]], [], cal, 'x', -b), parede([[-a, 0], [a, 0], [a, h], [-a, h]], [], ver, 'x', b)); void emp;
+    const hs = 4.45, zq = b * (topo - h) / (topo - hs); for (const s of [-1, 1]) { g.add(parede([[-b, 0], [b, 0], [b, hs], [zq, h], [-b, h]], [], ver, 'z', s * a), parede([[-b, h], [zq, h], [0, topo]], [], mat({ map: rep(tabuas(), .4, .2), color: 0x9a5a50 }), 'z', s * a, .14)); }
+    g.add(parede([[-a, 0], [a, 0], [a, h], [-a, h]], [], cal, 'x', -b), parede([[-a, 0], [a, 0], [a, hs], [-a, hs]], [], mat({ map: rep(tijolo(.97), .55, .55), color: 0xa9d6c2 }), 'x', b));
     // madeiramento
     const ex = (s, z) => a * s + s * .1, zs = [-b, -b * .38, b * .3, b];
-    for (const s of [-1, 1]) { const x = ex(s); for (const y of [y1, h - .08]) g.add(caixa(.1, .2, d + .2, M.viga, x, y, 0)); for (const z of zs) g.add(caixa(.1, h - y1, .2, M.viga, x, (h + y1) / 2, z)); g.add(barra([x, y1, -b * .5], [x, h - .3, -b * .95], .16, M.viga, .1), barra([x, y1, b * .42], [x, h - .3, b * .92], .16, M.viga, .1)); for (const z of [-b * .3, b * .16]) g.add(caixa(.12, 1.5, .85, ven, x, y1 + 1.7, z), caixa(.07, .75, .8, M.cimento, x - s * .03, y1 + .5, z)); g.add(caixa(.12, .8, .6, M.vidro, x, 1.4, -b * .2)); }
-    for (const s of [-1, 1]) { const z = s * (b + .1); for (const y of [y1, h - .08]) g.add(caixa(w + .2, .2, .1, M.viga, 0, y, z)); for (let i = 0; i <= 4; i++) g.add(caixa(.2, h - y1, .1, M.viga, -a + w * i / 4, (h + y1) / 2, z)); for (let i = 0; i < 5; i++) g.add(caixa(.8, 1.65, .12, ven, -a + w * (i + .5) / 5, y1 + 1.55, z)); }
+    for (const s of [-1, 1]) { const x = ex(s); g.add(caixa(.1, .2, d + .2, M.viga, x, y1, 0), caixa(.1, .2, b + zq, M.viga, x, h - .08, (zq - b) / 2)); for (const z of zs) { const t = z === b ? hs - .1 : h; g.add(caixa(.1, t - y1, .2, M.viga, x, (t + y1) / 2, z)); } g.add(barra([x, y1, -b * .5], [x, h - .3, -b * .95], .16, M.viga, .1), barra([x, y1, b * .42], [x, hs - .15, b * .92], .16, M.viga, .1)); for (const z of [-b * .3, b * .16]) g.add(caixa(.12, 1.5, .85, ven, x, y1 + 1.7, z), caixa(.07, .75, .8, M.cimento, x - s * .03, y1 + .5, z)); g.add(caixa(.12, .8, .6, M.vidro, x, 1.4, -b * .2)); }
+    { const z = -b - .1; for (const y of [y1, h - .08]) g.add(caixa(w + .2, .2, .1, M.viga, 0, y, z)); for (let i = 0; i <= 4; i++) g.add(caixa(.2, h - y1, .1, M.viga, -a + w * i / 4, (h + y1) / 2, z)); for (let i = 0; i < 5; i++) g.add(caixa(.8, 1.65, .12, ven, -a + w * (i + .5) / 5, y1 + 1.55, z)); }
     g.add(barra([a, y1, -b - .1], [a - 1.1, h - .2, -b - .1], .16, M.viga, .1), barra([-a, y1, -b - .1], [-a + 1.1, h - .2, -b - .1], .16, M.viga, .1));
-    g.add(agua(-a - .5, a + .5, 0, topo + .1, b + .6, h - .4, telha(), 1.6, 0x8fa8a6), agua(-a - .5, a + .5, 0, topo + .1, -b - .6, h - .4, telha(), 1.6, 0x8fa8a6), caixa(w + 1, .14, .3, mat({ map: rep(telha(), 8, .2), color: 0x8fa8a6 }), 0, topo + .12, 0));
-    // lado da estrada: volume rebocado cor de vinho no canto, varanda alta e telhado esticado
-    const vinho = mat({ map: rep(reboco(), .5, .5), color: 0x8f5f5c }), ys = h - 1.1; g.add(caixa(2.2, ys + .6, 1.9, vinho, a - 1.1, ys / 2 - .3, b + .95), caixa(.06, .7, .8, M.vidro, a + .02, ys - .95, b + .95), caixa(w - 2.2, .2, 1.9, M.roxo, -1.1, y1, b + .95), agua(-a - .5, a + .5, b + .5, h - .33, b + 2.3, h - 1.02, telha(), 1.6, 0x8fa8a6)); for (const x of [-a + .2, -a + w * .3, -a + w * .55]) g.add(caixa(.16, ys, .16, M.viga, x, ys / 2, b + 1.8)); g.add(caixa(w - 2.2, .1, .08, M.viga, -1.1, y1 + .95, b + 1.8));
+    g.add(agua(-a - .5, a + .5, 0, topo + .1, b, hs + .1, telha(), 1.6, 0x8c9c97), agua(-a - .5, a + .5, 0, topo + .1, -b - .6, h - .4, telha(), 1.6, 0x8fa8a6), caixa(w + 1, .14, .3, mat({ map: rep(telha(), 8, .2), color: 0x8fa8a6 }), 0, topo + .12, 0));
+    // lado da casa: varanda térrea com mureta vermelha descascada, três degraus, e o volume cor de vinho no canto do acesso
+    const vinho = mat({ map: rep(reboco(), .5, .5), color: 0x8f5f5c }), F = .56, zv = b + 2.5, ye = 2.95, velha = mat({ map: rep(descascada(), .6, 1) }), base = mat({ map: rep(pedra(), .5, 1), color: 0xb0624f }), deg = liso(0xb4584a), galv = liso(0xb9c0c2, { roughness: .45, metalness: .35 }), viga = liso(0x5c3f35);
+    g.add(agua(-a - .5, a + .5, b - .05, hs + .13, zv + .45, ye, telha(), 1.6, 0x8c9c97), caixa(w + 1, .13, .13, galv, 0, ye - .08, zv + .52), caixa(w + .6, .16, .12, viga, 0, ye - .2, zv)); // beiral baixo com calha
+    g.add(caixa(2.2, 3.5, 1.9, vinho, a - 1.1, 1.2, b + .95), caixa(.06, .7, .8, M.vidro, a + .02, 2, b + .95), caixa(w - 2.2, F + .3, 2.5, base, -1.1, (F - .3) / 2, b + 1.25), caixa(w - 2.2, .05, 2.5, liso(0xa8674e), -1.1, F, b + 1.25));
+    const x0 = -a + .64, xd = x0 + 1.6, xf = a - 2.25, seg = (p, q) => g.add(caixa(q - p, .52, .2, base, (p + q) / 2, .18, zv), caixa(q - p, .95, .16, velha, (p + q) / 2, .88, zv)); seg(x0, xd); seg(xd + 1.5, 1.55); seg(2.1, xf); // a mureta encosta no anexo verde
+    for (let i = 0; i < 3; i++) g.add(caixa(1.5, .56 - i * .18 + .3, .36, deg, xd + .75, (.56 - i * .18 - .3) / 2, zv + .12 + i * .36));
+    for (const x of [xd + .02, xd + 1.55, 1.5, 2.15, xf - .1]) g.add(caixa(.14, ye - F, .14, viga, x, (ye + F) / 2 - .1, zv)); // esteios
+    g.add(caixa(1, 2.05, .08, M.escuro, xd + .75, F + 1.02, b + .1)); for (const q of [-.55, .55]) g.add(caixa(.1, 2.15, .12, M.porta, xd + .75 + q, F + 1.05, b + .12)); // porta aberta, escura por dentro
+    for (const x of [-.75, 1.6]) { g.add(caixa(1.15, 1.35, .1, M.porta, x, F + 1.45, b + .1), caixa(.95, 1.15, .06, M.vidro, x, F + 1.45, b + .15), caixa(.05, 1.15, .08, M.porta, x, F + 1.45, b + .16)); }
     // varanda
     const v = 2.7; g.add(agua(-a, a + .1, -b, y1 + .05, -b - v - .3, y1 - .55, zinco([170, 160, 145]), 2)); for (let i = 0; i <= 3; i++) g.add(caixa(.18, y1 - .5, .18, M.roxo, -a + .2 + (w - .4) * i / 3, (y1 - .5) / 2, -b - v)); for (const y of [.55, .9]) g.add(caixa(w * .66, .12, .1, M.roxo, -w * .17, y, -b - v)); g.add(caixa(w, 1.1, v + .2, mat({ map: rep(pedra(), 4, .4) }), 0, -.5, -b - v / 2), caixa(1.2, 2, .1, M.porta, a - 1.6, 1, -b - .1), caixa(1.4, 2.05, .06, M.escuro, a - 3.2, 1.03, -b - .1));
     return g;
@@ -122,12 +130,15 @@ export const MODELOS = {
     g.add(caixa(w + 1.5, 1.1, 2.6, M.concreto, -.3, -.53, b + 1.3), caixa(1.8, 2.0, .5, M.cimento, a - 2, f + .55, -b - 1.45), caixa(.7, .55, .04, M.branco, a - 1.75, f + 1.05, -b - 1.72));
     return g;
   },
-  // Anexo antigo: verde-água com a pintura descascada, barrado vermelho, telhado de quatro águas
+  // Anexo antigo: reboco verde-água, muito manchado do lado do beco (sul); porta e barrado escuro do lado da varanda (leste); telhado de quatro águas
   anexo({ w, d, h }) {
-    const g = new T.Group(), a = w / 2, b = d / 2, r = sorte(19), par = mat({ map: rep(reboco(), 1, 1), color: 0xa9cdc1 });
-    g.add(caixa(w, h + .6, d, par, 0, h / 2 - .3, 0), caixa(w + .05, 1.1, d + .05, M.vinho, 0, .15, 0));
-    for (let i = 0; i < 26; i++) { const l = .25 + r() * .8, al = .12 + r() * .5, t = (r() - .5), cor = [0x8b8f88, 0xb7b2a2, 0x5d625e][i % 3], y = .75 + r() * r() * 1.5, m = liso(cor); g.add(i % 2 ? caixa(l, al, .012, m, t * (w - 1), y, b + .008) : caixa(.012, al, l, m, a + .008, y, t * (d - 1))); } // reboco à mostra
-    g.add(caixa(1.05, .5, .06, M.escuro, -.6, 1.75, b + .01), caixa(.06, 2, .85, M.porta, a + .02, 1.02, -.7)); for (let i = 0; i < 4; i++) g.add(caixa(1, .035, .08, M.cinza, -.6, 1.58 + i * .12, b + .04));
+    const g = new T.Group(), a = w / 2, b = d / 2, par = mat({ map: rep(reboco(), 1, 1), color: 0xaed3c8 }), velho = mat({ map: rep(reboco_velho(), 1, 1) }), escuro = liso(0x6b3034), zp = 1.35, L = .95, alt = 2.05, galv = liso(0x8f9a9e, { roughness: .45, metalness: .35 }), tab = mat({ map: rep(tabuas(), .3, 1), color: 0x7d6a5a });
+    g.add(caixa(w - .3, h + .6, d - .06, velho, -.15, h / 2 - .3, 0), parede([[-b, -.6], [b, -.6], [b, h], [-b, h]], [vao(zp, -.02, L, alt)], par, 'z', a - .08, .16));
+    for (const [z0, z1] of [[-b, zp - L / 2], [zp + L / 2, b]]) g.add(parede([[z0, -.5], [z1, -.5], [z1, .72 - (z1 + b) * .03], [z0, .72 - (z0 + b) * .03]], [], escuro, 'z', a + .012, .02)); // barrado que acompanha o chão
+    g.add(caixa(.05, alt, L, M.escuro, a - .14, alt / 2, zp), caixa(.2, .12, L + .3, par, a, alt + .06, zp)); for (const s of [-1, 1]) g.add(caixa(.2, alt, .12, liso(0xb9b39c), a, alt / 2, zp + s * (L / 2 + .06)));
+    g.add(caixa(.02, .5, .3, liso(0xc4c4b4), a + .015, 1.15, b - .5)); for (const q of [-.13, .13]) g.add(caixa(.03, .05, .16, M.escuro, a + .02, 1.15 + q, b - .5)); // caixa embutida na parede
+    g.add(caixa(.06, .22, d + .6, tab, a + .42, h - .06, 0), caixa(.13, .13, d + 1, galv, a + .58, h - .1, 0)); // tábua do beiral e calha
+    g.add(caixa(1.05, .5, .06, M.escuro, -.6, 1.75, b - .01)); for (let i = 0; i < 4; i++) g.add(caixa(1, .05, .08, M.porta, -.6, 1.58 + i * .12, b + .02)); // veneziana de madeira
     const A = a + .55, B = b + .55, y0 = h - .08, y1 = h + 1.75, topo = .5, pos = [], uv = [], face = (p, eixo) => { for (const q of p) { pos.push(...q); uv.push(q[eixo] / 1.6, Math.hypot(q[1] - y0, A - topo) / 1.6 * ((q[1] - y0) / (y1 - y0))); } };
     const c = [[-A, y0, B], [A, y0, B], [A, y0, -B], [-A, y0, -B]], e = [-topo, y1, 0], f = [topo, y1, 0];
     face([c[0], c[1], f, c[0], f, e], 0); face([c[1], c[2], f], 2); face([c[2], c[3], e, c[2], e, f], 0); face([c[3], c[0], e], 2);

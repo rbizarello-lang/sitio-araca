@@ -106,3 +106,16 @@ export const ondas = () => uma('ondas', () => {
   }
   const t = new T.DataTexture(d, n, n); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 });
+
+// Reboco velho manchado de limo, com escorridos escuros e falhas claras. As cores já vêm prontas.
+export const reboco_velho = () => uma('rebocoVelho', () => tela(512, 256, (g, w, h) => {
+  const r = sorte(67); g.fillStyle = '#a3bdb2'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { const x = r() * w, y = r() * h, a = 12 + r() * 46, f = g.createRadialGradient(x, y, 0, x, y, a), c = r() < .55 ? '196,197,186' : '88,96,88'; f.addColorStop(0, `rgba(${c},.55)`); f.addColorStop(1, `rgba(${c},0)`); g.fillStyle = f; g.fillRect(x - a, y - a, a * 2, a * 2); }
+  for (let i = 0; i < 150; i++) { const x = r() * w, l = 2 + r() * 12, y = r() < .6 ? h * (.45 + r() * .4) : 0, c = h * (.15 + r() * .5), f = g.createLinearGradient(0, y, 0, y + c); f.addColorStop(0, 'rgba(34,38,34,0)'); f.addColorStop(.6, `rgba(34,38,34,${.12 + r() * .3})`); f.addColorStop(1, 'rgba(34,38,34,0)'); g.fillStyle = f; g.fillRect(x, y, l, c); }
+  const f = g.createLinearGradient(0, h * .6, 0, h); f.addColorStop(0, 'rgba(30,33,28,0)'); f.addColorStop(1, 'rgba(30,33,28,.7)'); g.fillStyle = f; g.fillRect(0, h * .6, w, h * .4); grao(g, w, h, 1600, .1);
+}));
+// Tinta vermelha descascada, com o fundo rosado aparecendo
+export const descascada = () => uma('descascada', () => tela(256, 128, (g, w, h) => {
+  const r = sorte(71); g.fillStyle = '#7d2c30'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, forte = x > w * .55 ? 1 : .35; g.fillStyle = `rgba(${r() < .6 ? '205,132,130' : '158,40,36'},${(.25 + r() * .6) * forte})`; g.beginPath(); g.ellipse(x, y, 1 + r() * 9 * forte, 1 + r() * 5, r() * 3, 0, 7); g.fill(); } grao(g, w, h, 500, .12);
+}));
