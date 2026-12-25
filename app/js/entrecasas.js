@@ -7,7 +7,6 @@ import { capim, folhas, lajota, pedra, tijolo, tabuas, reboco } from './texturas
 import { M, PINTURA, parede, mat, rep, liso, caixa, malha, barra, OBJ } from './atual.js';
 import { malhaAgua, materialAgua } from './terreno.js';
 
-const naRampa = (e, x) => noPerfil(e.map(p => [p[0], p[2]]).sort((a, b) => a[0] - b[0]), x);
 // Caminho antigo sob a parreira, do beco ao portãozinho: eixo reto, 1,7 m de largura
 const eixo = x => 119 + (x + 5.4) * .298, MEIA = .85;
 export const PISO = 13.75; // patamar das propostas: um degrau abaixo da calçada da casa
@@ -16,16 +15,16 @@ const ESCADA = { x0: -4.6, x1: -3.2, z0: 123.2, y1: 11.35 };
 const plano = y => [[0, y]], ret = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const BAIXO = { pts: [[-12.3, 119.7], [-5.6, 119.7], [-5.6, 121.4], [1.5, 121.4], [1.9, 123.2], [-13.6, 123.2]], perfil: [[119.7, 11.9], [123, 12.3]], borda: .5 };
 // Com piscina: três níveis. Em cima a calçada da casa (13,95), no meio a piscina (12,75), embaixo o caminho antigo (11,35).
-// Sem escada: cada rampa é uma lista de pontos [x, z, y] do eixo; o trecho sem diferença de y é descanso.
+// Quem liga os três é a rampa em S já começada na obra: o piso curvo que sai da calçada e termina numa ponta quebrada (IMG_6641, IMG_6665).
+// O S continua dali, com a mesma largura de passagem, e sai no lugar dos degraus velhos. Pontos [x, z, y] do eixo do trecho novo.
 const MEIO = 12.75, LR = 1.2;
-const DESCE1 = [[-14.9, 125.8, 13.95], [-13.7, 125.8, 13.95], [-6.5, 125.8, 13.35], [-5.3, 125.8, 13.35], [1.9, 125.8, 12.75], [3.3, 125.8, 12.75]];
-const DESCE2 = [[4.75, 123.3, 12.75], [3.6, 123.3, 12.75], [-3.6, 122.75, 12.15], [-4.8, 122.75, 12.15]], DESCE3 = [[-4.8, 121.35, 12.15], [-3.6, 121.35, 12.15], [.8, 121.1, 11.785]];
-const CAIS = [[-4.7, 11.35], [.8, 11.785], [1.5, 11.785], [4.95, 11.5]]; // o caminho antigo sobe de leve para receber a rampa
-const ALARGA = [[-3.4, -MEIA], [-1.6, -2.05], [2.2, -2.05], [3.8, -MEIA]].map(([x, l]) => [x, eixo(x) + l]); // o caminho alarga para o norte, onde hoje é mato, e a rampa não o estreita
-const PISCINA = { x0: -12.3, x1: -6.3, z0: 121.15, z1: 123.95, fundo: 1.3 };
-const NIVEL = [[-13, 120.6], [-4.9, 120.6], [-4.9, 123.4], [3.5, 123.95], [4.86, 123.95], [4.86, 125.9], [3.34, 125.9], [3.34, 126.45], [1.9, 126.45], [1.9, 125.15], [-14.9, 125.15]];
+const S_NOVO = [[-.75, 123.85, 13.0], [-1.35, 123.05], [-2.3, 122.4], [-3.2, 122.02, MEIO], [-3.7, 121.88, MEIO], [-5, 121.75], [-6.6, 121.75], [-7.18, 121.52], [-7.4, 121.05], [-7.18, 120.58], [-6.6, 120.35], [-5.75, 120.35], [-5.2, 120.12], [-4.95, 119.6], [-4.87, 119.05, 11.38]];
+const PISCINA = { x0: -13, x1: -7, z0: 122.9, z1: 125.4, fundo: 1.3 };
+const NIVEL = [[-13, 120.9], [-8.2, 120.9], [-8.2, 122.42], [-4.2, 122.42], [-3.3, 122.62], [-2.9, 122.85], [-3, 125.8], [-15.3, 125.8]];
+// piso curvo de hoje: contorno e altura
+const CURVO = [[3.3, 126.8], [-3, 126.9], [-3.2, 126.1], [-2.7, 125.5], [-2.1, 125.2], [-1.7, 124.7], [-1.8, 124.1], [-1.5, 123.6], [-.6, 123.4], [1.8, 123.7], [3.3, 124.6]];
+const noCurvo = (x, z) => noPerfil([[-3, 13.93], [-1, 13.5], [2.5, 12.98], [4, 12.95]], x) - .15 * (126.8 - z);
 const faixa = (x0, x1, z0, z1, y, y1 = y) => ({ pts: ret(x0, z0, x1, z1), perfil: [[z0, y - .05], [z1, y1 - .05]], borda: .04 });
-const fatias = (x0, x1, n, f) => Array.from({ length: n }, (_, i) => f(x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n));
 const ANTIGA = { pts: ret(ESCADA.x0 - .1, 119, ESCADA.x1 + .1, 122.9), perfil: [[119.3, 11.3], [122.9, 12.2]], borda: .4 };
 
 export const VERSOES = {
@@ -33,13 +32,10 @@ export const VERSOES = {
     [-14.2, 123.6, 3.6, 1.9, 'bananeira', 1], [-13.4, 121.9, 3.2, 1.8, 'bananeira', 4], [-7.6, 120.3, 1.7, 1.5, 'arbusto', 2], [-10.8, 120.4, 1.3, 1, 'arbusto', 5], [-12.6, 124.8, 1.2, .8, 'arbusto', 3], [-1.4, 121.8, 1.6, .9, 'arbusto', 0], [-13.7, 125.6, 1.5, .9, 'arbusto', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1]] },
   proposta: { nome: 'Sem piscina', texto: 'Sugestão: terreno limpo em dois patamares, escada ligando as casas e árvores nativas. Não é projeto.', chao: [BAIXO, { pts: ALTO, perfil: plano(PISO - .06), borda: .05 }, ANTIGA, { pts: [[-4.6, -.9], [4.9, -.9], [4.9, .95], [-4.6, .95]].map(([x, l]) => [x, eixo(x) + l]), perfil: plano(11.32), borda: .25 }], mudas: [
     [-11.9, 125.0, 4.2, 1.7, 'jabuticabeira', 1], [-7.4, 124.6, 3.6, 1.5, 'araca', 3], [-10.6, 121.5, 4.4, 1.9, 'pitangueira', 2], [-6.8, 121.3, 3.4, 1.5, 'goiaba-serrana', 5], [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1]] },
-  piscina: { nome: 'Com piscina', texto: 'Sugestão em três níveis, ligados só por rampas de 8,3%: casa, piscina 1,2 m abaixo e casa antiga 1,4 m abaixo dela. Precisa de medição, projeto e sondagem do solo.', chao: [
-    { pts: ret(-5.6, 119, 4.86, 123.4), perfil: [[119, 11.3], [120.7, 11.35], [123.4, 11.5]], borda: .3 },
-    ...fatias(-4.7, 4.9, 12, (a, b) => { const m = (a + b) / 2, y = noPerfil(CAIS, m) - .07; return { pts: [[a, eixo(a) - 1.1], [b, eixo(b) - 1.1], [b, eixo(b) + 1], [a, eixo(a) + 1]], perfil: plano(y), borda: .45 }; }),
-    ...fatias(-3.2, 3.8, 8, (a, b) => ({ pts: [[a, eixo(a) - 2.1], [b, eixo(b) - 2.1], [b, eixo(b) - .9], [a, eixo(a) - .9]], perfil: plano(noPerfil(CAIS, (a + b) / 2) - .07), borda: .4 })),
-    { pts: NIVEL, perfil: plano(MEIO - .06), borda: .05 }, faixa(-15.6, 3.3, 125.2, 127, MEIO), ...fatias(-15.4, 3.3, 16, (a, b) => faixa(a, b, 126.5, 127, naRampa(DESCE1, (a + b) / 2) + .32)),
-    faixa(-12.5, -5.7, 119.65, 120.6, 12.05, 12.3), { pts: ret(PISCINA.x0 - .3, PISCINA.z0 - .3, PISCINA.x1 + .3, PISCINA.z1 + .3), perfil: plano(MEIO - 1.6), borda: .05 }], mudas: [
-    [-14.6, 123.6, 3.6, 1.2, 'jabuticabeira', 1], [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [7, 117, 5, 2.6, 'butia-yatay', 1]] }, // o butiá do caminho vai para fora do portãozinho
+  piscina: { nome: 'Com piscina', texto: 'Sugestão em três níveis: casa, piscina 1,2 m abaixo e casa antiga 1,4 m abaixo dela. A rampa em S já começada na obra continua até o caminho da parreira. Precisa de medição, projeto e sondagem do solo.', chao: [
+    faixa(-15.7, -3.3, 126.4, 127, 13.55), faixa(-15.5, -3.3, 125.8, 126.4, 13.15), { pts: NIVEL, perfil: plano(MEIO - .06), borda: .05 }, faixa(-12.5, -8.2, 119.65, 120.9, 12.05, 12.35),
+    { pts: ret(-8, 119.75, -4.5, 122.3), perfil: plano(11.2), borda: .05 }, { pts: ret(PISCINA.x0 - .3, PISCINA.z0 - .3, PISCINA.x1 + .3, PISCINA.z1 + .3), perfil: plano(MEIO - 1.6), borda: .05 }], mudas: [
+    [-14.6, 121.9, 3.2, 1.1, 'jabuticabeira', 1], [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1], [-2.45, 124.4, 2.4, .9, 'pitangueira', 2]] },
 };
 export const piscinaEm = (x, z) => x > PISCINA.x0 && x < PISCINA.x1 && z > PISCINA.z0 && z < PISCINA.z1;
 
@@ -103,11 +99,10 @@ function pedrasDoBeco(g, de, ate) {
 }
 const mTijoloVelho = mat({ map: rep(tijolo(.35), .5, .5), color: 0xd9bf98 }), mLaje = liso(0x7f776c), mMusgo = liso(0x7c7a4c), mTerra = liso(0x96563a), mRustico = liso(0x8b7758), mBarro = mat({ map: rep(reboco(), .5, .5), color: 0xa27a62 }), mLajeV = mat({ map: rep(reboco(), .6, .6), color: 0xb98672 });
 // Caminho antigo de pedra e tijolo sob a parreira, com musgo (IMG_6653, 9 a 11 s)
-function caminhoVelho(g, limpo = false, largo = false) {
+function caminhoVelho(g, limpo = false) {
   const r = sorte(47), y = (x, z) => altura(x, z), P = (x, l) => [x, eixo(x) + l];
   g.add(tapete([P(-5.7, -MEIA), P(5, -MEIA), P(5, MEIA), P(-5.7, MEIA)], limpo ? mat({ map: rep(tijolo(.35), .5, .5), color: 0xffd9bd }) : mTijoloVelho, { dy: .05 }));
   for (let x = -5.5; x < -2.3; x += .56) for (const l of [-.55, 0, .55]) { const z = eixo(x) + l + (r() - .5) * .08, q = caixa(.54 + r() * .02, .05, .53 + r() * .03, mLajeV, x + (r() - .5) * .1, y(x, z) + .05, z); q.rotation.y = -.29 + (r() - .5) * .05; g.add(q); }
-  if (largo) g.add(tapete(ALARGA, mat({ map: rep(tijolo(.35), .5, .5), color: 0xffd9bd }), { dy: .05 })); // passagem ao lado da rampa
   if (limpo) return; for (let i = 0; i < 130; i++) { const x = -5.5 + r() * 10.3, q = malha(new T.CircleGeometry(.03 + r() * .07, 7).rotateX(-Math.PI / 2), r() < .75 ? mMusgo : mTerra), z = eixo(x) + (r() - .5) * 1.6; q.scale.x = 1.7; q.position.set(x, y(x, z) + .082, z); g.add(q); }
   espalhar(g, [P(-5.6, -1.5), P(4.6, -1.5), P(4.6, -.75), P(-5.6, -.75)], 170, 49, { alto: .16, folha: .7 }); espalhar(g, [P(-5.6, .55), P(4.6, .55), P(4.6, MEIA), P(-5.6, MEIA)], 60, 50, { alto: .13, folha: .8 });
 }
@@ -116,14 +111,14 @@ function muretaDoCaminho(g, de, ate = 4.75, solta = true) {
   const r = sorte(53), h = x => .65 - (x + 5.6) / 10.4 * .35, z = x => eixo(x) + MEIA + .14; muro(g, [[de, z(de)], [ate, z(ate)]], x => 11.35 + h(x), .22, mBarro);
   for (let x = de + .14; x < ate; x += .27) { if (r() < .1) continue; const q = caixa(.24, .09, .2, solta && r() < .25 ? mLaje : liso([0xb0654a, 0xa8765a, 0x94573f][x * 7 & 1]), x, 11.4 + h(x) + .035, z(x) + (solta ? (r() - .5) * .07 : 0)); q.rotation.y = -.29 + (solta ? (r() - .5) * .35 : 0); g.add(q); }
 }
-// Parreira de esteios roliços com pé de cimento; sobe = quanto o estrado é levantado; recuo = os esteios do meio saem da frente da rampa e da passagem alargada
-function parreira(g, sobe = 0, recuo = false) {
-  const r = sorte(41), px = [-5.2, -2, 1.4, 4.6], pz = x => eixo(x) - 1.15, Y = 13.62 + sobe, L = 2.3, esteio = mat({ map: rep(tabuas(), .3, .3), color: 0xffe9b8 });
-  const col = (x, l) => l && x === -5.2 ? -4.2 : x; for (const p of px) for (const l of [0, L]) { const x = col(p, l), z = pz(x) + l - (recuo && (l ? x === -2 && .7 : Math.abs(x) < 3 && 1.1)), b = altura(x, z); g.add(tubo(x, b - .2, z, .08, Y - b + .2, esteio), tubo(x, b - .1, z, .13, .28, M.branco)); }
+// Parreira de esteios roliços com pé de cimento
+function parreira(g) {
+  const r = sorte(41), px = [-5.2, -2, 1.4, 4.6], pz = x => eixo(x) - 1.15, Y = 13.62, L = 2.3, esteio = mat({ map: rep(tabuas(), .3, .3), color: 0xffe9b8 });
+  const col = (x, l) => l && x === -5.2 ? -4.2 : x; for (const p of px) for (const l of [0, L]) { const x = col(p, l), z = pz(x) + l, b = altura(x, z); g.add(tubo(x, b - .2, z, .08, Y - b + .2, esteio), tubo(x, b - .1, z, .13, .28, M.branco)); }
   const rolo = (a, b, e) => { const q = malha(new T.CylinderGeometry(e, e, Math.hypot(b[0] - a[0], b[2] - a[2]), 8).rotateZ(Math.PI / 2), esteio); q.position.set((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2); q.rotation.y = -Math.atan2(b[2] - a[2], b[0] - a[0]); g.add(q); };
-  for (const l of [0, .58, 1.15, 1.72, L]) rolo([-5.5, Y + .06, pz(-5.5) + l], [4.85, Y + .06, pz(4.85) + l], l % L ? .03 : .065); for (const x of px) rolo([x, Y - .04, pz(x) - .25 - (recuo && Math.abs(x) < 3 ? 1.1 : 0)], [col(x, L), Y - .04, pz(col(x, L)) + L + .25], .07);
+  for (const l of [0, .58, 1.15, 1.72, L]) rolo([-5.5, Y + .06, pz(-5.5) + l], [4.85, Y + .06, pz(4.85) + l], l % L ? .03 : .065); for (const x of px) rolo([x, Y - .04, pz(x) - .25], [col(x, L), Y - .04, pz(col(x, L)) + L + .25], .07);
   const parra = []; for (let i = 0; i < 700; i++) { const x = -5.6 + r() * 10.6, z = pz(x) + r() * (L + .4) - .2, t = .34 + r() * .32, cai = r() < .2 ? r() * .6 : 0; parra.push(new T.PlaneGeometry(t, t).rotateX(-1.2 + (r() - .5) * 1.4).rotateY(r() * 6.28).translate(x, Y + .12 + r() * .28 - cai, z)); } const no = mergeGeometries(parra), nn = no.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, nn.getX(i) * .4, .9, nn.getZ(i) * .4); g.add(malha(no, mParra));
-  for (const [x, l] of [[-5.05, .15], [-1.7, .05], [1.75, .05]]) { const z = pz(x) + l - (recuo && Math.abs(x) < 3 ? 1.1 : 0), b = altura(x, z), p = [[x, b, z], [x + .16, b + .7, z + .1], [x - .05, b + 1.4, z + .02], [x + .22, Y, z + .2]]; for (let i = 1; i < 4; i++) g.add(barra(p[i - 1], p[i], .05, liso(0x54412f))); } // troncos torcidos
+  for (const [x, l] of [[-5.05, .15], [-1.7, .05], [1.75, .05]]) { const z = pz(x) + l, b = altura(x, z), p = [[x, b, z], [x + .16, b + .7, z + .1], [x - .05, b + 1.4, z + .02], [x + .22, Y, z + .2]]; for (let i = 1; i < 4; i++) g.add(barra(p[i - 1], p[i], .05, liso(0x54412f))); } // troncos torcidos
 }
 // Folhagem de folhas largas e prateadas (maranta) e touceiras de dracena, do lado de cima da mureta
 function folhagens(g, pts, n, semente) {
@@ -161,6 +156,13 @@ function permanente() {
   return fundir(g);
 }
 
+// O começo da rampa em S: encosta na calçada quase no mesmo nível e desce em curva até a ponta, com a laje reta ao lado (IMG_6641, IMG_6653, IMG_6665)
+function pisoCurvo(g, conc) {
+  g.add(laje([[-3, 126.8], [3.3, 126.8], [3.3, 128.2], [-3, 128.2]], 14.03, 1.2, conc)); // laje no nível da calçada
+  const inclinar = (q, dy) => { const a = q.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, dy(a.getY(i)) + noCurvo(a.getX(i), a.getZ(i))); q.geometry.computeVertexNormals(); g.add(q); };
+  inclinar(laje(CURVO, 0, .6, conc), y => y - .03); inclinar(tapete(CURVO, conc), () => 0);
+}
+
 // ---------- hoje ----------
 function comoHoje() {
   const g = new T.Group(), conc = mat({ color: 0xc9b292, map: null });
@@ -179,11 +181,7 @@ function comoHoje() {
   const cavalete = (x, z, giro) => { const q = new T.Group(); for (const s of [-1, 1]) { for (const l of [-1, 1]) q.add(barra([s * .5, 0, l * .38], [s * .5, 1, l * .06], .13, mRustico, .04)); q.add(caixa(.05, .1, .7, mTabua, s * .5, .16, 0)); } q.add(caixa(1.25, .14, .05, mRustico, 0, .98, .06), caixa(1.1, .1, .04, mTabua, 0, .42, .25), caixa(1.1, .1, .04, mTabua, 0, .16, -.34)); q.position.set(x, altura(x, z) - .03, z); q.rotation.y = giro; g.add(q); }; cavalete(-5.7, 122.1, .5); cavalete(-1.2, 122.7, -.5); // cavaletes dos dois lados da trilha
   { const q = malha(new T.CylinderGeometry(.17, .17, .5, 14, 1, true), liso(0x8a5a50, { side: T.DoubleSide })); q.rotation.set(Math.PI / 2, 0, .3); q.position.set(-3.7, altura(-3.7, 126) + .14, 126); g.add(q); } // manilha na beira da calçada
   { const x = .9, z = 123.2, b = altura(x, z), q = malha(new T.CylinderGeometry(.3, .2, .5, 14), liso(0x9c5637)); q.position.set(x, b + .4, z); g.add(q, caixa(.4, .16, .4, M.cimento, x, b + .08, z)); } // vaso de barro
-  g.add(laje([[-3, 126.8], [3.3, 126.8], [3.3, 128.2], [-3, 128.2]], 14.03, 1.2, conc)); // laje no nível da calçada
-  // piso curvo: encosta na calçada quase no mesmo nível e desce até o anexo novo, como mostra a mureta em cunha dos fundos (IMG_6653, 0 a 2 s)
-  const yp = (x, z) => noPerfil([[-3, 13.93], [-1, 13.5], [2.5, 12.98], [4, 12.95]], x) - .15 * (126.8 - z), BP = [[3.3, 126.8], [-3, 126.9], [-3.2, 126.1], [-2.7, 125.5], [-2.1, 125.2], [-1.7, 124.7], [-1.8, 124.1], [-1.5, 123.6], [-.6, 123.4], [1.8, 123.7], [3.3, 124.6]];
-  const inclinar = (q, dy) => { const a = q.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, dy(a.getY(i)) + yp(a.getX(i), a.getZ(i))); q.geometry.computeVertexNormals(); g.add(q); };
-  inclinar(laje(BP, 0, .6, conc), y => y - .03); inclinar(tapete(BP, conc), () => 0);
+  pisoCurvo(g, conc);
   for (const [x, z, y, h] of [[-1, 126.6, 13.4, 3.6], [-.7, 124.2, 13, 3.1]]) g.add(caixa(.13, h, .13, M.preto, x, y + h / 2, z), caixa(.17, .5, .17, M.branco, x, y + h - .1, z)); // pilares da futura varanda
   g.add(tubo(-.2, 11.9, 123.5, .09, 5.2, liso(0x7a6350))); const me = OBJ.mesa(); me.position.set(.9, 13.02, 125.4); me.rotation.y = .3; g.add(me);
   // varal: dois postes em T e os arames
@@ -217,45 +215,46 @@ function semPiscina() {
   for (const [x, z] of [[-5.3, 119.6], [1.2, 121.7], [4.3, 122.8]]) { const b = altura(x, z); g.add(caixa(.08, .6, .08, M.preto, x, b + .3, z), caixa(.1, .1, .1, M.branco, x, b + .55, z)); } // balizadores
   return fundir(g);
 }
-// Rampa de concreto escovado: corpo cheio até a base, guia baixa e corrimão dos dois lados
-function rampa(g, e, base, { lados = [-1, 1], m = mPiso } = {}) {
-  for (let i = 1; i < e.length; i++) {
-    const [a, b] = [e[i - 1], e[i]], c = Math.hypot(b[0] - a[0], b[1] - a[1]), dy = b[2] - a[2], giro = -Math.atan2(b[1] - a[1], b[0] - a[0]), q = new T.Group();
-    const f = new T.Shape([[-.01, base - a[2]], [c + .01, base - a[2]], [c + .01, dy], [-.01, 0]].map(p => new T.Vector2(...p))); q.add(malha(new T.ExtrudeGeometry(f, { depth: LR, bevelEnabled: false }).translate(0, 0, -LR / 2), mPedra));
-    const piso = caixa(Math.hypot(c, dy) + .02, .04, LR, m, c / 2, dy / 2 + .012, 0); piso.rotation.z = Math.atan2(dy, c); q.add(piso);
-    for (const l of lados) { const z = l * (LR / 2 + .05); q.add(barra([-.01, .03, z], [c + .01, dy + .03, z], .1, M.cimento)); for (const h of [.7, .92]) q.add(barra([0, h, z], [c, dy + h, z], .04, M.preto)); const n = Math.max(1, Math.round(c / 1.3)); for (let k = 0; k <= n; k++) q.add(caixa(.04, .9, .04, M.preto, c * k / n, dy * k / n + .47, z)); }
-    q.position.set(a[0], a[2], a[1]); q.rotation.y = giro; g.add(q);
-  }
+// Rampa curva de concreto: passa pelos pontos do eixo, com corpo cheio até a base e guia baixa nas bordas
+function eixoCurvo(pts, n = 72) {
+  const c = new T.CatmullRomCurve3(pts.map(([x, z]) => new T.Vector3(x, 0, z)), false, 'centripetal'), p = c.getSpacedPoints(n), t = p.map((_, i) => c.getTangentAt(i / n));
+  const marcas = pts.filter(q => q.length > 2).map(q => { let m = 0, d = 9; p.forEach((v, i) => { const e = Math.hypot(v.x - q[0], v.z - q[1]); if (e < d) { d = e; m = i; } }); return [m, q[2]]; });
+  return p.map((v, i) => ({ x: v.x, z: v.z, y: noPerfil(marcas, i), nx: -t[i].z, nz: t[i].x }));
+}
+function fita(g, e, larg, base, m, lado, guia) {
+  const pos = [], par = [], quad = (l, a, b, c, d) => l.push(...a, ...b, ...c, ...c, ...b, ...d), P = (q, l, y) => [q.x + q.nx * l, y, q.z + q.nz * l], h = larg / 2;
+  for (let i = 1; i < e.length; i++) { const [a, b] = [e[i - 1], e[i]]; quad(pos, P(a, -h, a.y), P(a, h, a.y), P(b, -h, b.y), P(b, h, b.y)); quad(par, P(a, h, a.y), P(a, h, base), P(b, h, b.y), P(b, h, base)); quad(par, P(a, -h, base), P(a, -h, a.y), P(b, -h, base), P(b, -h, b.y)); }
+  const mesh = (l, mt) => { const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(l, 3)); o.setAttribute('uv', new T.Float32BufferAttribute(Array.from({ length: l.length / 3 }, (_, i) => [l[i * 3] + l[i * 3 + 2], l[i * 3 + 1]]).flat(), 2)); o.computeVertexNormals(); g.add(malha(o, mt)); };
+  mesh(pos, m); mesh(par, lado); for (const l of [-1, 1]) for (let i = 1; i < e.length; i++) { const [a, b] = [e[i - 1], e[i]]; if (guia(a, l)) g.add(barra(P(a, l * (h - .04), a.y + .03), P(b, l * (h - .04), b.y + .03), .08, M.cimento)); }
 }
 function comPiscina() {
-  const g = new T.Group(), P = PISCINA, Y = MEIO, furo = ret(P.x0, P.z0, P.x1, P.z1), flores = [0xe98bb0, 0xf4f0e6, 0x8b5fb0, 0xf0c53a], tampa = M.cimento;
-  g.add(caixa(6, .4, 1.2, [0, 1, 2, 3, 4, 5].map(i => i === 2 ? mat({ map: rep(lajota(), 5, 1), roughness: .5 }) : M.concreto), .3, 13.88, 127.6));
-  // da casa para a piscina: a rampa sai do canto oeste da calçada e desce ao longo dela, com um descanso no meio
-  g.add(laje([[-15.5, 125.2], [-13.7, 125.2], [-13.7, 126.4], [-12.6, 126.95], [-12.6, 128.2], [-15.9, 128.2], [-15.7, 127]], 13.95, 1.2, mPiso)); rampa(g, DESCE1, Y - .1, { lados: [1] });
-  muro(g, [[-13.6, 126.98], [3.3, 126.98]], () => 13.94, .16, mPedra, tampa); guarda(g, [[-12.5, 127.02], [3.2, 127.02]], 13.97, .95);
-  for (let i = 0; i < 16; i++) { const a = -13.5 + i * 1.05, y = naRampa(DESCE1, a + .5) + .28; espalhar(g, ret(a, 126.56, a + 1.05, 126.86), 9, 61 + i, { alto: .36, folha: .8, floridas: .45, flores, y }); }
-  // nível da piscina, que segue como terraço coberto até o anexo novo
-  g.add(laje(NIVEL, Y + .02, .14, mPiso, furo)); muro(g, [[-12.95, 120.6], [-4.95, 120.6], [-4.95, 123.45], [3.5, 124]], () => Y + .02, .16, mPedra, tampa);
+  const g = new T.Group(), P = PISCINA, Y = MEIO, furo = ret(P.x0, P.z0, P.x1, P.z1), flores = [0xe98bb0, 0xf4f0e6, 0x8b5fb0, 0xf0c53a], tampa = M.cimento, conc = mat({ color: 0xd3c2a8, map: null });
+  // a rampa em S: o trecho que já existe, limpo, e a continuação até o caminho antigo
+  pisoCurvo(g, conc); const S = eixoCurvo(S_NOVO); fita(g, S, LR, 11.1, conc, mPedra, (q, l) => q.x < -1.7 && !(l < 0 && q.x > -4.2 && q.z > 121.7) && q.z > 119.9);
+  muro(g, [[-8.08, 119.7], [-8.08, 120.9]], () => 12.42, .14, mPedra, tampa); // miolo da volta, plantado
+  g.add(laje([[-4.6, 121.15], [-6.6, 121.15], [-6.75, 121.05], [-6.6, 120.95], [-5.6, 120.95], [-4.75, 120.55], [-4.35, 120.3], [-4.3, 121.2]], 12.02, .9, mPedra)); espalhar(g, [[-4.4, 121.1], [-6.5, 121.1], [-6.5, 121], [-5.6, 120.9], [-4.6, 120.5]], 26, 77, { alto: .42, folha: .8, floridas: .4, flores, y: 12 });
+  // da casa para a piscina: três muretas de 40 cm com canteiros, sem muro alto
+  for (const [z, y] of [[126.95, 13.93], [126.4, 13.57], [125.8, 13.17]]) muro(g, [[-15.6 + (126.95 - z) * .35, z], [-3.3, z]], () => y, .2, mPedra, tampa);
+  for (const [z0, z1, y, k] of [[126.5, 126.85, 13.5, 0], [125.9, 126.3, 13.1, 1]]) espalhar(g, ret(-15.2, z0, -3.4, z1), 104, 61 + k, { alto: .34, folha: .8, floridas: .45, flores, y });
+  // nível da piscina
+  g.add(laje(NIVEL, Y + .02, .14, mPiso, furo)); muro(g, [[-12.95, 120.9], [-8.2, 120.9], [-8.2, 122.42], [-4.2, 122.42]], () => Y + .02, .16, mPedra, tampa);
   const cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, lx = P.x1 - P.x0, lz = P.z1 - P.z0, yf = Y - P.fundo; g.add(caixa(lx + .3, .1, lz + .3, mAzul, cx, yf - .05, cz)); for (const s of [-1, 1]) g.add(caixa(lx + .3, P.fundo, .15, mAzul, cx, Y - P.fundo / 2, cz + s * (lz / 2 + .075)), caixa(.15, P.fundo, lz, mAzul, cx + s * (lx / 2 + .075), Y - P.fundo / 2, cz), caixa(lx + .6, .06, .3, tampa, cx, Y + .05, cz + s * (lz / 2 + .15)), caixa(.3, .06, lz, tampa, cx + s * (lx / 2 + .15), Y + .05, cz));
   for (let i = 0; i < 4; i++) g.add(caixa(.34, .28 * (4 - i), 1.3, mAzul, P.x1 - .17 - i * .34, yf + .14 * (4 - i), P.z1 - .75));
   const mA = materialAgua(0x49b3c9); mA.opacity = .62; const agua = malhaAgua(furo, mA); agua.position.y = Y - .12;
-  // fechamento com portão. Do lado da casa, a guarda acompanha a rampa, por cima dela; a oeste, o gradil que já existe
-  const c = 1.1, F = -5; guarda(g, [[-12.85, 120.63], [F, 120.63], [F, 123.55]], Y + .04, c); guarda(g, [[F, 124.55], [F, 125.1]], Y + .04, c); g.add(caixa(.05, c, .05, M.preto, F, Y + c / 2, 125.1));
-  const lado = (a, b) => { const n = Math.round((b - a) / .11), y = x => naRampa(DESCE1, x); for (let i = 0; i <= n; i++) { const x = a + (b - a) * i / n; g.add(caixa(i % 12 ? .012 : .045, c, i % 12 ? .012 : .045, M.preto, x, y(x) + c / 2 + .02, 125.16)); } for (const [p, q] of [[a, -13.7], [-13.7, -6.5], [-6.5, -5.3], [-5.3, b]]) if (q > p) for (const h of [.08, c]) g.add(barra([p, y(p) + h, 125.16], [q, y(q) + h, 125.16], .045, M.preto)); }; lado(-15, 1.9);
-  const pt = new T.Group(); for (const y of [.08, c - .05]) pt.add(barra([0, y, 0], [.95, y, 0], .04, M.preto)); for (let i = 0; i <= 8; i++) pt.add(caixa(i % 8 ? .018 : .05, c, i % 8 ? .018 : .05, M.preto, i * .119, c / 2, 0)); pt.position.set(F, Y + .06, 124.55); pt.rotation.y = -.55; g.add(pt);
-  for (const z of [122.2, 123.4]) { const q = new T.Group(), enc = caixa(.6, .05, .7, mTabua, 0, .5, -.72); enc.rotation.x = .65; q.add(caixa(.6, .05, 1.35, mTabua, 0, .3, .28), enc); for (const s of [-1, 1]) for (const z of [-.3, .8]) q.add(caixa(.05, .3, .05, mTabua, s * .25, .15, z)); q.position.set(-13.35, Y + .02, z); q.rotation.y = Math.PI / 2; q.scale.setScalar(.85); g.add(q); }
-  // da piscina para o caminho antigo: rampa em dois lances, com a volta no descanso
-  rampa(g, DESCE2, 11.2, { lados: [1] }); rampa(g, DESCE3, 11.2, { lados: [1] }); g.add(laje([[-4.85, 120.75], [-3.6, 120.75], [-3.6, 123.35], [-4.85, 123.35]], 12.17, 1, mPiso)); guarda(g, [[-4.85, 120.72], [-3.6, 120.72]], 12.17, .92); guarda(g, [[-3.6, 120.75], [-1.6, 120.62]], 12.02, .86);
-  // entre os dois lances e abaixo do terraço, canteiros baixos no lugar de muro alto
-  muro(g, [[-3.5, 122.02], [1.2, 121.9], [4.7, 122.72]], x => x < 1 ? naRampa(DESCE3, Math.min(x, .8)) + .42 : 12.05, .16, mPedra, tampa); espalhar(g, [[1.4, 122.05], [4.6, 122.72], [4.6, 122.78], [1.4, 122.45]], 26, 77, { alto: .34, folha: .8, floridas: .4, flores, y: 11.98 });
-  guarda(g, [[-4.8, 123.45], [3.5, 124]], Y + .04, .95);
-  espalhar(g, [[-12.1, 119.75], [-5.8, 119.75], [-5.8, 120.45], [-12.5, 120.45]], 120, 33, { alto: .42, folha: .75, floridas: .4, flores });
-  // embaixo fica o que já existe, limpo e restaurado: caminho de pedra e tijolo, mureta, parreira. O estrado sobe 35 cm para dar altura sobre a rampa
-  caminhoVelho(g, true, true); parreira(g, .35, true); muretaDoCaminho(g, 1.9, 4.75, false);
-  // pergolado sobre o terraço, nos dois pilares pretos que já estão de pé
-  for (const z of [126.7, 124.2]) g.add(caixa(.13, 3.2, .13, M.preto, -.9, Y + 1.6, z), caixa(4.6, .16, .1, M.preto, 1, Y + 3.2, z)); for (let i = 0; i <= 11; i++) g.add(caixa(.06, .12, 3.5, mTabua, -1.2 + i * .4, Y + 3.33, 125.4));
-  const me = OBJ.mesa(); me.position.set(4.1, Y + .02, 125); me.rotation.y = Math.PI / 2; me.scale.setScalar(.75); g.add(me);
-  for (const [x, z] of [[-5.3, 119.9], [1.9, 122], [4.6, 122.6]]) { const b = altura(x, z); g.add(caixa(.08, .6, .08, M.preto, x, b + .3, z), caixa(.1, .1, .1, M.branco, x, b + .55, z)); }
+  // fechamento com portão; a oeste, o gradil que já existe
+  const c = 1.1, F = -4.4; guarda(g, [[-12.85, 120.93], [-8.2, 120.93], [-8.2, 122.42], [F, 122.42], [F, 123.4]], Y + .04, c); guarda(g, [[F, 124.4], [F, 125.65]], Y + .04, c); guarda(g, [[F, 125.65], [-15.1, 125.65]], Y + .04, 1.5); // mais alta junto dos canteiros, que servem de degrau
+  const pt = new T.Group(); for (const y of [.08, c - .05]) pt.add(barra([0, y, 0], [.95, y, 0], .04, M.preto)); for (let i = 0; i <= 8; i++) pt.add(caixa(i % 8 ? .018 : .05, c, i % 8 ? .018 : .05, M.preto, i * .119, c / 2, 0)); pt.position.set(F, Y + .06, 124.4); pt.rotation.y = -.55; g.add(pt);
+  for (const x of [-11.6, -9.6]) { const q = new T.Group(), enc = caixa(.6, .05, .7, mTabua, 0, .5, -.72); enc.rotation.x = .65; q.add(caixa(.6, .05, 1.35, mTabua, 0, .3, .28), enc); for (const s of [-1, 1]) for (const z of [-.3, .8]) q.add(caixa(.05, .3, .05, mTabua, s * .25, .15, z)); q.position.set(x, Y + .02, 121.6); q.rotation.y = -Math.PI / 2; g.add(q); }
+  const om = malha(new T.ConeGeometry(1.1, .36, 8, 1, true), liso(0xf1ead9, { side: T.DoubleSide })); om.position.set(-5.7, Y + 2.3, 124.5); g.add(om, tubo(-5.7, Y, 124.5, .03, 2.35, M.viga));
+  // canteiros: talude até o muro do beco, a baía do S e a encosta entre o piso curvo e a mureta, com o butiá no lugar
+  espalhar(g, [[-12.1, 119.75], [-8.2, 119.75], [-8.2, 120.75], [-12.6, 120.75]], 96, 33, { alto: .42, folha: .75, floridas: .4, flores }); espalhar(g, [[-2.8, 123], [-2, 123.2], [-1.9, 124.6], [-2.8, 125.3]], 40, 71, { alto: .4, folha: .75, floridas: .4, flores });
+  espalhar(g, [[-3.9, 120.8], [4.5, 123.2], [3.2, 124.2], [-.4, 123.2], [-1.9, 121.9], [-3.8, 121.2]], 90, 75, { alto: .4, folha: .75, floridas: .35, flores }); folhagens(g, [[-3.4, 120.9], [4.4, 123.2], [3.2, 124.1], [-.4, 123], [-2, 121.7]], 40, 67);
+  // embaixo fica o que já existe, limpo e restaurado: caminho de pedra e tijolo, mureta e parreira
+  caminhoVelho(g, true); parreira(g); muretaDoCaminho(g, -4.25, 4.75, false);
+  // pergolado sobre o piso que já existe, nos dois pilares pretos que já estão de pé
+  for (const [x, z, y] of [[-1, 126.6, 13.4], [-.7, 124.2, 13]]) g.add(caixa(.13, 16.2 - y, .13, M.preto, x, (16.2 + y) / 2, z), caixa(4.6, .16, .1, M.preto, 1, 16.2, z)); for (let i = 0; i <= 11; i++) g.add(caixa(.06, .12, 3.5, mTabua, -1.2 + i * .4, 16.33, 125.4));
+  const me = OBJ.mesa(); me.position.set(1.7, noCurvo(1.7, 125.3) + .02, 125.3); me.rotation.y = .1; g.add(me);
+  for (const [x, z] of [[-4.1, 120.9], [-3, 121.2], [4.3, 122.9]]) { const b = altura(x, z); g.add(caixa(.08, .6, .08, M.preto, x, b + .3, z), caixa(.1, .1, .1, M.branco, x, b + .55, z)); }
   const s = fundir(g); s.add(agua); s.userData.agua = [agua]; return s;
 }
 
