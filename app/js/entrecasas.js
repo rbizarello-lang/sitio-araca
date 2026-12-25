@@ -117,14 +117,14 @@ function comoHoje() {
   const g = new T.Group(), conc = mat({ color: 0xc9b292, map: null });
   pedrasDoBeco(g, -5.6, 4.4);
   g.add(laje([[-2.4, 126.8], [3.3, 126.8], [3.3, 128.2], [-2.4, 128.2]], 14.03, 1.2, conc)); // laje no nível da calçada
-  g.add(laje([[3.3, 126.8], [-2.2, 126.9], [-1.5, 126.2], [-.6, 125.9], [-.1, 125.2], [-.3, 124.5], [0, 123.9], [.8, 123.6], [1.8, 123.7], [3.3, 124.6]], 12.92, 1.1, conc)); // pátio de baixo, de borda curva
-  for (const [x, z, y] of [[1.2, 126.7, 14], [.9, 124.2, 12.9]]) g.add(caixa(.13, 3, .13, M.preto, x, y + 1.5, z), caixa(.17, .5, .17, M.branco, x, y + 2.9, z)); // pilares da futura varanda
-  g.add(tubo(.2, 11.9, 123.2, .09, 5.2, liso(0x7a6350))); const me = OBJ.mesa(); me.position.set(2.2, 12.92, 125.7); me.rotation.y = .3; g.add(me);
+  g.add(laje([[3.3, 126.8], [-3, 126.9], [-3.2, 126.1], [-2.7, 125.5], [-2.1, 125.2], [-1.7, 124.7], [-1.8, 124.1], [-1.5, 123.6], [-.6, 123.4], [1.8, 123.7], [3.3, 124.6]], 12.92, 1.1, conc)); // pátio de baixo, de borda curva
+  for (const [x, z, y] of [[-1, 126.6, 14], [-.7, 124.2, 12.9]]) g.add(caixa(.13, 3, .13, M.preto, x, y + 1.5, z), caixa(.17, .5, .17, M.branco, x, y + 2.9, z)); // pilares da futura varanda
+  g.add(tubo(-.2, 11.9, 123.5, .09, 5.2, liso(0x7a6350))); const me = OBJ.mesa(); me.position.set(.7, 12.92, 125.2); me.rotation.y = .3; g.add(me);
   // varal: dois postes em T e os arames
-  const V = [[-9.2, 125.4], [-3, 125.2]]; for (const [x, z] of V) { const b = altura(x, z); g.add(tubo(x, b - .3, z, .06, 2.1, M.viga), caixa(.07, .07, 1.1, M.viga, x, b + 1.6, z)); } for (const d of [-.45, 0, .45]) g.add(barra([V[0][0], altura(...V[0]) + 1.62, V[0][1] + d], [V[1][0], altura(...V[1]) + 1.62, V[1][1] + d], .012, M.branco));
+  const V = [[-10.2, 126.1], [-4.3, 125.9]]; for (const [x, z] of V) { const b = altura(x, z); g.add(tubo(x, b - .3, z, .06, 2.1, M.viga), caixa(.07, .07, 1.1, M.viga, x, b + 1.6, z)); } for (const d of [-.45, 0, .45]) g.add(barra([V[0][0], altura(...V[0]) + 1.62, V[0][1] + d], [V[1][0], altura(...V[1]) + 1.62, V[1][1] + d], .012, M.branco));
   // canteiros tomados de mato, capim-preto na beira da calçada, restos de tijolo
-  const area = [[-15, 126.3], [-12.1, 119.9], [-5.8, 119.9], [-5.4, 121.4], [-.8, 121.6], [-.5, 125.6], [-1.8, 126.4]];
-  espalhar(g, area, 620, 5, { alto: .52, folha: .72, floridas: .09, flores: [0xf4f0e6, 0xf4f0e6, 0xf4f0e6, 0xd8452f, 0xe9d25a], fora: (x, z) => Math.abs(x + 4.2 - (z - 121) * .55) < .5 }); espalhar(g, [[-13.8, 126.35], [-2.6, 126.35], [-2.6, 126.95], [-13.8, 126.95]], 130, 8, { alto: .34, folha: 0 });
+  const area = [[-15, 126.3], [-12.1, 119.9], [-5.8, 119.9], [-5.4, 121.4], [-1.2, 121.6], [-1.9, 123.8], [-2.3, 125], [-3.4, 125.8], [-3.6, 126.4]];
+  espalhar(g, area, 620, 5, { alto: .52, folha: .72, floridas: .09, flores: [0xf4f0e6, 0xf4f0e6, 0xf4f0e6, 0xd8452f, 0xe9d25a], fora: (x, z) => Math.abs(x + 4.2 - (z - 121) * .55) < .5 }); espalhar(g, [[-13.8, 126.35], [-3.6, 126.35], [-3.6, 126.95], [-13.8, 126.95]], 130, 8, { alto: .34, folha: 0 });
   const r = sorte(23); for (let i = 0; i < 26; i++) { const x = -11 + r() * 9.5, z = 120.6 + r() * 4, q = caixa(.24, .06, .12, liso([0xb5613d, 0xa9a49b, 0x8a6a4a][i % 3]), x, altura(x, z) + .03, z); q.rotation.set(r() * .5, r() * 6, r() * .4); g.add(q); } g.add(barra([-9.4, 12.9, 122.8], [-6.2, 13.05, 123], .1, liso(0x9b9080)));
   return fundir(g);
 }
@@ -158,8 +158,8 @@ function proposta(comPiscina) {
     espalhar(g, [[-12.1, 119.75], [-5.7, 119.75], [-5.7, 120.35], [-12.3, 120.35]], 90, 33, { alto: .7, folha: .85, flores: [0xe98bb0, 0xf4f0e6, 0x8b5fb0, 0xf0c53a] });
   }
   // varanda sobre os pilares pretos que já estão de pé, com cobertura leve
-  for (const [x, z] of [[1.2, 126.7], [.9, 123.8], [-2.4, 126.7], [-2.4, 123.8]]) g.add(caixa(.13, 2.75, .13, M.preto, x, Y + 1.37, z)); for (const z of [123.8, 126.7]) g.add(caixa(6, .16, .1, M.preto, .35, Y + 2.75, z)); for (let i = 0; i <= 14; i++) g.add(caixa(.06, .12, 3.7, mTabua, -2.5 + i * .41, Y + 2.88, 125.2));
-  const me = OBJ.mesa(); me.position.set(-.7, Y + .02, 125.2); g.add(me);
+  for (const [x, z] of [[-.9, 126.6], [-.9, 124.2]]) g.add(caixa(.13, 2.75, .13, M.preto, x, Y + 1.37, z)); for (const z of [124.2, 126.6]) g.add(caixa(4.6, .16, .1, M.preto, 1, Y + 2.75, z)); for (let i = 0; i <= 11; i++) g.add(caixa(.06, .12, 3.5, mTabua, -1.2 + i * .4, Y + 2.88, 125.3));
+  const me = OBJ.mesa(); me.position.set(1.1, Y + .02, 125.4); g.add(me);
   // encosta plantada abaixo da varanda e canteiro ao pé da casa antiga
   espalhar(g, [[-2.9, 121.6], [2, 122.2], [1.8, 123], [-2.9, 123]], 110, 12, { alto: .6, folha: .85, flores: [0xf0c53a, 0xf4f0e6, 0xd8452f] }); espalhar(g, [[-5.2, 117.25], [2.6, 117.25], [2.6, 117.8], [-5.2, 117.8]], 70, 14, { alto: .45, folha: .8, flores: [0xd8452f, 0xf4f0e6] });
   for (const [x, z] of [[-5.3, 119.6], [1.2, 121.7], [4.3, 122.8]]) { const b = altura(x, z); g.add(caixa(.08, .6, .08, M.preto, x, b + .3, z), caixa(.1, .1, .1, M.branco, x, b + .55, z)); } // balizadores

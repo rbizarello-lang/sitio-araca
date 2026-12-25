@@ -81,6 +81,16 @@ function miolo(g, lobos, r, k = .5) {
 function montar(pos, nor, uv, cor, car, ix) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(cor, 3)); g.setAttribute('cartao', new T.Float32BufferAttribute(car, 4)); g.setIndex(ix); return g;
 }
+// Copa de palmeira-leque: pecíolo e folha redonda de pontas soltas; as mais velhas secam e caem junto do tronco
+function leques(topo, n, r) {
+  const pos = [], nor = [], uv = [], cor = [], car = [], ix = [], p = (v, c) => { pos.push(v.x, v.y, v.z); nor.push(v.x * .3, .8, v.z * .3); uv.push(.42, .52); cor.push(...c); car.push(0, topo, 0, 1); return pos.length / 3 - 1; };
+  for (let k = 0; k < n; k++) {
+    const a = k * 2.4 + r() * .4, el = 1.35 - k / n * 2.5, seca = k > n * .78, c = seca ? [.95, .62, .42] : [.75 - k / n * .2, .78 - k / n * .2, .7 - k / n * .2], d = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), l = V(-Math.sin(a), 0, Math.cos(a)), o = V(0, topo - (seca ? .35 : 0), 0), b = o.clone().addScaledVector(d, .75), e = .025, S = 15, raio = .85 + r() * .2;
+    ix.push(p(o.clone().addScaledVector(l, -e), c), p(o.clone().addScaledVector(l, e), c), p(b, c)); const m = p(b, c);
+    for (let i = 0; i < S; i++) { const ang = q => (q / S - .5) * 4.3, na = (q, t, cai) => b.clone().addScaledVector(d, Math.cos(ang(q)) * t).addScaledVector(l, Math.sin(ang(q)) * t).add(V(0, -cai, 0)), u = p(na(i, raio * .62, .04), c), v = p(na(i + 1, raio * .62, .04), c), w = p(na(i + .5, raio, .16 + r() * .14), c); ix.push(m, u, v, u, w, v); }
+  }
+  return montar(pos, nor, uv, cor, car, ix);
+}
 // Copa de palmeira: folha com nervura arqueada e folíolos caídos dos dois lados. alto: inclinação da folha mais nova, em radianos.
 function palmas(topo, n, comp, r, larg = .15, alto = 1.45, curva = 1.9) {
   const pos = [], nor = [], uv = [], cor = [], car = [], ix = [], S = 7;
@@ -133,13 +143,14 @@ function modelo(esp, sem) {
     lob.push([0, 5.4, 0, 2.2, 1.7]); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 980, .95, r, .5), lob, r, .7) };
   }
   if (esp === 14) { const H = 5.4, R = 2.8; tr.push(galho(V(0, -.2, 0), V(.05, 1.5, 0), .24, .19, [1.2, 1.16, 1.08], 9), galho(V(.05, 1.5, 0), V(.05, 2.7, 0), .19, .26, [.8, .72, .62], 9)); return { H, R, tr, folha: palmas(2.6, 26, 3.0, r, .16, 1.5, 1.75) }; } // jerivá novo: estipe curto, copa grande
+  if (esp === 15) { const H = 11.6, R = 1.6; for (let i = 0; i < 6; i++) tr.push(galho(V(0, i ? i * 1.8 : -.2, 0), V(0, (i + 1) * 1.8, 0), .17 + (i % 2) * .02 + (i > 3 ? .08 : 0), .17 + (i > 3 ? .09 : 0), [.72, .64, .55], 9)); return { H, R, tr, folha: leques(10.8, 30, r) }; } // palmeira-leque, vista atrás da horta
   if (esp === 12) { const H = 3.2, R = 1.8; for (let i = 0; i < 3; i++) { const a = i * 2.1; tr.push(galho(V(Math.cos(a) * .4, -.2, Math.sin(a) * .4), V(Math.cos(a) * .55, 1.7, Math.sin(a) * .55), .13, .1, [.9, 1.1, .6], 7)); } return { H, R, tr, folha: palmas(1.6, 12, 2.1, r, .2, 1.4, 1.7) }; } // bananeira
   if (esp === 5) { const H = 4, R = 1.7; const topo = tronco(1.1, .09, [.9, .85, .75]); for (let i = 0; i < 6; i++) { const a = i * 1.05, c = V(Math.cos(a) * .62, 1.7 + (i % 3) * .55, Math.sin(a) * .62); lob.push([c.x, c.y, c.z, .85, .8]); tr.push(galho(topo, c, .04, .02)); } lob.push([0, 3, 0, .8, .75]); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 100, .8, r, .42), lob, r) }; }
   const H = 2, R = 1.1; for (let i = 0; i < 4; i++) { const a = i * 1.7; lob.push([Math.cos(a) * .4, .75 + r() * .5, Math.sin(a) * .4, .62, .6]); } tr.push(galho(V(0, -.2, 0), V(0, .9, 0), .05, .02)); return { H, R, tr, fixo: lob.length * 80, folha: miolo(copa(lob, 26, .85, r, .4), lob, r) };
 }
 
-const TOM = { 0: [0x838f4e, 0x949f58, 0x727e46], 1: [0x7c8a4f, 0x8d9856, 0x6c7a47], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x7f9a62, 0x8aa368, 0x748f5a], 5: [0x72954f, 0x7f9f56, 0x678a49], 6: [0x7d9853, 0x8fa65e, 0x6c874a], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e], 8: [0xa3b79c, 0x97ae92, 0xadc0a4], 9: [0x55623f, 0x5e6b47, 0x4c5939], 10: [0x9aa07a, 0x8d9470, 0xa6a985], 11: [0x75844a, 0x808e52, 0x697843], 12: [0x9cc460, 0xaed070, 0x8cb654], 13: [0x808d4e, 0x8a9656, 0x748147], 14: [0x7f9a62, 0x8aa368, 0x748f5a] };
-const TEXTURA = ['folha', 'folha', 'agulha', 'folha', 'palma', 'folha', 'arbusto', 'folha', 'palma', 'agulha', 'arbusto', 'folha', 'banana', 'folha', 'palma'];
+const TOM = { 0: [0x838f4e, 0x949f58, 0x727e46], 1: [0x7c8a4f, 0x8d9856, 0x6c7a47], 2: [0x6d9470, 0x789e78, 0x648a68], 3: [0x9ab864, 0xaac472, 0x8aab5c], 4: [0x7f9a62, 0x8aa368, 0x748f5a], 5: [0x72954f, 0x7f9f56, 0x678a49], 6: [0x7d9853, 0x8fa65e, 0x6c874a], 7: [0xa4ba8a, 0xb0c496, 0x96ae7e], 8: [0xa3b79c, 0x97ae92, 0xadc0a4], 9: [0x55623f, 0x5e6b47, 0x4c5939], 10: [0x9aa07a, 0x8d9470, 0xa6a985], 11: [0x75844a, 0x808e52, 0x697843], 12: [0x9cc460, 0xaed070, 0x8cb654], 13: [0x808d4e, 0x8a9656, 0x748147], 14: [0x7f9a62, 0x8aa368, 0x748f5a], 15: [0x8fa878, 0x9ab283, 0x849d6d] };
+const TEXTURA = ['folha', 'folha', 'agulha', 'folha', 'palma', 'folha', 'arbusto', 'folha', 'palma', 'agulha', 'arbusto', 'folha', 'banana', 'folha', 'palma', 'banana'];
 const moldes = new Map();
 function molde(forma, v) { // porte de uma espécie do catálogo, feito uma vez só
   const k = forma + v; if (moldes.has(k)) return moldes.get(k);
@@ -161,7 +172,7 @@ export function amostra(id, mes) { // uma árvore solta, para a miniatura
 export function criarPlantas(cena, texAlt, texMasc, leve) {
   const grupo = new T.Group(), dentroMata = new T.Group(); cena.add(grupo, dentroMata); grupo.add(dentroMata);
   const mats = { folha: materialFolha('folha'), arbusto: materialFolha('arbusto'), agulha: materialFolha('agulha'), palma: materialFolha('palma'), fruta: materialFolha('fruta'), flor: materialFolha('flor') };
-  const matDe = [mats.folha, mats.folha, mats.agulha, materialFolha('folha'), mats.palma, materialFolha('folha'), mats.arbusto, mats.folha, mats.palma, mats.agulha, materialFolha('arbusto'), materialFolha('folha'), materialFolha('banana'), mats.folha, mats.palma];
+  const matDe = [mats.folha, mats.folha, mats.agulha, materialFolha('folha'), mats.palma, materialFolha('folha'), mats.arbusto, mats.folha, mats.palma, mats.agulha, materialFolha('arbusto'), materialFolha('folha'), materialFolha('banana'), mats.folha, mats.palma, materialFolha('banana')];
   const lotes = [], bruta = [...sitio.vegetacao];
   // vizinhança ilustrativa: manchas de árvore além da borda
   const r = sorte(12), fora = [];
@@ -169,7 +180,7 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
   for (let i = 0; i < (leve ? 40 : 110); i++) { const q = r(); fora.push([L / 2 + 14 + q * 60, 20 + r() * 110, 6 + r() * 6, 2.6 + r(), r() < .6 ? 0 : 1, r() * 6]); }
   for (let i = 0; i < 12; i++) fora.push([L / 2 + 34 + r() * 26, 58 + r() * 22, 17 + r() * 5, 3.6, 7, r() * 6]); // eucaliptos vistos a leste
   for (let i = 0; i < 13; i++) fora.push([12 - i * 7, P / 2 + 15 + r() * 4, 11 + r() * 4, 3, 1, r() * 6]); // árvores altas do outro lado da estrada
-  for (let esp = 0; esp < 15; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
+  for (let esp = 0; esp < 16; esp++) for (let v = 0; v < (leve ? 2 : 3); v++) {
     const mod = modelo(esp, v), tr = mergeGeometries(mod.tr), da = bruta.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v), df = fora.filter((p, i) => p[4] === esp && i % (leve ? 2 : 3) === v);
     if (leve) { const f = (mod.fixo || 0) * 3; mod.folha.setDrawRange(0, f + Math.round((mod.folha.index.count - f) / 6 * .8) * 6); }
     const fz = (lista, extra) => {
