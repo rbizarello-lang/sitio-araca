@@ -130,9 +130,9 @@
   ],
   [
    "Mureta do caminho da parreira",
-   "0,8 a 0,3 m",
+   "0,65 a 0,3 m",
    "0,2 m",
-   "Vídeo IMG_6653, 9 a 11 s: baixa em direção ao portãozinho"
+   "Vídeos IMG_6653 e IMG_6665: baixa em direção ao portãozinho"
   ],
   [
    "Piso da varanda da casa antiga, acima do chão",
@@ -145,6 +145,12 @@
    "1,35 m do chão",
    "0,2 m",
    "Vídeo IMG_6653, 12 s"
+  ],
+  [
+   "Subida do caminho até a trilha",
+   "0,65 m",
+   "0,15 m",
+   "Dois degraus e a soleira, de 17 a 22 cm cada, no vídeo IMG_6665, 2 a 4 s"
   ],
   [
    "Barranco da frente, junto da brita",
@@ -199,11 +205,11 @@
    "perfil": [
     [
      119.6,
-     11.85
+     11.93
     ],
     [
      121.6,
-     12.0
+     12.08
     ],
     [
      124.4,
@@ -251,7 +257,7 @@
    "perfil": [
     [
      120.5,
-     11.8
+     11.88
     ],
     [
      122,
