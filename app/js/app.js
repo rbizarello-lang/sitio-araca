@@ -193,7 +193,7 @@ function mudarModo(m, opc = {}) {
 // ---------- passeio guiado ----------
 const PARADAS = [
   ['O sítio inteiro', 'A estrada passa na parte alta. O terreno desce uns 15 metros até a mata, pelas cotas estimadas.', () => VISTAS.Geral()],
-  ['Chegada', 'O portão, a casa cor de pêssego e a construção branca em obra, como estavam em 24 de dezembro de 2026.', () => vista(8, 134, 34, 28, 17)],
+  ['Chegada', 'O portão, a casa e a construção branca em obra, como estavam em 24 de dezembro de 2026. A casa aparece com a pintura nova proposta, da cor da construção branca.', () => vista(8, 134, 34, 28, 17)],
   ['Casa antiga e galpões', 'A casa de madeira e tijolo, o galpão de tábuas aberto nas duas pontas e o curral.', () => vista(-2, 97, 44, 52, 20)],
   ['Estufa, horta e gramado', 'A cobertura clara, os canteiros de terra vermelha e os butiás na beira do gramado.', () => vista(31, 86, 40, -24, 20)],
   ['Açudes do meio', 'Três açudes em degrau. A cor da água veio da foto.', () => vista(-20, 30, 56, 34, 24)],
