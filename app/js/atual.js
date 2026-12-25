@@ -82,7 +82,7 @@ export const MODELOS = {
   },
   // Casa (cor de pêssego nas fotos, pintada como a construção branca): cumeeira em x, um piso
   casaPessego({ w, d, h }) {
-    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + d / 2 * .42, p = PINTURA, pi = liso(0x7d3a2e), gra = liso(0x6b3f2d);
+    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + d / 2 * .42, p = PINTURA, pi = liso(0x7d3a2e), gra = M.preto;
     g.add(caixa(w + .2, 2.6, d + .2, M.cimento, 0, -1.28, 0), caixa(w, h, d - 1.8, p, 0, h / 2, -.9), caixa(a + .9, h, 1.8, p, (a - .9) / 2, h / 2, b - .9), caixa(a - 3.9, h, 1.8, p, -a + (a - 3.9) / 2, h / 2, b - .9), caixa(3, .5, 1.8, p, -2.4, h - .25, b - .9)); // o vão entre os dois volumes da frente é o alpendre
     g.add(caixa(3, .1, 1.8, pi, -2.4, .05, b - .9), caixa(1, 2.1, .08, M.porta, -1.9, 1.1, b - 1.76), caixa(w + 1.6, .16, 1.1, pi, 0, -.02, b + .55), caixa(1.1, .16, d + 1.1, pi, -a - .55, -.02, .55));
     for (const x of [-4.6, -7.2]) g.add(caixa(.85, .62, .32, M.branco, x, 1.95, b + .16), caixa(.5, .5, .02, M.ferro, x - .1, 1.95, b + .33)); // aparelhos de ar
