@@ -113,11 +113,11 @@ export const poligonoObra = o => {
 const alturaHoje = alturaBase.slice();
 export function moldarBase(trechos = []) {
   alturaBase.set(alturaHoje);
-  for (const { pts, perfil, borda } of trechos) {
+  for (const { pts, perfil, borda, teto } of trechos) { // teto(x, z): altura máxima, para o trecho nascer aos poucos de uma linha
     const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), lim = (v, n, d, t) => limitar(Math.round((v + t / 2) / d), 0, n - 1);
     for (let j = lim(Math.min(...zs) - borda, NZ, DZ, P); j <= lim(Math.max(...zs) + borda, NZ, DZ, P); j++) for (let i = lim(Math.min(...xs) - borda, NX, DX, L); i <= lim(Math.max(...xs) + borda, NX, DX, L); i++) {
       const x = i * DX - L / 2, z = j * DZ - P / 2, t = suave(1 - (dentro(pts, x, z) ? 0 : distPoligono(pts, x, z)) / borda), k = j * NX + i;
-      if (t) alturaBase[k] = alturaBase[k] * (1 - t) + noPerfil(perfil, z) * t;
+      if (t) alturaBase[k] = alturaBase[k] * (1 - t) + Math.min(noPerfil(perfil, z), teto?.(x, z) ?? Infinity) * t;
     }
   }
 }
