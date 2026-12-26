@@ -2,6 +2,7 @@
 
 Gera em app/dados: sitio.js (itens, relevo, vegetação), solo.jpg (cor do chão),
 mascaras.png (R capim, G mata, B solo exposto) e foto.jpg (imagem de satélite).
+As versões -projeto de solo e mascaras trocam a terra em volta das casas por grama, menos a pista do acesso e o curral.
 O relevo sai das cotas do JSON, todas estimadas. Nada aqui vira medida.
 campo-*.json atualiza a planta com o que se viu em fotos do local, também estimado.
 Uso: python app/ferramentas/gerar_dados.py [outro-export.json]
@@ -21,6 +22,7 @@ from scipy.spatial import cKDTree
 RAIZ = Path(__file__).resolve().parents[2]
 DADOS = RAIZ / "app/dados"
 EXPORT = RAIZ / "sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json"
+GRAMA_PROJETO = {"Terreiro", "Terreiro da varanda", "Pátio de brita", "Corte de terra da frente", "Canteiro de brita", "Horta entre as casas"}
 CELULA = 0.5  # m, resolução de desenho
 rng = np.random.default_rng(342)
 
@@ -208,6 +210,15 @@ def main():
     # sombra de contato das paredes
     chao *= (1 - 0.42 * np.exp(-dc / 0.55) * ~M["construcao"])[..., None]
     Image.fromarray(np.clip(chao, 0, 255).astype(np.uint8)).save(DADOS / "solo.jpg", quality=88, subsampling=0)
+    # versões de projeto: onde há terra em volta das casas, haverá grama (pedido do dono em 26/12/2026)
+    gramar = np.zeros(f, bool)
+    for it in por("patio"):
+        gramar |= mascara(it["pts"], f) if it["nome"] in GRAMA_PROJETO else False
+    perto = mascara([[-21, 93], [18, 93], [20, 147], [3, 150], [-21, 150]], f)
+    fora = M["construcao"] | mascara(next(i["pts"] for i in por("patio") if i["nome"] == "Curral"), f)
+    tg = np.maximum(borda(gramar, 0.8), terreiro * perto) * (1 - tc) * (1 - borda(patio["concreto"], 0.5)) * ~fora
+    sombra = (0.86 + 0.20 * n3 + 0.10 * (grao - 0.5)) * (1 - 0.3 * np.exp(-dc / 0.55))
+    Image.fromarray(np.clip(mix(chao, verde * sombra[..., None], tg), 0, 255).astype(np.uint8)).save(DADOS / "solo-projeto.jpg", quality=88, subsampling=0)
     foto.resize((TW // 2 * 2, TH), Image.LANCZOS).save(DADOS / "foto.jpg", quality=84)
 
     solo = np.clip(borda(M["lavoura"], 1) + tc + terreiro + borda(M["horta"], 1) + borda(patio["terra"], 1) * 0.93 + borda(patio["brita"], 1) + borda(patio["concreto"], 0.6), 0, 1)
@@ -217,6 +228,8 @@ def main():
     capim = np.where(gaussian_filter(patio["gramado"].astype(np.float32), 4) > 0.5, np.minimum(capim, 0.34), capim)  # gramado aparado: o app lê 0,34 como capim baixo
     masc = (np.stack([capim, tm, borda(M["lavoura"], 1)], 2) * 255).astype(np.uint8)
     Image.fromarray(masc).resize((TW // 2, TH // 2), Image.BILINEAR).save(DADOS / "mascaras.png", optimize=False)
+    masc[..., 0] = np.maximum(masc[..., 0] * (1 - tg), 0.34 * 255 * tg).astype(np.uint8)
+    Image.fromarray(masc).resize((TW // 2, TH // 2), Image.BILINEAR).save(DADOS / "mascaras-projeto.png", optimize=False)
 
     # ---------- vegetação ----------
     longe = {id(k): distance_transform_edt(~k).astype(np.float32) * passo for k in (M["acude"], M["construcao"], cam, M["patio"])}

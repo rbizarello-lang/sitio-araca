@@ -77,8 +77,15 @@ function refazerObras() {
 }
 
 // ---------- entre as casas: hoje, proposta, com piscina ----------
+let chaoNovo = null; // chão das versões de projeto: grama onde hoje há terra. Só baixa quando alguém abre uma delas
+async function vestirChao(novo) {
+  if (novo) try { const [solo, mascaras] = await (chaoNovo ??= Promise.all([carregarTex('dados/solo-projeto.jpg'), carregarTex('dados/mascaras-projeto.png', false)])); if (entre.versao !== 'hoje') trocarChao(solo, mascaras); } catch { chaoNovo = null; }
+  else trocarChao(tex.solo, tex.mascaras);
+}
+function trocarChao(solo, mascaras) { terreno.chao.material.map = solo; uChao.masc.value = mascaras; plantas.tMasc.value = mascaras; }
+const DE_OBRA = /^(monteTerra|monteBrita|tijolos|lonaBranca|betoneira|tambor)$/;
 function trocarVersao(v, calado) {
-  if (entre.versao === v) return; B.moldarBase(VERSOES[v].chao); B.moldarTerreno([]); entre.mostrar(v); plantas.semCapim.set(...(v === 'hoje' ? [0, 0, 0, 0] : [-14, 120.4, 3.4, 127])); plantas.semCapim2.set(...(v === 'hoje' ? [0, 0, 0, 0] : [-1.6, 140.6, 11.9, 146.7])); chaoAntes = null; refazerObras(); // o que a pessoa incluiu volta por cima do chão novo
+  if (entre.versao === v) return; B.moldarBase(VERSOES[v].chao); B.moldarTerreno([]); entre.mostrar(v); plantas.semCapim.set(...(v === 'hoje' ? [0, 0, 0, 0] : [-14, 120.4, 3.4, 127])); plantas.semCapim2.set(...(v === 'hoje' ? [0, 0, 0, 0] : [-2.9, 140.6, 11.9, 146.7])); vestirChao(v !== 'hoje'); aplicarCamadas(); chaoAntes = null; refazerObras(); // o que a pessoa incluiu volta por cima do chão novo
   document.querySelectorAll('#versoes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); if (!calado) { escolhido = null; destacar(); dica(VERSOES[v].texto); }
 }
 document.querySelectorAll('#versoes button').forEach(b => b.onclick = () => trocarVersao(b.dataset.v));
@@ -312,7 +319,7 @@ let aberto = null, sobeDia = null;
 const camadas = { plantas: true, construcoes: true, agua: true, linhas: true, animais: true, nomes: true, objetos: true, canteiro: false, traco: false, curvas: false, declive: false, foto: false, entorno: false };
 const LINHAS = [['plantas', 'Vegetação', 'Espécies ilustrativas, sem inventário'], ['construcoes', 'Construções'], ['agua', 'Água dos açudes'], ['objetos', 'Material de obra'], ['canteiro', 'Canteiro plantado', 'Como pode ficar. Espécies ilustrativas'], ['linhas', 'Cercas, muros e rede elétrica'], ['animais', 'Animais no pasto', 'Quantidade ilustrativa'], ['nomes', 'Nomes na maquete'], ['entorno', 'Paisagem em volta', 'Ilustrativa, não é a vizinhança real']];
 const ANALISE = [['traco', 'Traço medido no Google Earth', 'De 27/09/2026. Não é a divisa oficial'], ['curvas', 'Curvas de nível', 'A cada 1 m, reforço a cada 5 m'], ['declive', 'Declividade', 'Claro é plano, vinho passa de 45%'], ['foto', 'Foto de satélite no chão']];
-function aplicarCamadas() { const k = camadas; plantas.grupo.visible = k.plantas; construcoes.visible = k.construcoes; agua.grupo.visible = k.agua; linhas.visible = k.linhas; objetos.visible = k.objetos; entre.grupo.visible = k.construcoes; canteiro.visible = k.canteiro; objetos.children.forEach(o => { if (o.position.x > 8.9 && o.position.x < 11.4 && o.position.z > 134.4 && o.position.z < 139.4) o.visible = !k.canteiro; }); animais.visible = k.animais; traco.visible = k.traco; uChao.curvas.value = +k.curvas; uChao.declive.value = +k.declive; uChao.mFoto.value = +k.foto; if (!['caminhar', 'passeio'].includes(modo)) foraDoCorte(k.entorno); ceu.luz.shadow.needsUpdate = true; }
+function aplicarCamadas() { const k = camadas; plantas.grupo.visible = k.plantas; construcoes.visible = k.construcoes; agua.grupo.visible = k.agua; linhas.visible = k.linhas; objetos.visible = k.objetos; entre.grupo.visible = k.construcoes; canteiro.visible = k.canteiro || entre.versao !== 'hoje'; objetos.children.forEach(o => { if (DE_OBRA.test(o.name)) o.visible = entre.versao === 'hoje'; if (o.position.x > 8.9 && o.position.x < 11.4 && o.position.z > 134.4 && o.position.z < 139.4) o.visible = !canteiro.visible; }); animais.visible = k.animais; traco.visible = k.traco; uChao.curvas.value = +k.curvas; uChao.declive.value = +k.declive; uChao.mFoto.value = +k.foto; if (!['caminhar', 'passeio'].includes(modo)) foraDoCorte(k.entorno); ceu.luz.shadow.needsUpdate = true; }
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], hm = h => `${Math.floor(h + 1e-6)}h${String(Math.floor((h % 1) * 60 + .01)).padStart(2, '0')}`;
 const faixa = (id, nome, v, a, b, p, txt) => `<label class="campo"><span>${nome}<output id="${id}-v">${txt}</output></span><input type="range" id="${id}" min="${a}" max="${b}" step="${p}" value="${v}"></label>`;
 const fatos = l => `<dl>${l.filter(Boolean).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;

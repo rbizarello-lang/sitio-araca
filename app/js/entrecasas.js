@@ -201,8 +201,8 @@ function comoHoje() {
 
 // ---------- propostas ----------
 // Frente da casa: piso intertravado no lugar da brita e pergolado de alumínio (pedido do dono em 26/12/2026). Tamanho, cor e posição são sugestão
-const FRENTE = [[-1.6, 141.5], [1.6, 141.5], [1.6, 140.6], [9.2, 140.6], [11.7, 141.8], [11.9, 146.7], [7.6, 146.3], [3.4, 145.4], [-1.6, 144.8]];
-const PERGOLA = { x0: 3.2, x1: 8.8, z0: 140.7, z1: 145.7, y: 16.75 };
+const FRENTE = [[-2.9, 141.5], [1.6, 141.5], [1.6, 140.6], [9.2, 140.6], [11.7, 141.8], [11.9, 146.7], [7.6, 146.3], [3.4, 145.4], [-2.9, 144.7]];
+const PERGOLA = { x0: -2.4, x1: 2.4, z0: 141.3, z1: 143.9, y: 16.75 }; // paralelo à casa e fora da frente da garagem, a pedido do dono
 function frente(g) {
   const alu = liso(0x4a4d50, { roughness: .38, metalness: .55 }), { x0, x1, z0, z1, y } = PERGOLA, guia = [...FRENTE, FRENTE[0]];
   g.add(tapete(FRENTE, mat({ map: intertravado(), roughness: .85 }), { dy: .07, esc: .8 }));

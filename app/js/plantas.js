@@ -290,5 +290,5 @@ export function criarPlantas(cena, texAlt, texMasc, leve) {
     mC.color.set(0xa6b95a).lerp(new T.Color(0xc0aa6c), e.frio * .7); mT.color.set(0x8fa352).lerp(new T.Color(0xc4ad72), e.frio * .75);
     plantarLavoura(e, obras);
   }
-  return { grupo, foraG, plantar, incluir, vestirIncluidas, estacaoPlantas, relvaFoco: uC.foco.value, semCapim: uC.semCapim.value, semCapim2: uC.semCapim2.value, total: bruta.filter(p => p[4] !== 6).length };
+  return { grupo, foraG, plantar, incluir, vestirIncluidas, estacaoPlantas, relvaFoco: uC.foco.value, semCapim: uC.semCapim.value, semCapim2: uC.semCapim2.value, tMasc: uC.tMasc, total: bruta.filter(p => p[4] !== 6).length };
 }

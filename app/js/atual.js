@@ -285,7 +285,7 @@ export const OBJ = {
 };
 export function criarObjetos(cena, animais) {
   const g = new T.Group(); cena.add(g); const tanque = sitio.itens.find(i => i.nome === 'Tanque');
-  for (const [k, x, z, giro, esc] of sitio.objetos ?? []) { const o = OBJ[k](); o.scale.setScalar(esc); o.rotation.y = giro; o.position.set(x, k === 'ganso' ? tanque.nivel : altura(x, z), z); (/ovelha|ganso/.test(k) ? animais : g).add(o); }
+  for (const [k, x, z, giro, esc] of sitio.objetos ?? []) { const o = OBJ[k](); o.name = k; o.scale.setScalar(esc); o.rotation.y = giro; o.position.set(x, k === 'ganso' ? tanque.nivel : altura(x, z), z); (/ovelha|ganso/.test(k) ? animais : g).add(o); }
   return g;
 }
 // Como o canteiro pode ficar: flores e folhagens. Espécies ilustrativas, o dono ainda não disse quais.
