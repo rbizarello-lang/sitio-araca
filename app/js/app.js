@@ -7,7 +7,7 @@ import { criarTerreno, criarEntorno, criarAcudes, malhaAgua, materialAgua, uChao
 import { criarPlantas, amostra, uVento, uForca } from './plantas.js';
 import { criarConstrucoes, criarLinhas, criarTraco, criarAnimais, predio, painelSolar, caixaDagua, mJanela } from './obras.js';
 import { criarCercas, criarPostes, criarObjetos, criarCanteiro, montarIncluido, noLugar } from './atual.js';
-import { VERSOES, criarEntreCasas, piscinaEm } from './entrecasas.js';
+import { VERSOES, criarEntreCasas, aguaEm } from './entrecasas.js';
 import { CATALOGO, projeto, carregar, marcar, concluir, desfazer, comPoligono, mudas, novaObra, pontas } from './projeto.js';
 import { criarIncluir, criarFotos } from './incluir.js';
 import { ligarNuvem, nuvem } from './nuvem.js';
@@ -182,7 +182,7 @@ function segurar(id, comeca, segue) { // toque dá um passo, segurar continua
 const andar = { yaw: 0, pitch: 0, vel: V(0, 0, 0), alt: 1.65 }, teclas = new Set(), joy = { x: 0, y: 0 };
 // o galpão grande é aberto nas duas pontas: dá para atravessar pelo corredor
 const corredor = (i, x, z) => { if (i.modelo !== 'galpaoGrande') return false; const zs = i.pts.map(p => p[1]), m = (Math.min(...zs) + Math.max(...zs)) / 2; return z > m - 2.4 && z < m + .6; };
-const barrado = (x, z) => sitio.itens.some(i => i.tipo === 'construcao' && !corredor(i, x, z) && i.telhado !== 'plastico' && Math.abs(i.pts[0][0] - x) < 40 && (B.dentro(i.pts, x, z) || B.distPoligono(i.pts, x, z) < .4)) || entre.versao === 'piscina' && piscinaEm(x, z) || sitio.itens.some(i => i.tipo === 'acude' && B.dentro(i.pts, x, z) && altura(x, z) < i.nivelAtual - .35) || comPoligono().some(o => o.uso && !['estufa', 'quiosque'].includes(o.uso) && B.dentro(o.pol, x, z));
+const barrado = (x, z) => sitio.itens.some(i => i.tipo === 'construcao' && !corredor(i, x, z) && i.telhado !== 'plastico' && Math.abs(i.pts[0][0] - x) < 40 && (B.dentro(i.pts, x, z) || B.distPoligono(i.pts, x, z) < .4)) || aguaEm(entre.versao, x, z) || sitio.itens.some(i => i.tipo === 'acude' && B.dentro(i.pts, x, z) && altura(x, z) < i.nivelAtual - .35) || comPoligono().some(o => o.uso && !['estufa', 'quiosque'].includes(o.uso) && B.dentro(o.pol, x, z));
 function comecarCaminhada(x, z, olhar) {
   [x, z] = [B.limitar(x, -L / 2 + 2, L / 2 - 2), B.limitar(z, -P / 2 + 2, P / 2 - 2)];
   for (let r = 1; barrado(x, z) && r < 60; r++) { const a = r * 2.4; const q = [x + Math.cos(a) * r * .5, z + Math.sin(a) * r * .5]; if (B.dentroDoModelo(...q) && !barrado(...q)) [x, z] = q; }
@@ -214,7 +214,7 @@ function mudarModo(m, opc = {}) {
 const PARADAS = [
   ['O sítio inteiro', 'A estrada passa na parte alta. O terreno desce uns 15 metros até a mata, pelas cotas estimadas.', () => VISTAS.Geral()],
   ['Chegada', 'O portão, a casa e o anexo novo em obra, como estavam no Natal de 2026. A casa aparece com a pintura proposta, da cor do anexo.', () => vista(8, 134, 34, 28, 17)],
-  ['Entre as casas', 'A calçada, a horta em declive e o anexo antigo. O chão desce uns 2,4 metros, pela estimativa das fotos. Perto dali aparece um seletor com duas propostas: com piscina, em três níveis ligados pela rampa em S que já está em obra, e sem piscina.', () => vista(-4.5, 123, 27 * encaixe(), 205, 40)],
+  ['Entre as casas', 'A calçada, a horta em declive e o anexo antigo. O chão desce uns 2,4 metros, pela estimativa das fotos. Perto dali aparece um seletor com três propostas: com jacuzzi, com piscina e sem piscina. As duas primeiras seguem a rampa em S que já está em obra.', () => vista(-4.5, 123, 27 * encaixe(), 205, 40)],
   ['Casa antiga e galpões', 'A casa de madeira e tijolo, o galpão de tábuas aberto nas duas pontas e o curral.', () => vista(-2, 97, 44, 52, 20)],
   ['Estufa, horta e gramado', 'A cobertura clara, os canteiros de terra vermelha e os butiás na beira do gramado.', () => vista(31, 86, 40, -24, 20)],
   ['Açudes do meio', 'Três açudes em degrau. A cor da água veio da foto.', () => vista(-20, 30, 56, 34, 24)],

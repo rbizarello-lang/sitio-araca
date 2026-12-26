@@ -1,4 +1,4 @@
-// O espaço entre a casa e a casa antiga, em três versões: como está hoje, uma proposta e a proposta com piscina.
+// O espaço entre a casa e a casa antiga, em quatro versões: como está hoje, sem piscina, com piscina e com jacuzzi.
 // "Hoje" foi lido nas fotos e vídeos de 25/12/2026 e é estimado. As propostas são sugestão, sem projeto.
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
@@ -29,6 +29,13 @@ const noCurvo = (x, z) => { let s = 0, p = 0; for (const [a, b, y] of COTAS_CURV
 const faixa = (x0, x1, z0, z1, y, y1 = y) => ({ pts: ret(x0, z0, x1, z1), perfil: [[z0, y - .05], [z1, y1 - .05]], borda: .04 });
 const ANTIGA = { pts: ret(ESCADA.x0 - .1, 119, ESCADA.x1 + .1, 122.9), perfil: [[119.3, 11.3], [122.9, 12.2]], borda: .4 };
 
+// Com jacuzzi: desenho próprio, não é a piscina trocada. Deck com a jacuzzi a oeste, do lado do pasto; roda de fogo perto da rampa;
+// gramado entre os dois; e, no lugar das três muretas, um talude suave plantado que nasce de um banco de pedra. A rampa em S é a mesma da versão com piscina
+const JAC = { x: -11.35, z: 122.55, m: 1.08, alto: .45 }, RODA = { x: -6.85, z: 123, r: 1.32 };
+const BANCO = [[-14.35, 124.2], [-8.35, 124.2], ...Array.from({ length: 9 }, (_, i) => { const a = (146 - i * 14) * Math.PI / 180; return [RODA.x + Math.cos(a) * 1.68, RODA.z + Math.sin(a) * 1.68]; }), [-4.4, 124.1]];
+const BAIA = [
+    { pts: [[-5.7, 119.4], [-4.4, 119.4], [-4.4, 120.9], [-3.8, 121.4], [-2.1, 122.2], [-1.5, 123], [-3.1, 122.9], [-4.7, 122.2], [-5.7, 121.1]], perfil: plano(11.6), borda: .05 }, { pts: [[-4.3, 123], [-3.4, 123.6], [-1.6, 125], [-2.2, 125.6], [-3.3, 125.8], [-4.3, 125.75]], perfil: [[123, 12.7], [124.4, 13.05], [125.8, 13.3]], borda: .3 }, { pts: [[-2.6, 122.5], [-.2, 122.7], [-.2, 123.8], [-1.5, 124.5], [-2.25, 124.1], [-2.6, 123.4]], perfil: plano(12.4), borda: .05 }]; // chão junto da rampa em S
+
 export const VERSOES = {
   hoje: { nome: 'Hoje', texto: 'Como está nas fotos de 25 de dezembro de 2026. Tamanhos e desníveis são estimados.', chao: [], mudas: [
     [-14.2, 123.6, 3.6, 1.9, 'bananeira', 1], [-13.4, 121.9, 3.2, 1.8, 'bananeira', 4], [-7.6, 120.3, 1.7, 1.5, 'arbusto', 2], [-10.8, 120.4, 1.3, 1, 'arbusto', 5], [-12.6, 124.8, 1.2, .8, 'arbusto', 3], [-1.4, 121.8, 1.6, .9, 'arbusto', 0], [-13.7, 125.6, 1.5, .9, 'arbusto', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1]] },
@@ -36,10 +43,15 @@ export const VERSOES = {
     [-11.9, 125.0, 4.2, 1.7, 'jabuticabeira', 1], [-7.4, 124.6, 3.6, 1.5, 'araca', 3], [-10.6, 121.5, 4.4, 1.9, 'pitangueira', 2], [-6.8, 121.3, 3.4, 1.5, 'goiaba-serrana', 5], [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1]] },
   piscina: { nome: 'Com piscina', texto: 'Sugestão em três níveis: casa, piscina 1,2 m abaixo e casa antiga 1,4 m abaixo dela. A rampa em S já começada na obra continua até os dois degraus antigos, que ficam. Na frente, piso intertravado e pergolado de alumínio. Precisa de medição, projeto e sondagem do solo.', chao: [
     faixa(-15.7, -3.3, 126.4, 127, 13.55), faixa(-15.5, -3.3, 125.8, 126.4, 13.15), { pts: NIVEL, perfil: plano(MEIO - .06), borda: .05 }, faixa(-12.3, -6.05, 119.4, 120.7, 12, 12.3),
-    { pts: [[-5.7, 119.4], [-4.4, 119.4], [-4.4, 120.9], [-3.8, 121.4], [-2.1, 122.2], [-1.5, 123], [-3.1, 122.9], [-4.7, 122.2], [-5.7, 121.1]], perfil: plano(11.6), borda: .05 }, { pts: [[-4.3, 123], [-3.4, 123.6], [-1.6, 125], [-2.2, 125.6], [-3.3, 125.8], [-4.3, 125.75]], perfil: [[123, 12.7], [124.4, 13.05], [125.8, 13.3]], borda: .3 }, { pts: [[-2.6, 122.5], [-.2, 122.7], [-.2, 123.8], [-1.5, 124.5], [-2.25, 124.1], [-2.6, 123.4]], perfil: plano(12.4), borda: .05 }, { pts: ret(PISCINA.x0 - .3, PISCINA.z0 - .3, PISCINA.x1 + .3, PISCINA.z1 + .3), perfil: plano(MEIO - 1.6), borda: .05 }], mudas: [
+    ...BAIA, { pts: ret(PISCINA.x0 - .3, PISCINA.z0 - .3, PISCINA.x1 + .3, PISCINA.z1 + .3), perfil: plano(MEIO - 1.6), borda: .05 }], mudas: [
     [-14.6, 121.9, 3.2, 1.1, 'jabuticabeira', 1], [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1], [-2.75, 124.85, 2.4, .9, 'pitangueira', 2]] },
+  jacuzzi: { nome: 'Com jacuzzi', texto: 'Sugestão: jacuzzi num deck de madeira do lado do pasto, roda de fogo, gramado e um jardim em talude suave até a casa. A rampa em S é a mesma. Na frente, piso intertravado e pergolado de alumínio. Precisa de medição e projeto.', chao: [
+    { pts: NIVEL, perfil: plano(MEIO), borda: .05 }, { pts: [...BANCO.map(([x, z]) => [x, z + .34]), [-4.3, 125.8], [-3.3, 125.8], [-3.3, 127], [-15.75, 127]], perfil: [[124.1, 13.12], [126.95, 13.88]], borda: .04 }, faixa(-12.3, -6.05, 119.4, 120.7, 12, 12.3), ...BAIA,
+    { pts: ret(JAC.x - JAC.m, JAC.z - JAC.m, JAC.x + JAC.m, JAC.z + JAC.m), perfil: plano(MEIO - .75), borda: .05 }], mudas: [
+    [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1], [-2.75, 124.85, 2.4, .9, 'pitangueira', 2], [-8.75, 125.7, 3, 1.15, 'jabuticabeira', 1], [-13.2, 125.8, 2.7, 1, 'goiaba-serrana', 5]] },
 };
-export const piscinaEm = (x, z) => x > PISCINA.x0 && x < PISCINA.x1 && z > PISCINA.z0 && z < PISCINA.z1;
+const noRet = (x, z, x0, x1, z0, z1) => x > x0 && x < x1 && z > z0 && z < z1;
+export const aguaEm = (v, x, z) => v === 'piscina' ? noRet(x, z, PISCINA.x0, PISCINA.x1, PISCINA.z0, PISCINA.z1) : v === 'jacuzzi' && noRet(x, z, JAC.x - JAC.m, JAC.x + JAC.m, JAC.z - JAC.m, JAC.z + JAC.m);
 
 // ---------- peças ----------
 const mPedra = mat({ map: rep(pedra(), .5, .5) }), mGrama = mat({ color: 0x7d9a45, map: rep(capim(), 1, 1) }), mVelho = mat({ map: rep(pedra(), .35, .5), color: 0x9a8f7c }), mFerrugem = liso(0x5f3a30, { roughness: .7 });
@@ -244,22 +256,14 @@ function fita(g, e, larg, base, m, lado, guia) {
   const mesh = (l, mt) => { const o = new T.BufferGeometry(); o.setAttribute('position', new T.Float32BufferAttribute(l, 3)); o.setAttribute('uv', new T.Float32BufferAttribute(Array.from({ length: l.length / 3 }, (_, i) => [l[i * 3] + l[i * 3 + 2], l[i * 3 + 1]]).flat(), 2)); o.computeVertexNormals(); g.add(malha(o, mt)); };
   mesh(pos, m); mesh(par, lado); for (const l of [-1, 1]) for (let i = 1; i < e.length; i++) { const [a, b] = [e[i - 1], e[i]]; if (guia(a, l)) g.add(barra(P(a, l * (h - .04), a.y + .03), P(b, l * (h - .04), b.y + .03), .08, M.cimento)); }
 }
-function comPiscina() {
-  const g = new T.Group(), P = PISCINA, Y = MEIO, furo = ret(P.x0, P.z0, P.x1, P.z1), flores = [0xe98bb0, 0xf4f0e6, 0x8b5fb0, 0xf0c53a], tampa = M.cimento, conc = mat({ color: 0xd3c2a8, map: null });
+const FLORES = [0xe98bb0, 0xf4f0e6, 0x8b5fb0, 0xf0c53a];
+// O que as versões com piscina e com jacuzzi têm em comum: a rampa em S, a mureta de baixo, o caminho antigo restaurado, a parreira e o pergolado do piso curvo
+function comRampa(g) {
+  const Y = MEIO, flores = FLORES, tampa = M.cimento, conc = mat({ color: 0xd3c2a8, map: null });
   // a rampa em S: o trecho que já existe, limpo, e a continuação até o caminho antigo
   pisoCurvo(g, conc); const S = eixoCurvo(S_NOVO); fita(g, S, LR, 11.1, conc, mPedra, (q, l) => q.x < -2.3 && !(q.x < -3.9 && q.z > 121.4 && dentro([[-9, 121.5], [-4.3, 121.5], [-4.3, 123.5], [-9, 123.5]], q.x + q.nx * l, q.z + q.nz * l))); degraus(g);
-  // da casa para a piscina: três muretas de 40 cm com canteiros, sem muro alto
-  for (const [z, y] of [[126.95, 13.93], [126.4, 13.57], [125.8, 13.17]]) muro(g, [[-15.6 + (126.95 - z) * .35, z], [-3.3, z]], () => y, .2, mPedra, tampa);
-  for (const [z0, z1, y, k] of [[126.5, 126.85, 13.5, 0], [125.9, 126.3, 13.1, 1]]) espalhar(g, ret(-15.2, z0, -3.4, z1), 104, 61 + k, { alto: .34, folha: .8, floridas: .45, flores, y });
-  // nível da piscina
-  g.add(laje(NIVEL, Y + .02, .14, mPiso, furo));
   // sem grade, a pedido do dono (26/12/2026): só uma mureta de 45 cm na borda de baixo, onde há desnível
   muro(g, [[-12.85, 120.7], [-6, 120.7], [-5.72, 121.1], [-5.48, 121.56]], () => Y + .43, .2, mPedra, tampa);
-  const cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, lx = P.x1 - P.x0, lz = P.z1 - P.z0, yf = Y - P.fundo; g.add(caixa(lx + .3, .1, lz + .3, mAzul, cx, yf - .05, cz)); for (const s of [-1, 1]) g.add(caixa(lx + .3, P.fundo, .15, mAzul, cx, Y - P.fundo / 2, cz + s * (lz / 2 + .075)), caixa(.15, P.fundo, lz, mAzul, cx + s * (lx / 2 + .075), Y - P.fundo / 2, cz), caixa(lx + .6, .06, .3, tampa, cx, Y + .05, cz + s * (lz / 2 + .15)), caixa(.3, .06, lz, tampa, cx + s * (lx / 2 + .15), Y + .05, cz));
-  for (let i = 0; i < 4; i++) g.add(caixa(.34, .28 * (4 - i), 1.3, mAzul, P.x1 - .17 - i * .34, yf + .14 * (4 - i), P.z1 - .75));
-  const mA = materialAgua(0x49b3c9); mA.opacity = .62; const agua = malhaAgua(furo, mA); agua.position.y = Y - .12;
-  for (const x of [-11.3, -9.1]) { const q = new T.Group(), enc = caixa(.6, .05, .7, mTabua, 0, .5, -.72); enc.rotation.x = .65; q.add(caixa(.6, .05, 1.35, mTabua, 0, .3, .28), enc); for (const s of [-1, 1]) for (const z of [-.3, .8]) q.add(caixa(.05, .3, .05, mTabua, s * .25, .15, z)); q.position.set(x, Y + .02, 121.45); q.rotation.y = -Math.PI / 2; g.add(q); }
-  const om = malha(new T.ConeGeometry(1.1, .36, 8, 1, true), liso(0xf1ead9, { side: T.DoubleSide })); om.position.set(-10.2, Y + 2.3, 121.5); g.add(om, tubo(-10.2, Y, 121.5, .03, 2.35, M.viga));
   // canteiros: talude até o muro do beco, a baía do S e a encosta entre a rampa e a mureta do caminho, com o butiá no lugar
   espalhar(g, [[-12, 119.45], [-6, 119.45], [-6.1, 120.55], [-12.4, 120.55]], 130, 33, { alto: .42, folha: .75, floridas: .4, flores }); espalhar(g, [[-4.3, 123.3], [-3.3, 123.8], [-2.5, 124.5], [-2, 125.1], [-2.3, 125.6], [-3.3, 125.8], [-4.3, 125.75]], 70, 71, { alto: .4, folha: .75, floridas: .4, flores });
   espalhar(g, [[-4.25, 119.5], [4.5, 119.5], [4.5, 122.6], [3.2, 124.2], [-.4, 123.2], [-1, 122.5], [-3.7, 121.2], [-4.25, 120.6]], 260, 75, { alto: .4, folha: .75, floridas: .35, flores }); folhagens(g, [[-3.4, 119.6], [4.4, 119.6], [4.4, 121.4], [-1, 121.6], [-3.4, 120.8]], 46, 67);
@@ -269,11 +273,55 @@ function comPiscina() {
   for (const [x, z, y] of [[-1, 126.6, 13.75], [-.7, 124.2, 13.5]]) g.add(caixa(.13, 16.2 - y, .13, M.preto, x, (16.2 + y) / 2, z), caixa(4.6, .16, .1, M.preto, 1, 16.2, z)); for (let i = 0; i <= 11; i++) g.add(caixa(.06, .12, 3.5, mTabua, -1.2 + i * .4, 16.33, 125.4));
   const me = OBJ.mesa(); me.position.set(1.7, noCurvo(1.7, 125.3) + .02, 125.3); me.rotation.y = .1; g.add(me);
   for (const [x, z] of [[-4.2, 119.7], [-3.4, 121.2], [4.2, 119.7]]) { const b = altura(x, z); g.add(caixa(.08, .6, .08, M.preto, x, b + .3, z), caixa(.1, .1, .1, M.branco, x, b + .55, z)); }
-  frente(g); const s = fundir(g); s.add(agua); s.userData.agua = [agua]; return s;
+  frente(g);
+}
+function comPiscina() {
+  const g = new T.Group(), P = PISCINA, Y = MEIO, furo = ret(P.x0, P.z0, P.x1, P.z1), flores = FLORES, tampa = M.cimento; comRampa(g);
+  // da casa para a piscina: três muretas de 40 cm com canteiros, sem muro alto
+  for (const [z, y] of [[126.95, 13.93], [126.4, 13.57], [125.8, 13.17]]) muro(g, [[-15.6 + (126.95 - z) * .35, z], [-3.3, z]], () => y, .2, mPedra, tampa);
+  for (const [z0, z1, y, k] of [[126.5, 126.85, 13.5, 0], [125.9, 126.3, 13.1, 1]]) espalhar(g, ret(-15.2, z0, -3.4, z1), 104, 61 + k, { alto: .34, folha: .8, floridas: .45, flores, y });
+  // nível da piscina
+  g.add(laje(NIVEL, Y + .02, .14, mPiso, furo));
+  const cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, lx = P.x1 - P.x0, lz = P.z1 - P.z0, yf = Y - P.fundo; g.add(caixa(lx + .3, .1, lz + .3, mAzul, cx, yf - .05, cz)); for (const s of [-1, 1]) g.add(caixa(lx + .3, P.fundo, .15, mAzul, cx, Y - P.fundo / 2, cz + s * (lz / 2 + .075)), caixa(.15, P.fundo, lz, mAzul, cx + s * (lx / 2 + .075), Y - P.fundo / 2, cz), caixa(lx + .6, .06, .3, tampa, cx, Y + .05, cz + s * (lz / 2 + .15)), caixa(.3, .06, lz, tampa, cx + s * (lx / 2 + .15), Y + .05, cz));
+  for (let i = 0; i < 4; i++) g.add(caixa(.34, .28 * (4 - i), 1.3, mAzul, P.x1 - .17 - i * .34, yf + .14 * (4 - i), P.z1 - .75));
+  const mA = materialAgua(0x49b3c9); mA.opacity = .62; const agua = malhaAgua(furo, mA); agua.position.y = Y - .12;
+  for (const x of [-11.3, -9.1]) { const q = new T.Group(), enc = caixa(.6, .05, .7, mTabua, 0, .5, -.72); enc.rotation.x = .65; q.add(caixa(.6, .05, 1.35, mTabua, 0, .3, .28), enc); for (const s of [-1, 1]) for (const z of [-.3, .8]) q.add(caixa(.05, .3, .05, mTabua, s * .25, .15, z)); q.position.set(x, Y + .02, 121.45); q.rotation.y = -Math.PI / 2; g.add(q); }
+  const om = malha(new T.ConeGeometry(1.1, .36, 8, 1, true), liso(0xf1ead9, { side: T.DoubleSide })); om.position.set(-10.2, Y + 2.3, 121.5); g.add(om, tubo(-10.2, Y, 121.5, .03, 2.35, M.viga));
+  const s = fundir(g); s.add(agua); s.userData.agua = [agua]; return s;
+}
+function comJacuzzi() {
+  const g = new T.Group(), Y = MEIO, J = JAC, r = sorte(91); comRampa(g);
+  // banco de pedra corrido, que abraça a roda de fogo e segura o pé do talude; o assento é de madeira na roda
+  const topo = () => Y + .43; muro(g, BANCO.slice(0, 3), topo, .3, mPedra, M.cimento); muro(g, BANCO.slice(2, 11), topo, .36, mPedra, mTabua); muro(g, BANCO.slice(10), topo, .3, mPedra, M.cimento);
+  // talude: forrações floridas embaixo, moitas no meio, capins junto da calçada
+  const trecho = (z0, z1) => [[-14.5 - (z0 - 124.2) * .5, z0], [-4.5, z0], [-3.8, z1], [-14.5 - (z1 - 124.2) * .5, z1]], foraBanco = (x, z) => Math.hypot(x - RODA.x, z - RODA.z) < 2;
+  espalhar(g, trecho(124.4, 125.4), 190, 61, { alto: .24, folha: .8, floridas: .6, flores: FLORES, fora: foraBanco }); espalhar(g, trecho(125.3, 126.3), 130, 62, { alto: .42, folha: .85, floridas: .3, flores: [0xf4f0e6, 0x8b5fb0] }); espalhar(g, trecho(126.2, 126.85), 120, 63, { alto: .4, folha: .1 });
+  for (let i = 0; i < 11; i++) { const x = -14 + i * .95 + r() * .4, z = 124.75 + r() * 1.5; if (foraBanco(x, z)) continue; const q = malha(new T.DodecahedronGeometry(.16 + r() * .16, 0).scale(1.3, .75, 1), mVelho); q.position.set(x, altura(x, z) + .04, z); q.rotation.y = r() * 6; g.add(q); }
+  // deck de réguas, com o recorte da jacuzzi; a oeste acompanha a mureta do gradil
+  const x1 = -9.35, aba = J.m + .02; for (let z = 121; z < 124; z += .15) { const x0 = -12.2 - (z - 119.5) * .507 + .3, tab = (a, b) => g.add(caixa(b - a, .06, .138, mTabua, (a + b) / 2, Y + .03, z)); if (Math.abs(z - J.z) < aba) { tab(x0, J.x - aba); tab(J.x + aba, x1); } else tab(x0, x1); } g.add(caixa(.05, .1, 3.02, mTabua, x1 + .02, Y + .02, 122.45));
+  // jacuzzi de cantos redondos, 45 cm acima do deck: dá para sentar na borda e passar as pernas
+  const forma = m => Array.from({ length: 48 }, (_, i) => { const a = i / 48 * Math.PI * 2, c = Math.cos(a), k = Math.sin(a), e = 2 / 5; return [J.x + Math.sign(c) * Math.abs(c) ** e * m, J.z + Math.sign(k) * Math.abs(k) ** e * m]; });
+  const branco = liso(0xf3f2ee, { roughness: .25 }), casco = liso(0xcfe6ea, { roughness: .3 }), dentroJ = forma(J.m - .2);
+  g.add(laje(forma(J.m), Y + J.alto - .05, J.alto + .1, mTabua, forma(J.m - .06)), laje(forma(J.m + .03), Y + J.alto, .06, branco, dentroJ), laje(forma(J.m - .07), Y + J.alto - .05, .95, casco, dentroJ), laje(forma(J.m - .1), Y - .45, .08, casco), laje(forma(J.m - .15), Y, .45, casco, forma(J.m - .56)));
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const q = caixa(.3, .06, .11, liso(0x3f4a50), J.x + sx * .75, Y + J.alto + .02, J.z + sz * .75); q.rotation.y = sx * sz * Math.PI / 4; g.add(q); } // encostos de cabeça
+  for (let i = 0; i < 150; i++) { const [cx, cz] = [[.42, .35], [-.4, .42], [.38, -.42], [-.42, -.36]][i % 4], a = r() * 6.28, d = r() * .3, q = malha(new T.SphereGeometry(.008 + r() * .016, 8, 4).scale(1, .4, 1), branco); q.position.set(J.x + cx + Math.cos(a) * d, Y + J.alto - .13, J.z + cz + Math.sin(a) * d); g.add(q); } // borbulhas
+  g.add(caixa(.36, .2, .95, mTabua, J.x + J.m + .22, Y + .16, J.z)); // degrau para entrar na água
+  const mA = materialAgua(0x49b3c9); mA.opacity = .6; const agua = malhaAgua(dentroJ, mA); agua.position.y = Y + J.alto - .13;
+  // painel de ripas do lado da casa antiga, com cabide para toalhas
+  for (const x of [-12.5, -11, -9.5]) g.add(caixa(.09, 1.85, .09, M.preto, x, Y + .92, 121)); for (let i = 0; i < 11; i++) g.add(caixa(3.1, .1, .03, mTabua, -11, Y + .2 + i * .16, 121.05)); g.add(caixa(.5, .7, .04, branco, -10.1, Y + 1.3, 121.11), caixa(.4, .62, .04, liso(0x9cc3cf), -10.7, Y + 1.32, 121.11));
+  // roda de fogo: piso de brita com guia de tijolo, fogueira e bancos de tora
+  const roda = (d, n = 36) => Array.from({ length: n }, (_, i) => [RODA.x + Math.cos(i / n * 6.2832) * d, RODA.z + Math.sin(i / n * 6.2832) * d]);
+  g.add(tapete(roda(RODA.r), M.brita, { y: Y + .035 })); const guia = roda(RODA.r + .05, 44); guia.forEach(([x, z], i) => { const q = caixa(.21, .09, .1, liso([0xb0654a, 0xa8765a][i % 2]), x, Y + .02, z); q.rotation.y = -i / 44 * 6.2832 + Math.PI / 2; g.add(q); });
+  const f = OBJ.fogo(); f.scale.setScalar(.52); f.position.set(RODA.x, Y + .03, RODA.z); g.add(f); for (const a of [-2.5, -1.75, -1]) { const t = malha(new T.CylinderGeometry(.21, .23, .42, 12), M.viga); t.position.set(RODA.x + Math.cos(a) * 1.02, Y + .24, RODA.z + Math.sin(a) * 1.02); g.add(t); }
+  // entrada pela rampa, no nível dela, e passos de pedra até o deck
+  g.add(laje([[-5.5, 121.62], [-5.17, 122.16], [-4.45, 122.95], [-4.75, 123.5], [-5.62, 123.5], [-5.5, 123.1], [-5.72, 122.3]], Y + .03, .14, mPiso)); for (const [x, z] of [[-9, 122.95], [-8.45, 122.98]]) { const q = OBJ.lajota(); q.position.set(x, Y + .03, z); g.add(q); }
+  espalhar(g, [[-12.4, 120.85], [-9.5, 120.85], [-9.5, 120.98], [-12.4, 120.98]], 24, 65, { alto: .4, folha: .1, y: Y }); espalhar(g, [[-9.2, 120.85], [-6.3, 120.85], [-6.6, 121.1], [-9.2, 121.15]], 40, 66, { alto: .32, folha: .8, floridas: .5, flores: FLORES, y: Y });
+  for (const [x, z] of [[-9.1, 124], [-5.2, 121.75], [-13.7, 124], [-4.9, 124]]) g.add(caixa(.07, .5, .07, M.preto, x, Y + .25, z), caixa(.09, .09, .09, M.branco, x, Y + .5, z)); // luz baixa
+  const s = fundir(g); s.add(agua); s.userData.agua = [agua]; return s;
 }
 
 export function criarEntreCasas(cena) { // cada versão é montada na primeira vez em que aparece, com o chão dela já no lugar
   const g = new T.Group(), prontas = {}; cena.add(g); g.add(permanente()); let versao = null;
   return { grupo: g, get versao() { return versao; }, get mudas() { return VERSOES[versao].mudas; }, get agua() { return prontas[versao]?.userData.agua ?? []; },
-    mostrar(v) { versao = v; prontas[v] ??= g.add(v === 'hoje' ? comoHoje() : v === 'piscina' ? comPiscina() : semPiscina()).children.at(-1); for (const [k, q] of Object.entries(prontas)) q.visible = k === v; } };
+    mostrar(v) { versao = v; prontas[v] ??= g.add(v === 'hoje' ? comoHoje() : v === 'piscina' ? comPiscina() : v === 'jacuzzi' ? comJacuzzi() : semPiscina()).children.at(-1); for (const [k, q] of Object.entries(prontas)) q.visible = k === v; } };
 }
