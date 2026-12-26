@@ -87,11 +87,17 @@ function muro(g, pts, topo, esp, m, tampa) {
   for (let s = 1; s < pts.length; s++) { const p = emPassos([pts[s - 1], pts[s]], .8); for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], c = Math.hypot(b[0] - a[0], b[1] - a[1]) + .02, y = (topo(...a) + topo(...b)) / 2, pe = Math.min(altura(...a), altura(...b), altura(a[0], a[1] - .5), altura(b[0], b[1] - .5)) - .3, poe = (al, e, yy, mt) => { const q = caixa(c, al, e, mt, (a[0] + b[0]) / 2, yy, (a[1] + b[1]) / 2); q.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); g.add(q); }; poe(y - pe, esp, (y + pe) / 2, m); if (tampa) poe(.09, esp + .08, y + .02, tampa); } }
 }
 const losango = (x, y, z, t = .035) => { const q = malha(new T.OctahedronGeometry(t, 0).scale(1, 2.1, .5), mFerrugem); q.position.set(x, y, z); return q; };
+// Voluta em S entre duas barras (IMG_6642 e IMG_6656): enrola em cima junto de uma barra e embaixo junto da outra. Espelhada a cada vão, forma os corações
+function voluta(g, a, b, y0, y1, vira) {
+  const c = Math.hypot(b[0] - a[0], b[1] - a[1]), q = c * .25, p = [], meia = (cu, cy, s) => { for (let k = 0; k <= 7; k++) { const t = (-60 + k * 38) * Math.PI / 180, e = q * (.45 + .55 * k / 7); p.push([cu + s * Math.cos(t) * e, cy + s * Math.sin(t) * e]); } };
+  meia(q, y1 - q, 1); const n = p.length; meia(c - q, y0 + q, -1); const pts = [...p.slice(0, n), ...p.slice(n).reverse()].map(([u, y]) => { const t = (vira ? c - u : u) / c; return new T.Vector3(a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t); });
+  g.add(malha(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 22, .006, 4), mFerrugem));
+}
 // Gradil antigo de ferro, com pontas de lança e volutas
 function gradil(g, pts, pe, h = 1, passo = .15) {
   for (let s = 1; s < pts.length; s++) {
     const [a, b] = [pts[s - 1], pts[s]], c = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(c / passo), giro = -Math.atan2(b[1] - a[1], b[0] - a[0]), P = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-    for (let i = 0; i <= n; i++) { const [x, z] = P(i / n), y = pe(x, z), m = i % 12 === 0; g.add(caixa(m ? .05 : .016, h + (m ? .1 : 0), m ? .05 : .016, mFerrugem, x, y + h / 2, z)); if (!m) { const l = losango(x, y + h + .04, z); l.rotation.y = giro; g.add(l); } if (i % 4 === 2) { const v = malha(new T.TorusGeometry(.055, .009, 4, 10), mFerrugem); v.position.set(x, y + h * .68, z); v.rotation.y = giro; g.add(v); } }
+    for (let i = 0; i <= n; i++) { const [x, z] = P(i / n), y = pe(x, z), m = i % 12 === 0; g.add(caixa(m ? .05 : .016, h + (m ? .1 : 0), m ? .05 : .016, mFerrugem, x, y + h / 2, z)); if (!m) { const l = losango(x, y + h + .04, z); l.rotation.y = giro; g.add(l); } if (i < n) voluta(g, P(i / n), P((i + 1) / n), y + h * .56, y + h * .82, i % 2); }
     for (let k = 0; k < Math.ceil(c / 1.8); k++) { const q = Math.ceil(c / 1.8), p0 = P(k / q), p1 = P((k + 1) / q); for (const y of [.08, h * .52, h - .06]) g.add(barra([p0[0], pe(...p0) + y, p0[1]], [p1[0], pe(...p1) + y, p1[1]], .022, mFerrugem)); }
   }
 }
@@ -161,7 +167,7 @@ function permanente() {
   g.add(caixa(.34, 1.5, .34, mVelho, -16.5, 14.1, 138.8));
   // portãozinho de ferro com volutas, pilar antigo e mureta clara até o anexo novo
   const X = 5, z0 = EIXO - .5, z1 = EIXO + .5, y = altura(X, EIXO); for (const z of [z0, z1]) g.add(caixa(.06, 2.1, .06, mFerrugem, X, y + 1, z)); for (const h of [.06, .82, 1.72]) g.add(barra([X, y + h, z0], [X, y + h, z1], .035, mFerrugem));
-  for (let i = 1; i < 8; i++) { const z = z0 + (z1 - z0) * i / 8; g.add(caixa(.016, 1.75, .016, mFerrugem, X, y + .9, z)); const l = losango(X, y + 1.83, z, .045); l.rotation.y = Math.PI / 2; g.add(l); if (i % 2) for (const h of [1.18, 1.38, 1.6]) { const v = malha(new T.TorusGeometry(.06, .009, 4, 12).rotateY(Math.PI / 2), mFerrugem); v.position.set(X, y + h, z); g.add(v); } } for (let i = 0; i < 11; i++) { const z = z0 + (z1 - z0) * (i + .5) / 11; g.add(caixa(.012, .8, .012, mFerrugem, X, y + .42, z)); const l = losango(X, y + .88, z, .03); l.rotation.y = Math.PI / 2; g.add(l); }
+  for (let i = 1; i < 8; i++) { const z = z0 + (z1 - z0) * i / 8; g.add(caixa(.016, 1.75, .016, mFerrugem, X, y + .9, z)); const l = losango(X, y + 1.83, z, .045); l.rotation.y = Math.PI / 2; g.add(l); } for (let i = 0; i < 8; i++) voluta(g, [X, z0 + (z1 - z0) * i / 8], [X, z0 + (z1 - z0) * (i + 1) / 8], y + 1.14, y + 1.5, i % 2); for (let i = 0; i < 11; i++) { const z = z0 + (z1 - z0) * (i + .5) / 11; g.add(caixa(.012, .8, .012, mFerrugem, X, y + .42, z)); const l = losango(X, y + .88, z, .03); l.rotation.y = Math.PI / 2; g.add(l); }
   // ao norte do portãozinho: pilar rosado em degrau e muro velho escuro com plantas; ao sul: a mureta clara do anexo novo; soleira de tijolo
   const rosa = mat({ map: rep(reboco(), .4, .8), color: 0xc48f86 }); g.add(caixa(.42, 1.75, .5, rosa, X, y + .6, z0 - .3), caixa(.36, 1.35, .5, rosa, X, y + .4, z0 - .75), caixa(.3, 1.5, .6, mVelho, X, y + .45, z0 - 1.25), caixa(.36, .07, .65, M.cimento, X, y + 1.23, z0 - 1.25));
   g.add(parede([[z1 + .05, y - .3], [125.95, y - .3], [125.95, y + 2.1], [122.65, y + 1.15], [z1 + .05, y + 1.05]], [], PINTURA, 'z', X, .22), caixa(.5, 1.05, 1.1, PINTURA, X + .3, y + .3, z1 + .6)); for (let i = 0; i < 9; i++) g.add(caixa(.24, .07, .1, liso(0xa8614a), X + .12, y + .03, z0 + .06 + i * .11));
