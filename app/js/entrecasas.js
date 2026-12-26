@@ -298,14 +298,14 @@ function comJacuzzi() {
   const g = new T.Group(), Y = TERRACO, J = JAC, r = sorte(91), borda = BANCO.length, z1 = 126.8; comRampa(g);
   // mureta-banco de 43 cm na borda do terraço, que abraça a roda de fogo; o assento é de madeira na roda
   const topo = () => Y + .43; muro(g, BANCO.slice(0, 4), topo, .3, mPedra, M.cimento); muro(g, BANCO.slice(3, 12), topo, .36, mPedra, mTabua); muro(g, BANCO.slice(11, borda), topo, .3, mPedra, M.cimento);
-  guarda(g, BANCO, Y + .47, .92); // guarda-corpo de barras verticais sobre a mureta, a pedido do dono: 1,39 m acima do piso, encosto de quem senta na roda
+  guarda(g, [...BANCO.slice(0, 2), [RODA.x - 1.6, 123.6], ...arco(1.86), [RODA.x + 1.6, 123.6], ...BANCO.slice(13)], Y + .47, .92); // guarda-corpo de barras verticais sobre a mureta, a pedido do dono: 1,39 m acima do piso, encosto de quem senta na roda
   const piso = [...BANCO, [-3.25, 126.27], [-3.45, 127.05], [-15.75, 127.05]], buraco = ret(J.x - J.m, J.z - J.m, J.x + J.m, J.z + J.m);
   g.add(tapete(piso, liso(0x6f7f3a), { y: Y + .012, furo: buraco })); for (const [k, a, b] of [[71, -15.2, -12], [72, -12, -9.1]]) espalhar(g, ret(a, 123.85, b, 126.95), 480, k, { alto: .075, folha: 0, y: Y, fora: (x, z) => Math.hypot(x - RODA.x, z - RODA.z) < 1.45 || x < -11.6 - (z - 119.5) * .507 });
   // jardim em declive entre o terraço e o gramado do meio: moitas junto da mureta, forrações floridas embaixo
   const naRoda = (x, z) => Math.hypot(x - RODA.x, z - RODA.z) < 1.95; espalhar(g, [[-13.9, 123.4], [-13.4, 122.5], [-5, 122.5], [-4.75, 123.4]], 150, 62, { alto: .4, folha: .85, floridas: .35, flores: [0xf4f0e6, 0x8b5fb0], fora: naRoda }); espalhar(g, [[-13.4, 122.5], [-13.1, 121.95], [-5.7, 121.95], [-5.3, 122.5]], 150, 61, { alto: .24, folha: .8, floridas: .6, flores: FLORES, fora: naRoda });
   for (let i = 0; i < 9; i++) { const x = -13 + i * .9 + r() * .4, z = 122.1 + r() * 1; if (naRoda(x, z)) continue; const q = malha(new T.DodecahedronGeometry(.15 + r() * .14, 0).scale(1.3, .75, 1), mVelho); q.position.set(x, altura(x, z) + .04, z); q.rotation.y = r() * 6; g.add(q); }
   // gramado do meio: entrada pela rampa, passos de pedra e o varal de roupa
-  for (let i = 0; i < 6; i++) { const x = -5.5 - i * .6, z = 121.95 - Math.min(i, 3) * .12, q = OBJ.lajota(); q.position.set(x, altura(x, z) + .025, z); g.add(q); }
+  for (let i = 0; i < 6; i++) { const x = -5.5 - i * .6, z = 121.95 - Math.min(i, 2) * .1, q = OBJ.lajota(); q.position.set(x, altura(x, z) + .025, z); g.add(q); }
   { const V = [[-11.9, 121.4], [-7.2, 121.4]], y = MEIO + 1.75, cores = [0xf4f0e6, 0x9cc3cf, 0xf4f0e6, 0xd98f6c, 0x6f8fae, 0xf0dca0, 0xf4f0e6]; for (const [x, z] of V) g.add(tubo(x, MEIO - .3, z, .05, 2.1, M.viga), caixa(.07, .07, 1, M.viga, x, y, z)); for (const d of [-.42, 0, .42]) g.add(barra([V[0][0], y + .04, V[0][1] + d], [V[1][0], y + .04, V[1][1] + d], .012, M.branco));
     cores.forEach((c, i) => { const l = i % 3 ? .42 : .85, h = i % 3 ? .55 : 1.05, q = caixa(l, h, .015, liso(c), -11.4 + i * .62, y + .03 - h / 2, 121.4 + [-.42, 0, .42][i % 3]); q.rotation.x = .04 * (i % 2 ? 1 : -1); g.add(q); }); }
   espalhar(g, [[-12.6, 120.85], [-6.3, 120.85], [-6.6, 121.1], [-12.7, 121.1]], 80, 66, { alto: .3, folha: .8, floridas: .5, flores: FLORES, y: MEIO });
