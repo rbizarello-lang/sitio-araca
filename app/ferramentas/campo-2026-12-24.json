@@ -92,7 +92,6 @@
   {"id": "c40", "tipo": "patio", "nome": "Grama do pasto", "piso_de": "gramado", "pts": [[-46, 125], [-23.4, 122], [-21, 148], [-45, 149]], "notas": "Pasto rente, comido pelas ovelhas. Visto em 24/12/2026."},
   {"id": "c41", "tipo": "muro", "nome": "Beirada de tijolo", "estilo": "tijolo", "altura": 0.14, "pts": [[9.7, 130.6], [9.7, 125.4], [9.2, 124.0], [7.8, 123.2], [6.6, 123.2]], "notas": "Fiada de tijolo ao pé da construção branca e em volta do canteiro de brita."},
   {"id": "c42", "tipo": "patio", "nome": "Canteiro de brita", "piso_de": "brita", "pts": [[9.5, 125.2], [9.0, 124.1], [7.8, 123.4], [5.6, 123.4], [5.6, 125.2]]},
-  {"id": "c43", "tipo": "cerca", "nome": "Cercado do galpão", "estilo": "tela", "pts": [[10.0, 85.8], [13.0, 85.8], [13.6, 81.4], [10.4, 80.6]], "notas": "Cercado de tela com mourões grossos ao lado do galpão. Visto em 24/12/2026."},
   {"id": "c44", "tipo": "cerca", "nome": "Portãozinho da casa antiga", "estilo": "tela", "pts": [[6.0, 122.6], [6.0, 120.6], [6.6, 118.6]]},
   {"id": "c45", "tipo": "patio", "nome": "Beira do tanque", "piso_de": "gramado", "pts": [[15, 71], [27, 71], [27, 79], [31.5, 88.6], [30, 90.6], [15.8, 91.4]]},
   {"id": "c46", "tipo": "patio", "nome": "Terreiro da varanda", "piso_de": "terra", "pts": [[-7, 92.6], [-19, 98.6], [-18.4, 99.4], [-10.5, 103.8], [-7, 105]]},
