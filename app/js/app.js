@@ -78,7 +78,7 @@ function refazerObras() {
 
 // ---------- entre as casas: hoje, proposta, com piscina ----------
 function trocarVersao(v, calado) {
-  if (entre.versao === v) return; B.moldarBase(VERSOES[v].chao); B.moldarTerreno([]); entre.mostrar(v); plantas.semCapim.set(...(v === 'hoje' ? [0, 0, 0, 0] : [-14, 120.4, 3.4, 127])); chaoAntes = null; refazerObras(); // o que a pessoa incluiu volta por cima do chão novo
+  if (entre.versao === v) return; B.moldarBase(VERSOES[v].chao); B.moldarTerreno([]); entre.mostrar(v); plantas.semCapim.set(...(v === 'hoje' ? [0, 0, 0, 0] : [-14, 120.4, 3.4, 127])); plantas.semCapim2.set(...(v === 'hoje' ? [0, 0, 0, 0] : [-1.6, 140.6, 11.9, 146.7])); chaoAntes = null; refazerObras(); // o que a pessoa incluiu volta por cima do chão novo
   document.querySelectorAll('#versoes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); if (!calado) { escolhido = null; destacar(); dica(VERSOES[v].texto); }
 }
 document.querySelectorAll('#versoes button').forEach(b => b.onclick = () => trocarVersao(b.dataset.v));

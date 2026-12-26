@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { altura, aoLongo, comprimento, sorte, dentro, noPerfil } from './base.js';
-import { capim, folhas, lajota, pedra, tijolo, tabuas, reboco } from './texturas.js';
+import { capim, folhas, intertravado, lajota, pedra, tijolo, tabuas, reboco } from './texturas.js';
 import { M, PINTURA, parede, mat, rep, liso, caixa, malha, barra, OBJ } from './atual.js';
 import { malhaAgua, materialAgua } from './terreno.js';
 
@@ -30,9 +30,9 @@ const ANTIGA = { pts: ret(ESCADA.x0 - .1, 119, ESCADA.x1 + .1, 122.9), perfil: [
 export const VERSOES = {
   hoje: { nome: 'Hoje', texto: 'Como está nas fotos de 25 de dezembro de 2026. Tamanhos e desníveis são estimados.', chao: [], mudas: [
     [-14.2, 123.6, 3.6, 1.9, 'bananeira', 1], [-13.4, 121.9, 3.2, 1.8, 'bananeira', 4], [-7.6, 120.3, 1.7, 1.5, 'arbusto', 2], [-10.8, 120.4, 1.3, 1, 'arbusto', 5], [-12.6, 124.8, 1.2, .8, 'arbusto', 3], [-1.4, 121.8, 1.6, .9, 'arbusto', 0], [-13.7, 125.6, 1.5, .9, 'arbusto', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1]] },
-  proposta: { nome: 'Sem piscina', texto: 'Sugestão: terreno limpo em dois patamares, escada ligando as casas e árvores nativas. Não é projeto.', chao: [BAIXO, { pts: ALTO, perfil: plano(PISO - .06), borda: .05 }, ANTIGA, { pts: [[-5.6, -.9], [4.9, -.9], [4.9, .85], [-5.6, .85]].map(([x, l]) => [x, eixo(x) + l]), perfil: plano(11.32), borda: .1 }], mudas: [
+  proposta: { nome: 'Sem piscina', texto: 'Sugestão: terreno limpo em dois patamares, escada ligando as casas e árvores nativas. Na frente, piso intertravado e pergolado de alumínio. Não é projeto.', chao: [BAIXO, { pts: ALTO, perfil: plano(PISO - .06), borda: .05 }, ANTIGA, { pts: [[-5.6, -.9], [4.9, -.9], [4.9, .85], [-5.6, .85]].map(([x, l]) => [x, eixo(x) + l]), perfil: plano(11.32), borda: .1 }], mudas: [
     [-11.9, 125.0, 4.2, 1.7, 'jabuticabeira', 1], [-7.4, 124.6, 3.6, 1.5, 'araca', 3], [-10.6, 121.5, 4.4, 1.9, 'pitangueira', 2], [-6.8, 121.3, 3.4, 1.5, 'goiaba-serrana', 5], [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1]] },
-  piscina: { nome: 'Com piscina', texto: 'Sugestão em três níveis: casa, piscina 1,2 m abaixo e casa antiga 1,4 m abaixo dela. A rampa em S já começada na obra continua até os dois degraus antigos, que ficam. Precisa de medição, projeto e sondagem do solo.', chao: [
+  piscina: { nome: 'Com piscina', texto: 'Sugestão em três níveis: casa, piscina 1,2 m abaixo e casa antiga 1,4 m abaixo dela. A rampa em S já começada na obra continua até os dois degraus antigos, que ficam. Na frente, piso intertravado e pergolado de alumínio. Precisa de medição, projeto e sondagem do solo.', chao: [
     faixa(-15.7, -3.3, 126.4, 127, 13.55), faixa(-15.5, -3.3, 125.8, 126.4, 13.15), { pts: NIVEL, perfil: plano(MEIO - .06), borda: .05 }, faixa(-12.3, -6.05, 119.4, 120.7, 12, 12.3),
     { pts: [[-5.7, 119.4], [-4.4, 119.4], [-4.4, 120.9], [-3.8, 121.4], [-2.1, 122.2], [-1.5, 123], [-3.1, 122.9], [-4.7, 122.2], [-5.7, 121.1]], perfil: plano(11.6), borda: .05 }, { pts: [[-2.6, 122.5], [-.2, 122.7], [-.2, 123.8], [-1.5, 124.5], [-2.25, 124.3], [-2.3, 123.4]], perfil: plano(12.3), borda: .05 }, { pts: ret(PISCINA.x0 - .3, PISCINA.z0 - .3, PISCINA.x1 + .3, PISCINA.z1 + .3), perfil: plano(MEIO - 1.6), borda: .05 }], mudas: [
     [-14.6, 121.9, 3.2, 1.1, 'jabuticabeira', 1], [-20.2, 124.2, 8.5, 2.9, 'ipe-amarelo', 1], [2.6, 123.2, 5, 2.6, 'butia-yatay', 1], [-2.75, 124.85, 2.4, .9, 'pitangueira', 2]] },
@@ -198,6 +198,17 @@ function comoHoje() {
 }
 
 // ---------- propostas ----------
+// Frente da casa: piso intertravado no lugar da brita e pergolado de alumínio (pedido do dono em 26/12/2026). Tamanho, cor e posição são sugestão
+const FRENTE = [[-1.6, 141.5], [1.6, 141.5], [1.6, 140.6], [9.2, 140.6], [11.7, 141.8], [11.9, 146.7], [7.6, 146.3], [3.4, 145.4], [-1.6, 144.8]];
+const PERGOLA = { x0: 3.2, x1: 8.8, z0: 140.7, z1: 145.7, y: 16.75 };
+function frente(g) {
+  const alu = liso(0x4a4d50, { roughness: .38, metalness: .55 }), { x0, x1, z0, z1, y } = PERGOLA, guia = [...FRENTE, FRENTE[0]];
+  g.add(tapete(FRENTE, mat({ map: intertravado(), roughness: .85 }), { dy: .07, esc: .8 }));
+  for (let i = 1; i < guia.length; i++) { const p = emPassos([guia[i - 1], guia[i]], .8); for (let k = 1; k < p.length; k++) g.add(barra([p[k - 1][0], altura(...p[k - 1]) + .05, p[k - 1][1]], [p[k][0], altura(...p[k]) + .05, p[k][1]], .1, M.cimento)); } // guia de concreto
+  for (const x of [x0, x1]) for (const z of [z0, z1]) { const b = altura(x, z); g.add(caixa(.12, y - b + .1, .12, alu, x, (y + b - .1) / 2, z), caixa(.24, .03, .24, alu, x, b + .09, z)); }
+  for (const z of [z0, z1]) g.add(caixa(x1 - x0 + .12, .2, .08, alu, (x0 + x1) / 2, y, z)); for (const x of [x0, (x0 + x1) / 2, x1]) g.add(caixa(.08, .2, z1 - z0 + .12, alu, x, y, (z0 + z1) / 2));
+  const n = Math.round((z1 - z0) / .24); for (let i = 1; i < n; i++) { const q = caixa(x1 - x0, .15, .035, alu, (x0 + x1) / 2, y + .02, z0 + (z1 - z0) * i / n); q.rotation.x = .5; g.add(q); } // lâminas inclinadas
+}
 function semPiscina() {
   const g = new T.Group(), Y = PISO, E = ESCADA;
   const calcada = caixa(6, .4, 1.2, [0, 1, 2, 3, 4, 5].map(i => i === 2 ? mat({ map: rep(lajota(), 5, 1), roughness: .5 }) : M.concreto), .3, 13.88, 127.6); g.add(calcada); // a calçada de lajota segue até o anexo novo
@@ -217,7 +228,7 @@ function semPiscina() {
   // encosta plantada abaixo da varanda e canteiro ao pé da casa antiga
   espalhar(g, [[-2.9, 121.2], [3, 121.5], [1.8, 123], [-2.9, 123]], 150, 12, { alto: .6, folha: .85, flores: [0xf0c53a, 0xf4f0e6, 0xd8452f] });
   for (const [x, z] of [[-5.3, 119.6], [1.2, 121.7], [4.3, 122.8]]) { const b = altura(x, z); g.add(caixa(.08, .6, .08, M.preto, x, b + .3, z), caixa(.1, .1, .1, M.branco, x, b + .55, z)); } // balizadores
-  return fundir(g);
+  frente(g); return fundir(g);
 }
 // Rampa curva de concreto: passa pelos pontos do eixo, com corpo cheio até a base e guia baixa nas bordas
 function eixoCurvo(pts, n = 72) {
@@ -257,7 +268,7 @@ function comPiscina() {
   for (const [x, z, y] of [[-1, 126.6, 13.4], [-.7, 124.2, 13]]) g.add(caixa(.13, 16.2 - y, .13, M.preto, x, (16.2 + y) / 2, z), caixa(4.6, .16, .1, M.preto, 1, 16.2, z)); for (let i = 0; i <= 11; i++) g.add(caixa(.06, .12, 3.5, mTabua, -1.2 + i * .4, 16.33, 125.4));
   const me = OBJ.mesa(); me.position.set(1.7, noCurvo(1.7, 125.3) + .02, 125.3); me.rotation.y = .1; g.add(me);
   for (const [x, z] of [[-4.2, 119.7], [-3.4, 121.2], [4.2, 119.7]]) { const b = altura(x, z); g.add(caixa(.08, .6, .08, M.preto, x, b + .3, z), caixa(.1, .1, .1, M.branco, x, b + .55, z)); }
-  const s = fundir(g); s.add(agua); s.userData.agua = [agua]; return s;
+  frente(g); const s = fundir(g); s.add(agua); s.userData.agua = [agua]; return s;
 }
 
 export function criarEntreCasas(cena) { // cada versão é montada na primeira vez em que aparece, com o chão dela já no lugar
