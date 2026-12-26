@@ -235,18 +235,17 @@ function comPiscina() {
   const g = new T.Group(), P = PISCINA, Y = MEIO, furo = ret(P.x0, P.z0, P.x1, P.z1), flores = [0xe98bb0, 0xf4f0e6, 0x8b5fb0, 0xf0c53a], tampa = M.cimento, conc = mat({ color: 0xd3c2a8, map: null });
   // a rampa em S: o trecho que já existe, limpo, e a continuação até o caminho antigo
   pisoCurvo(g, conc); const S = eixoCurvo(S_NOVO); fita(g, S, LR, 11.1, conc, mPedra, (q, l) => q.x < -1.7 && !(l < 0 && q.x > -3.2)); degraus(g);
-  g.add(laje([[-3.15, 123.05], [-2.25, 123.45], [-2.3, 124.1], [-1.6, 124.1], [-1.3, 123.6], [-1.6, 123.1], [-2.6, 122.7]], Y + .03, .5, conc)); // soleira do portão
+  g.add(laje([[-3.15, 123.05], [-2.25, 123.45], [-2.3, 124.1], [-1.6, 124.1], [-1.3, 123.6], [-1.6, 123.1], [-2.6, 122.7]], Y + .03, .5, conc)); // passagem da rampa para a piscina
   // da casa para a piscina: três muretas de 40 cm com canteiros, sem muro alto
   for (const [z, y] of [[126.95, 13.93], [126.4, 13.57], [125.8, 13.17]]) muro(g, [[-15.6 + (126.95 - z) * .35, z], [-3.3, z]], () => y, .2, mPedra, tampa);
   for (const [z0, z1, y, k] of [[126.5, 126.85, 13.5, 0], [125.9, 126.3, 13.1, 1]]) espalhar(g, ret(-15.2, z0, -3.4, z1), 104, 61 + k, { alto: .34, folha: .8, floridas: .45, flores, y });
   // nível da piscina
-  g.add(laje(NIVEL, Y + .02, .14, mPiso, furo)); muro(g, [[-12.85, 120.7], [-6, 120.7], [-5.75, 121.2], [-4.8, 122.3], [-3.15, 123.05]], () => Y + .02, .16, mPedra, tampa);
+  g.add(laje(NIVEL, Y + .02, .14, mPiso, furo));
+  // sem grade, a pedido do dono (26/12/2026): só uma mureta de 45 cm na borda de baixo, onde há desnível
+  muro(g, [[-12.85, 120.7], [-6, 120.7], [-5.75, 121.2], [-4.8, 122.3], [-3.15, 123.05]], () => Y + .43, .2, mPedra, tampa);
   const cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2, lx = P.x1 - P.x0, lz = P.z1 - P.z0, yf = Y - P.fundo; g.add(caixa(lx + .3, .1, lz + .3, mAzul, cx, yf - .05, cz)); for (const s of [-1, 1]) g.add(caixa(lx + .3, P.fundo, .15, mAzul, cx, Y - P.fundo / 2, cz + s * (lz / 2 + .075)), caixa(.15, P.fundo, lz, mAzul, cx + s * (lx / 2 + .075), Y - P.fundo / 2, cz), caixa(lx + .6, .06, .3, tampa, cx, Y + .05, cz + s * (lz / 2 + .15)), caixa(.3, .06, lz, tampa, cx + s * (lx / 2 + .15), Y + .05, cz));
   for (let i = 0; i < 4; i++) g.add(caixa(.34, .28 * (4 - i), 1.3, mAzul, P.x1 - .17 - i * .34, yf + .14 * (4 - i), P.z1 - .75));
   const mA = materialAgua(0x49b3c9); mA.opacity = .62; const agua = malhaAgua(furo, mA); agua.position.y = Y - .12;
-  // fechamento com portão; a oeste, o gradil que já existe
-  const c = 1.1; guarda(g, [[-12.8, 120.73], [-6, 120.73], [-5.78, 121.23], [-4.83, 122.33], [-3.2, 123.07]], Y + .04, c); guarda(g, [[-2.28, 123.48], [-2.33, 124.07], [-3.33, 124.27], [-3.33, 125.65]], Y + .04, c); guarda(g, [[-3.33, 125.65], [-15.1, 125.65]], Y + .04, 1.5); // mais alta junto dos canteiros, que servem de degrau
-  const pt = new T.Group(); for (const y of [.08, c - .05]) pt.add(barra([0, y, 0], [.95, y, 0], .04, M.preto)); for (let i = 0; i <= 8; i++) pt.add(caixa(i % 8 ? .018 : .05, c, i % 8 ? .018 : .05, M.preto, i * .119, c / 2, 0)); pt.position.set(-3.2, Y + .06, 123.07); pt.rotation.y = -1.25; g.add(pt);
   for (const x of [-11.3, -9.1]) { const q = new T.Group(), enc = caixa(.6, .05, .7, mTabua, 0, .5, -.72); enc.rotation.x = .65; q.add(caixa(.6, .05, 1.35, mTabua, 0, .3, .28), enc); for (const s of [-1, 1]) for (const z of [-.3, .8]) q.add(caixa(.05, .3, .05, mTabua, s * .25, .15, z)); q.position.set(x, Y + .02, 121.45); q.rotation.y = -Math.PI / 2; g.add(q); }
   const om = malha(new T.ConeGeometry(1.1, .36, 8, 1, true), liso(0xf1ead9, { side: T.DoubleSide })); om.position.set(-4.35, Y + 2.3, 124.9); g.add(om, tubo(-4.35, Y, 124.9, .03, 2.35, M.viga));
   // canteiros: talude até o muro do beco, a baía do S e a encosta entre a rampa e a mureta do caminho, com o butiá no lugar
