@@ -11,6 +11,11 @@ fonte não vira "medida". Célula fora do fecho dos pontos usados fica sem dado.
 O exagero vertical multiplica só o relevo.
 Volume e declividade leem o Z anterior a esse fator.
 
+A planta e as opções são conferidas antes da conta (validacao.py). Se nenhuma
+célula ficar com terreno, o programa para e diz quais cotas faltam.
+Para ver só o diagnóstico, sem imagem e sem forge3d:
+    python sitio_forge3d.py sitio-araca-dados.json --conferir
+
 forge3d entra só na hora de gravar o JPEG. Sem esse pacote, a geometria, a
 faixa e o registo continuam importáveis.
 """
@@ -24,6 +29,8 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+from validacao import FONTES_CONHECIDAS, DadosInvalidos, eh_numero, exigir_positivo, validar_planta
 
 RAIZ = Path(__file__).resolve().parent
 VISTAS_PATH = RAIZ / "vistas.json"
@@ -43,6 +50,10 @@ FONTES_NEGRITO = [
     "arialbd.ttf",
     "Helvetica.ttc",
 ]
+
+
+class TerrenoVazio(DadosInvalidos):
+    """Nenhuma célula da grade recebeu cota."""
 
 
 def carregar_vistas(caminho=None):
@@ -216,9 +227,13 @@ def malha_de_pontos(pontos_xy, z, X, Y):
 
 def grade_da_imagem(largura_px, altura_px, escala, resolucao):
     """Célula em metros. O índice da grade segue pixel × escala, no plano da planta."""
+    resolucao = exigir_positivo("resolucao", resolucao)
+    escala = exigir_positivo("escala", escala)
     k = resolucao / escala
     nx = int(round(largura_px / k))
     ny = int(round(altura_px / k))
+    if nx < 2 or ny < 2:
+        raise DadosInvalidos(f"resolucao de {resolucao:g} m é grande demais: a grade ficaria com {nx} x {ny} células")
     xs = (np.arange(nx) + 0.5) * resolucao
     ys = (np.arange(ny) + 0.5) * resolucao
     X, Y = np.meshgrid(xs, ys)
@@ -234,6 +249,8 @@ def superficie_das_cotas(cotas, escala, X, Y, usar_estimadas=False):
     medidas, anotacoes = separar_cotas(cotas, usar_estimadas=usar_estimadas)
     if not medidas:
         return np.full(X.shape, np.nan), anotacoes
+    # Em ponto repetido fica o primeiro da lista: a medida vem antes da estimada.
+    medidas = sorted(medidas, key=lambda c: c.get("fonte") != "medida")
     xy = np.array([[float(c["x"]) * escala, float(c["y"]) * escala] for c in medidas], dtype=float)
     z = np.array([float(c["z"]) for c in medidas], dtype=float)
     # Repetição de XY: o ponto que sobra continua anotado, sem virar medida nova.
@@ -252,7 +269,7 @@ def superficie_das_cotas(cotas, escala, X, Y, usar_estimadas=False):
     return malha_de_pontos(xy, z, X, Y), anotacoes
 
 
-def linhas_faixa(nome, local, data, hora, exagero, resolucao, n_estimada, n_sem_fonte, usar_estimadas=False):
+def linhas_faixa(nome, local, data, hora, exagero, resolucao, n_estimada, n_sem_fonte, usar_estimadas=False, n_sem_nivel=0):
     """Faixa do quadro. Não afirma o texto lido nos JPEG antigos."""
     titulo = (nome or "Sítio") + (", " + local if local else "")
     linhas = [
@@ -270,6 +287,9 @@ def linhas_faixa(nome, local, data, hora, exagero, resolucao, n_estimada, n_sem_
             linhas.append("Relevo ainda estimado.")
         if n_sem_fonte:
             linhas.append("Cotas sem fonte ficam fora da superfície.")
+    if n_sem_nivel:
+        nome_acude = "açude" if n_sem_nivel == 1 else "açudes"
+        linhas.append(f"{n_sem_nivel} {nome_acude} sem nível informado: espelho não desenhado.")
     return linhas
 
 
@@ -364,36 +384,27 @@ def mascara_poligono(pts, k, ny, nx):
 
 
 def distancia_ate(mask, res):
-    """Distância, em metros, até a célula mais próxima em que a máscara é verdadeira."""
-    positivo = (np.asarray(mask) > 0).astype(np.uint8)
-    try:
-        import cv2
-        return cv2.distanceTransform(1 - positivo, cv2.DIST_L2, 5) * res
-    except ImportError:
-        return _chamfer(positivo) * res
+    """Distância euclidiana, em metros, até a célula mais próxima em que a máscara é verdadeira.
 
-
-def _chamfer(mask):
-    inf = 1e6
-    d = np.where(mask > 0, 0.0, inf)
-    ny, nx = d.shape
-    for i in range(ny):
-        for j in range(nx):
-            v = d[i, j]
-            if i:
-                v = min(v, d[i - 1, j] + 1)
-            if j:
-                v = min(v, d[i, j - 1] + 1)
-            d[i, j] = v
-    for i in range(ny - 1, -1, -1):
-        for j in range(nx - 1, -1, -1):
-            v = d[i, j]
-            if i + 1 < ny:
-                v = min(v, d[i + 1, j] + 1)
-            if j + 1 < nx:
-                v = min(v, d[i, j + 1] + 1)
-            d[i, j] = v
-    return d
+    Conta exata entre centros de célula, só com numpy: o resultado não muda com
+    o que estiver instalado. Sem nenhuma célula verdadeira, a distância é infinita.
+    """
+    positivo = np.asarray(mask) > 0
+    ny, nx = positivo.shape
+    # Primeiro a distância dentro de cada coluna; depois o menor valor ao longo da linha.
+    coluna = np.where(positivo, 0.0, np.inf)
+    for i in range(1, ny):
+        coluna[i] = np.minimum(coluna[i], coluna[i - 1] + 1)
+    for i in range(ny - 2, -1, -1):
+        coluna[i] = np.minimum(coluna[i], coluna[i + 1] + 1)
+    d2 = coluna ** 2
+    base = d2.copy()
+    for passo in range(1, nx):
+        if passo * passo >= d2.max():
+            break
+        np.minimum(d2[:, passo:], base[:, :-passo] + passo * passo, out=d2[:, passo:])
+        np.minimum(d2[:, :-passo], base[:, passo:] + passo * passo, out=d2[:, :-passo])
+    return np.sqrt(d2) * res
 
 
 def _amostra(Z, px, py, resolucao, escala):
@@ -404,8 +415,69 @@ def _amostra(Z, px, py, resolucao, escala):
     return Z[i, j]
 
 
+def acudes_sem_nivel(st):
+    return [
+        {"id": it.get("id"), "nome": it.get("nome"), "prof": it.get("prof")}
+        for it in st.get("itens") or []
+        if it.get("tipo") == "acude" and it.get("nivel") in (None, "")
+    ]
+
+
+def diagnostico(st):
+    """O que a planta tem e o que falta. Só conta e lista; não deduz nível, fundo nem cota."""
+    cotas = st.get("cotas") or []
+    fontes = [c.get("fonte") for c in cotas]
+    medidas, estimadas = fontes.count("medida"), fontes.count("estimada")
+    return {
+        "cotas": {"medidas": medidas, "estimadas": estimadas, "sem_fonte": len(cotas) - medidas - estimadas},
+        "fontes_nao_reconhecidas": sorted({str(f) for f in fontes if f and f not in FONTES_CONHECIDAS}),
+        "escala_m_por_px": st.get("escala"),
+        "escala_fonte": st.get("escalaFonte"),
+        "georef": st.get("georef"),
+        "acudes_sem_nivel": acudes_sem_nivel(st),
+    }
+
+
+def _contagem_de_cotas(c):
+    return f"{c['medidas']} medidas, {c['estimadas']} estimadas e {c['sem_fonte']} sem fonte"
+
+
+def texto_diagnostico(d):
+    linhas = [f"Cotas: {_contagem_de_cotas(d['cotas'])}."]
+    if d["fontes_nao_reconhecidas"]:
+        linhas.append("Fonte não reconhecida, tratada como sem fonte: " + ", ".join(d["fontes_nao_reconhecidas"]) + ".")
+    linhas.append(f"Escala: {d['escala_m_por_px']:g} m por pixel, fonte {d['escala_fonte'] or 'não informada'}.")
+    linhas.append("Georreferência: " + ("informada." if d["georef"] else "ausente."))
+    if d["acudes_sem_nivel"]:
+        nomes = ", ".join(str(a["nome"] or a["id"]) for a in d["acudes_sem_nivel"])
+        linhas.append(f"Sem nível, o espelho não é desenhado: {nomes}.")
+    return linhas
+
+
+def exigir_terreno(Z, cotas, usar_estimadas=False):
+    """Para com uma explicação quando nenhuma célula tem cota."""
+    if np.isfinite(Z).any():
+        return
+    contagem = diagnostico({"cotas": cotas})["cotas"]
+    usadas, _ = separar_cotas(cotas, usar_estimadas=usar_estimadas)
+    texto = f"Terreno vazio: a planta tem {_contagem_de_cotas(contagem)}. "
+    if len(usadas) < 3:
+        tipo = "cotas" if usar_estimadas else 'cotas com fonte "medida"'
+        texto += f"São precisas ao menos 3 {tipo}, fora de uma mesma linha, com x, y e z."
+        if not usar_estimadas and len(cotas) >= 3:
+            texto += " Para uma prévia com as estimadas, use --usar-estimadas; a faixa avisa que o relevo é estimado."
+    else:
+        texto += (
+            f"As {len(usadas)} cotas usadas não formam terreno: estão na mesma linha, repetidas, "
+            "fora da imagem ou juntas demais para a resolução."
+        )
+    raise TerrenoVazio(texto)
+
+
 def montar_modelo(st, resolucao, exagero, usar_estimadas=False):
     """Separa Z de terreno do volume de vista. Não inventa nível de açude."""
+    validar_planta(st)
+    exagero = exigir_positivo("exagero", exagero)
     W, H = st["img"]["w"], st["img"]["h"]
     esc = st["escala"]
     X, Y, k, nx, ny = grade_da_imagem(W, H, esc, resolucao)
@@ -594,9 +666,12 @@ def norte_do_arquivo(st):
 
 
 def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hora, quadros, blocos, saida, usar_estimadas=False):
+    modelo = montar_modelo(st, resolucao, exagero, usar_estimadas=usar_estimadas)
+    exigir_terreno(modelo["Z"], st.get("cotas") or [], usar_estimadas=usar_estimadas)
+    dados = diagnostico(st)
+    print("\n".join(texto_diagnostico(dados)))
     import forge3d as f3d
 
-    modelo = montar_modelo(st, resolucao, exagero, usar_estimadas=usar_estimadas)
     DSM = modelo["DSM"]
     nx, ny = modelo["nx"], modelo["ny"]
     img = Image.open(imagem).convert("RGB").resize((nx, ny), Image.Resampling.BOX)
@@ -649,7 +724,7 @@ def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hor
     n_sem = sum(1 for a in modelo["anotacoes"] if a["motivo"] == "sem fonte")
     linhas = linhas_faixa(
         st.get("nome"), st.get("local"), data, hora, exagero, resolucao, n_est, n_sem,
-        usar_estimadas=usar_estimadas,
+        usar_estimadas=usar_estimadas, n_sem_nivel=len(dados["acudes_sem_nivel"]),
     )
     if plano_fora:
         linhas.append(
@@ -662,6 +737,7 @@ def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hor
     destino.write_text(json.dumps({
         "nota": "Pontos fora da superfície. A fonte não foi alterada para medida.",
         "anotacoes": modelo["anotacoes"],
+        "diagnostico": dados,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     print("salvo em", saida)
     return modelo
@@ -694,20 +770,67 @@ def _compor_fundo(rgba, dep):
     return out
 
 
+def _positivo(converter):
+    def ler(texto):
+        try:
+            valor = converter(texto)
+        except ValueError:
+            valor = None
+        if not eh_numero(valor) or valor <= 0:
+            raise argparse.ArgumentTypeError(f"precisa ser um número maior que zero; veio {texto}")
+        return valor
+    return ler
+
+
+def _no_formato(formato, exemplo):
+    def ler(texto):
+        try:
+            datetime.datetime.strptime(texto, formato)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"use o formato {exemplo}; veio {texto}") from None
+        return texto
+    return ler
+
+
+def ler_planta(caminho):
+    try:
+        bruto = json.loads(Path(caminho).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise DadosInvalidos(f"arquivo da planta não encontrado: {caminho}") from None
+    except ValueError as exc:
+        raise DadosInvalidos(f"{caminho} não é um JSON válido em UTF-8: {exc}") from None
+    st = bruto.get("dados", bruto) if isinstance(bruto, dict) else bruto
+    validar_planta(st)
+    return st
+
+
+def conferir(st, resolucao, exagero, usar_estimadas=False):
+    """Diagnóstico no terminal, sem imagem e sem forge3d."""
+    print("\n".join(texto_diagnostico(diagnostico(st))))
+    Z = montar_modelo(st, resolucao, exagero, usar_estimadas=usar_estimadas)["Z"]
+    try:
+        exigir_terreno(Z, st.get("cotas") or [], usar_estimadas=usar_estimadas)
+    except TerrenoVazio as exc:
+        print(exc)
+        return
+    print(f"Terreno com cota em {np.isfinite(Z).mean():.0%} da grade, em células de {resolucao:g} m.")
+
+
 def main(argv=None):
     registo, por_nome = carregar_vistas()
     ap = argparse.ArgumentParser()
     ap.add_argument("dados")
-    ap.add_argument("imagem")
+    ap.add_argument("imagem", nargs="?", help="dispensável com --conferir")
+    ap.add_argument("--conferir", action="store_true", help="só confere a planta e mostra o que falta; não grava imagem")
     ap.add_argument("--vista", choices=sorted(por_nome), default="geral")
-    ap.add_argument("--largura", type=int, default=1080)
-    ap.add_argument("--altura", type=int, default=1350)
-    ap.add_argument("--resolucao", type=float, default=0.2, help="metros por célula do desenho, não acurácia")
-    ap.add_argument("--exagero", type=float, default=None, help="só do relevo; omissão usa 1,5, ou o fator gravado na vista")
-    ap.add_argument("--data", default="2026-09-28")
-    ap.add_argument("--hora", default="15:00", help="hora local (UTC-3)")
-    ap.add_argument("--quadros", type=int, default=96)
-    ap.add_argument("--blocos", type=int, default=2)
+    ap.add_argument("--largura", type=_positivo(int), default=1080)
+    ap.add_argument("--altura", type=_positivo(int), default=1350)
+    ap.add_argument("--resolucao", type=_positivo(float), default=0.2, help="metros por célula do desenho, não acurácia")
+    ap.add_argument("--exagero", type=_positivo(float), default=None, help="só do relevo; omissão usa 1,5, ou o fator gravado na vista")
+    ap.add_argument("--data", type=_no_formato("%Y-%m-%d", "2026-09-28"), default="2026-09-28")
+    ap.add_argument("--hora", type=_no_formato("%H:%M", "15:00"), default="15:00", help="hora local (UTC-3)")
+    ap.add_argument("--quadros", type=_positivo(int), default=96)
+    ap.add_argument("--blocos", type=_positivo(int), default=2)
     ap.add_argument("--saida", default="sitio-forge3d.jpg")
     ap.add_argument(
         "--usar-estimadas",
@@ -715,17 +838,23 @@ def main(argv=None):
         help="inclui cota estimada e cota sem fonte na malha; a faixa avisa",
     )
     a = ap.parse_args(argv)
+    if not a.conferir and not a.imagem:
+        ap.error("falta a imagem; sem ela, use --conferir")
     vista = por_nome[a.vista]
     if vista.get("sistema") != "plano local da planta":
         raise SystemExit("a vista não está no plano local da planta")
     exagero = exagero_efetivo(vista, a.exagero)
-    bruto = json.loads(Path(a.dados).read_text(encoding="utf-8"))
-    st = bruto.get("dados", bruto)
     try:
+        st = ler_planta(a.dados)
+        if a.conferir:
+            conferir(st, a.resolucao, exagero, usar_estimadas=a.usar_estimadas)
+            return
         renderizar(
             st, a.imagem, vista, a.largura, a.altura, a.resolucao, exagero,
             a.data, a.hora, a.quadros, a.blocos, a.saida, usar_estimadas=a.usar_estimadas,
         )
+    except DadosInvalidos as exc:
+        raise SystemExit(str(exc)) from None
     except ModuleNotFoundError as exc:
         if exc.name == "forge3d":
             raise SystemExit("forge3d não está instalado; a geometria e a faixa seguem no módulo, sem JPEG novo.")

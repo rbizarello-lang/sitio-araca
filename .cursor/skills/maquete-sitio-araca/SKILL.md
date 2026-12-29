@@ -15,13 +15,14 @@ Arquivos:
 - `files/sitio_forge3d_original.py` — cópia do zip, não editar
 - `files/vistas.json`
 - `files/cenarios.py`
+- `files/validacao.py` — confere a planta e as opções antes da conta
 - `files/imagem-base.jpg`
 - `kml/` — KML. `delimitacao-esboco.kml` é o traço vermelho da foto, não levantamento
 - `mapas/delimitacao-esboco.geojson` — o mesmo traço, linha aberta, sem área em hectares
 - `mapas/sol-sombra.json` — quatro instantes de sol no marcador
 - `fotos/` — fotos de chão dos próximos dias, quando existirem
 
-O JSON da planta está em `sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json`. São 30 cotas, todas `fonte=estimada`, de 0 m a 14,5 m. Escala 0,1 m por pixel, `escalaFonte=estimada`. Norte 31°, lido da captura. `georef` é nulo. Os 8 açudes não têm `nivel`. Sem cota medida, o render padrão continua sem superfície. Não promover essas cotas a `fonte=medida`. O `sitio_forge3d.py` dentro desse pacote é o script original; não substitui `files/sitio_forge3d.py`.
+O JSON da planta está em `sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json`. São 30 cotas, todas `fonte=estimada`, de 0 m a 14,5 m. Escala 0,1 m por pixel, `escalaFonte=estimada`. Norte 31°, lido da captura. `georef` é nulo. Os 8 açudes não têm `nivel`. Sem cota medida, o render padrão para e diz quais cotas faltam; `--conferir` mostra o diagnóstico sem gerar imagem. Não promover essas cotas a `fonte=medida`. O `sitio_forge3d.py` dentro desse pacote é o script original; não substitui `files/sitio_forge3d.py`.
 
 Default: só cota `fonte=medida` entra na superfície. `--usar-estimadas` é opt-in e a faixa tem de dizer que o relevo é estimado. Nunca gravar `fonte=medida` em cota que não foi medida.
 

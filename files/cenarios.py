@@ -13,13 +13,19 @@ import math
 
 import numpy as np
 
+from validacao import exigir_finito, exigir_positivo
+
 ROTULO_INTERPOLADO = "volume na superfície interpolada"
-METODO_MALHA = "malha de triângulos"
+# São duas contas diferentes: como o terreno nasce das cotas e como o volume é somado.
+INTERPOLACAO_TERRENO = "malha de triângulos entre as cotas, plana em cada triângulo"
+INTEGRACAO_VOLUME = "soma, célula a célula, da diferença de altura × área da célula"
 PAPEIS = ("baseline", "alternativa", "restricao")
 OPS = ("nivel", "altura", "telhado", "acrescentar_item", "retirar_item", "mover_vertice")
 
 # Vizinhança D8: linha, coluna. 0 aponta para cima na grade (linha menor).
 _VIZINHOS = ((-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1), (-1, -1))
+SEM_DESCIDA = -1  # há cota, mas nenhum vizinho com cota é mais baixo
+SEM_DADO = -2  # a própria célula não tem cota
 
 
 def descrever_cenario(nome, origem, operacoes, papel):
@@ -39,6 +45,8 @@ def aplicar_operacoes(itens, operacoes):
     novo = copy.deepcopy(itens)
     for op in operacoes:
         tipo = op["op"]
+        if tipo != "acrescentar_item" and not any(it.get("id") == op["id"] for it in novo):
+            raise ValueError(f"operação {tipo}: não há item com id {op['id']}")
         if tipo == "acrescentar_item":
             novo.append(copy.deepcopy(op["item"]))
             continue
@@ -57,11 +65,16 @@ def aplicar_operacoes(itens, operacoes):
     return novo
 
 
-def ressalva_volume(existe_cota_estimada, metodo=METODO_MALHA):
+def ressalva_volume(existe_cota_estimada):
     """O rótulo pedido só entra enquanto houver cota estimada no arquivo."""
-    if existe_cota_estimada:
-        return {"rotulo": ROTULO_INTERPOLADO, "metodo": metodo}
-    return {"rotulo": None, "metodo": metodo}
+    return ROTULO_INTERPOLADO if existe_cota_estimada else None
+
+
+def _mascara_da_grade(mascara, forma):
+    mascara = np.asarray(mascara, dtype=bool)
+    if mascara.shape != forma:
+        raise ValueError(f"máscara {mascara.shape} e grade {forma} não coincidem")
+    return mascara
 
 
 def area_e_volume_abaixo(Z, nivel, mascara, area_celula):
@@ -69,15 +82,20 @@ def area_e_volume_abaixo(Z, nivel, mascara, area_celula):
 
     Z é cota antes do exagero. Célula sem dado não entra. Sem nível medido,
     o chamador não deve inventar margem menos 0,3 m: se nivel for None, a conta para.
+    celulas_sem_dado conta o que ficou de fora dentro da máscara: se não for zero,
+    a área e o volume cobrem só parte do açude.
     """
-    if nivel is None:
-        return {"area_molhada_m2": None, "volume_m3": None, "celulas": 0, "motivo": "sem nivel"}
+    area_celula = exigir_positivo("area_celula", area_celula)
     Z = np.asarray(Z, dtype=float)
-    mascara = np.asarray(mascara, dtype=bool)
+    mascara = _mascara_da_grade(mascara, Z.shape)
+    comum = {"area_celula_m2": area_celula, "celulas_sem_dado": int(np.count_nonzero(mascara & ~np.isfinite(Z)))}
+    if nivel is None:
+        return {"area_molhada_m2": None, "volume_m3": None, "celulas": 0, "motivo": "sem nivel", **comum}
+    nivel = exigir_finito("nivel", nivel)
     dentro = mascara & np.isfinite(Z) & (Z < float(nivel))
     area = float(np.count_nonzero(dentro) * area_celula)
     volume = float(np.sum((float(nivel) - Z[dentro]) * area_celula)) if np.any(dentro) else 0.0
-    return {"area_molhada_m2": area, "volume_m3": volume, "celulas": int(np.count_nonzero(dentro))}
+    return {"area_molhada_m2": area, "volume_m3": volume, "celulas": int(np.count_nonzero(dentro)), **comum}
 
 
 def corte_aterro(Z_terreno, Z_projeto, mascara, area_celula, transicao_3m_entrou=False):
@@ -90,7 +108,8 @@ def corte_aterro(Z_terreno, Z_projeto, mascara, area_celula, transicao_3m_entrou
     B = np.asarray(Z_projeto, dtype=float)
     if A.shape != B.shape:
         raise ValueError("grades de corte e aterro não coincidem")
-    mascara = np.asarray(mascara, dtype=bool)
+    area_celula = exigir_positivo("area_celula", area_celula)
+    mascara = _mascara_da_grade(mascara, A.shape)
     uso = mascara & np.isfinite(A) & np.isfinite(B)
     dz = np.zeros(A.shape, dtype=float)
     dz[uso] = A[uso] - B[uso]
@@ -102,6 +121,8 @@ def corte_aterro(Z_terreno, Z_projeto, mascara, area_celula, transicao_3m_entrou
         "saldo_m3": corte - aterro,
         "transicao_3m_entrou": bool(transicao_3m_entrou),
         "delta_z": dz,
+        "area_celula_m2": area_celula,
+        "celulas_sem_dado": int(np.count_nonzero(mascara & ~uso)),
     }
 
 
@@ -111,10 +132,11 @@ def plato(Z_terreno, mascara, cota_plato, area_celula):
     Onde o terreno é nodata, o projeto também fica sem dado: não se inventa solo.
     """
     Z = np.asarray(Z_terreno, dtype=float)
-    mascara = np.asarray(mascara, dtype=bool)
+    mascara = _mascara_da_grade(mascara, Z.shape)
+    cota_plato = exigir_finito("cota_plato", cota_plato)
     projeto = Z.copy()
     chao = mascara & np.isfinite(Z)
-    projeto[chao] = float(cota_plato)
+    projeto[chao] = cota_plato
     conta = corte_aterro(Z, projeto, mascara, area_celula, transicao_3m_entrou=False)
     conta["Z_projeto"] = projeto
     return conta
@@ -123,25 +145,27 @@ def plato(Z_terreno, mascara, cota_plato, area_celula):
 def declividade_graus(Z, cell_m):
     """Declividade em graus a partir de Z com fator 1. O exagero de desenho não entra."""
     Z = np.asarray(Z, dtype=float)
-    gy, gx = np.gradient(Z, float(cell_m))
+    gy, gx = np.gradient(Z, exigir_positivo("cell_m", cell_m))
     return np.degrees(np.arctan(np.hypot(gx, gy)))
 
 
 def direcao_maior_descida(Z, cell_m):
     """Direção D8 de maior descida. Sem vazão, sem coeficiente e sem chuva.
 
-    O código é o índice em _VIZINHOS, ou −1 quando não há vizinho mais baixo.
+    O código é o índice em _VIZINHOS, SEM_DESCIDA quando não há vizinho mais
+    baixo ou SEM_DADO quando a própria célula não tem cota.
     """
+    cell_m = exigir_positivo("cell_m", cell_m)
     Z = np.asarray(Z, dtype=float)
     ny, nx = Z.shape
-    direcao = np.full(Z.shape, -1, dtype=np.int8)
+    direcao = np.full(Z.shape, SEM_DADO, dtype=np.int8)
     dist = [cell_m if k % 2 == 0 else cell_m * math.sqrt(2) for k in range(8)]
     for i in range(ny):
         for j in range(nx):
             if not np.isfinite(Z[i, j]):
                 continue
             melhor = 0.0
-            escolha = -1
+            escolha = SEM_DESCIDA
             for k, ((di, dj), passo) in enumerate(zip(_VIZINHOS, dist)):
                 ni, nj = i + di, j + dj
                 if not (0 <= ni < ny and 0 <= nj < nx) or not np.isfinite(Z[ni, nj]):
@@ -173,11 +197,49 @@ def acumulacao_celulas(Z, direcao):
     return acc
 
 
-def celulas_descida_alterada(direcao_base, direcao_cenario):
+def _na_borda(sem_dado):
+    """Células com algum dos 8 vizinhos fora da grade ou sem cota."""
+    ny, nx = sem_dado.shape
+    cheia = np.ones((ny + 2, nx + 2), dtype=bool)
+    cheia[1:-1, 1:-1] = sem_dado
+    borda = np.zeros_like(sem_dado)
+    for di, dj in _VIZINHOS:
+        borda |= cheia[1 + di:1 + di + ny, 1 + dj:1 + dj + nx]
+    return borda
+
+
+def comparar_descida(direcao_base, direcao_cenario):
+    """Conta, por tipo, as células em que a descida mudou entre dois cenários.
+
+    mudou_direcao: descia e continua descendo, para outro lado.
+    passou_a_reter: descia e agora não tem vizinho mais baixo (fundo ou trecho plano).
+    deixou_de_reter: o contrário.
+    mudou_na_borda: ganhou ou perdeu descida junto do limite dos dados. Ali não dá
+    para dizer que a água fica retida, porque falta conhecer algum vizinho.
+    sem_dado: falta cota em ao menos um dos cenários; não entra em alteradas.
+    """
     A = np.asarray(direcao_base)
     B = np.asarray(direcao_cenario)
-    ambas = (A >= 0) & (B >= 0)
-    return int(np.count_nonzero(ambas & (A != B)))
+    if A.shape != B.shape:
+        raise ValueError("grades de descida não coincidem")
+    sem_dado = (A == SEM_DADO) | (B == SEM_DADO)
+    borda = _na_borda(sem_dado)
+    desce_a, desce_b = A >= 0, B >= 0
+    perdeu = ~sem_dado & desce_a & ~desce_b
+    ganhou = ~sem_dado & ~desce_a & desce_b
+    conta = {
+        "mudou_direcao": desce_a & desce_b & (A != B),
+        "passou_a_reter": perdeu & ~borda,
+        "deixou_de_reter": ganhou & ~borda,
+        "mudou_na_borda": (perdeu | ganhou) & borda,
+    }
+    conta = {nome: int(np.count_nonzero(m)) for nome, m in conta.items()}
+    return {
+        **conta,
+        "alteradas": sum(conta.values()),
+        "sem_dado": int(np.count_nonzero(sem_dado)),
+        "celulas_comparadas": int(np.count_nonzero(~sem_dado)),
+    }
 
 
 def mascara_sombra(DSM, azimute_graus, elevacao_graus, cell_m, passos=32):
@@ -186,6 +248,9 @@ def mascara_sombra(DSM, azimute_graus, elevacao_graus, cell_m, passos=32):
     Convenção do script: azimute 0 aponta para a direita da grade e 90 para baixo.
     A máscara não substitui um quadro com traçado de raios.
     """
+    cell_m = exigir_positivo("cell_m", cell_m)
+    azimute_graus = exigir_finito("azimute_graus", azimute_graus)
+    elevacao_graus = exigir_finito("elevacao_graus", elevacao_graus)
     DSM = np.asarray(DSM, dtype=float)
     sombra = np.zeros(DSM.shape, dtype=bool)
     if elevacao_graus >= 89 or not np.isfinite(DSM).any():
@@ -212,19 +277,27 @@ def mascara_sombra(DSM, azimute_graus, elevacao_graus, cell_m, passos=32):
     return sombra
 
 
-def tabela_cenario(corte, agua, celulas_alteradas, nome_mascara, existe_cota_estimada, metodo=METODO_MALHA):
-    """Colunas do plano: corte, aterro, saldo, área molhada, volume, descida, sombra, ressalva."""
-    ressalva = ressalva_volume(existe_cota_estimada, metodo)
+def tabela_cenario(corte, agua, descida, nome_mascara, existe_cota_estimada):
+    """Colunas do plano: corte, aterro, saldo, área molhada, volume, descida, sombra, ressalva.
+
+    descida é o resultado de comparar_descida, ou None se não foi calculada.
+    """
+    if not math.isclose(corte["area_celula_m2"], agua["area_celula_m2"]):
+        raise ValueError("corte e água foram calculados em grades de resolução diferente")
     return {
         "corte_m3": corte["corte_m3"],
         "aterro_m3": corte["aterro_m3"],
         "saldo_m3": corte["saldo_m3"],
         "area_molhada_m2": agua["area_molhada_m2"],
         "volume_abaixo_nivel_m3": agua["volume_m3"],
-        "celulas_descida_alterada": celulas_alteradas,
+        "descida": descida,
         "mascara_sombra": nome_mascara,
-        "ressalva": ressalva["rotulo"],
-        "metodo": ressalva["metodo"],
+        "ressalva": ressalva_volume(existe_cota_estimada),
+        "interpolacao_terreno": INTERPOLACAO_TERRENO,
+        "integracao_volume": INTEGRACAO_VOLUME,
+        "area_celula_m2": agua["area_celula_m2"],
+        "celulas_sem_dado_agua": agua["celulas_sem_dado"],
+        "celulas_sem_dado_corte": corte["celulas_sem_dado"],
         "transicao_3m_entrou": corte["transicao_3m_entrou"],
     }
 
