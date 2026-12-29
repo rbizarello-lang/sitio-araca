@@ -98,12 +98,21 @@ export const MODELOS = {
     for (const x of [xd + .02, xd + 1.55, 1.5, 2.15, xf - .1]) g.add(caixa(.14, ye - F, .14, viga, x, (ye + F) / 2 - .1, zv)); // esteios
     g.add(caixa(1, 2.05, .08, M.escuro, xd + .75, F + 1.02, b + .1)); for (const q of [-.55, .55]) g.add(caixa(.1, 2.15, .12, M.porta, xd + .75 + q, F + 1.05, b + .12)); // porta aberta, escura por dentro
     for (const x of [-.75, 1.6]) { g.add(caixa(1.15, 1.35, .1, M.porta, x, F + 1.45, b + .1), caixa(.95, 1.15, .06, M.vidro, x, F + 1.45, b + .15), caixa(.05, 1.15, .08, M.porta, x, F + 1.45, b + .16)); }
-    // varanda
-    const v = 2.7, zv0 = -b - v, pd = mat({ map: rep(pedra(), 3, .4) }), tr = liso(0x8a6243); g.add(agua(-a, a + .1, -b, y1 + .25, zv0 - .4, y1 - .25, zinco([170, 160, 145]), 2), caixa(w, 2.2, v + .2, mat({ map: rep(pedra(), 4, .8) }), 0, -1.08, -b - v / 2));
-    for (let i = 0; i <= 4; i++) g.add(caixa(.18, y1 - .2, .18, M.roxo, -a + .2 + (w - .4) * i / 4, (y1 - .2) / 2, zv0)); g.add(caixa(w * .72, .62, .3, pd, w * .02, .3, zv0), caixa(.3, .62, v - 1.3, pd, a - .15, .3, -b - v / 2 - .5)); // mureta de pedra com travessas de tora
-    for (const y of [.8, 1.12]) g.add(caixa(w * .72, .11, .11, tr, w * .02, y, zv0), caixa(.11, .11, v - 1.3, tr, a - .15, y, -b - v / 2 - .5));
-    g.add(caixa(1.2, 2, .1, M.porta, a - 1.6, 1, -b - .1), caixa(1.4, 2.05, .06, M.escuro, a - 3.2, 1.03, -b - .1), caixa(.55, 2.3, .4, M.branco, -a + .5, 1.15, -b - .3));
-    { const e = new T.Group(); for (let i = 0; i < 3; i++) e.add(caixa(1.5, 1.2, .5, pd, 0, -.78 - i * .3, -i * .45)); e.position.set(-a + 2.1, .2, zv0 - .35); g.add(e); const ra = caixa(2, .14, 2.6, M.concreto, a - .9, -.36, zv0 - 1); ra.rotation.x = -.27; g.add(ra); } // três degraus de pedra
+    // varanda do lado do galpão: vai do canto do acesso até o meio da casa (vídeo IMG_6632, fotos IMG_6623 e IMG_6624).
+    // Do acesso para dentro: rampa, mureta com três toras, nicho de lenha e parede de reboco. Fora dela a fachada é aberta para o gramado
+    const v = 4.03, zv0 = -b - v, xo = -.17, xr = 4.35, tr = liso(0x8a6243), pd = mat({ map: rep(pedra(), 2, .5) }), cap = mat({ map: rep(reboco(), .6, .6), color: 0xc9b299 }), sujo = mat({ map: rep(reboco(), .5, .5), color: 0xa98a70 }), lv = a - xo, cv = (a + xo) / 2;
+    const yv = z => y1 + .3 - (-b - z) * .13;
+    g.add(agua(xo - .25, a + .15, -b, y1 + .3, zv0 - .45, yv(zv0 - .45), zinco([170, 160, 145]), 2), caixa(lv, 1.8, v, pd, cv, -.92, -b - v / 2), caixa(lv, .04, v, M.cimento, cv, 0, -b - v / 2));
+    for (const x of [a - .1, xr, 2.5]) g.add(caixa(.17, yv(zv0), .17, M.roxo, x, yv(zv0) / 2, zv0 + .05)); g.add(caixa(lv + .2, .16, .12, M.roxo, cv, yv(zv0) - .1, zv0 + .05));
+    g.add(caixa(xr - 1.4, .62, .32, cap, (xr + 1.4) / 2, .1, zv0)); for (const y of [.68, 1.02, 1.36]) g.add(caixa(xr - 2.5, .11, .11, tr, (xr + 2.5) / 2, y, zv0 - .05)); // mureta, com a pedra aparente embaixo
+    g.add(caixa(.12, .72, .8, cap, 2.32, .75, zv0 + .3), caixa(.95, .08, .85, M.cimento, 1.9, 1.13, zv0 + .3), caixa(.9, .7, .05, M.escuro, 1.88, .75, zv0 + .65)); // nicho da lenha
+    for (let k = 0; k < 15; k++) { const o = new T.Mesh(new T.CylinderGeometry(.065, .065, .5, 7), k % 3 ? tr : M.roxo); o.rotation.x = Math.PI / 2; o.position.set(1.58 + (k % 5) * .15, .48 + Math.floor(k / 5) * .13, zv0 + .3); g.add(o); }
+    const xp = 1.43, hr = yv(zv0) - .45; // parede de reboco, suja de terra no pé, que vira a esquina até a casa
+    g.add(caixa(xp - xo, hr, .2, cap, (xp + xo) / 2, hr / 2, zv0), caixa(xp - xo + .02, .7, .22, sujo, (xp + xo) / 2, .3, zv0), caixa(.5, hr + .3, .3, cap, .35, hr / 2 + .1, zv0 - .05), caixa(.2, hr, v, cap, xo + .1, hr / 2, -b - v / 2), caixa(.22, .75, v, sujo, xo + .1, .3, -b - v / 2), caixa(.14, yv(zv0), .14, M.roxo, xo + .08, yv(zv0) / 2, zv0 - .02), caixa(.04, 1.2, 1.3, M.tela, xo - .03, hr - .3, zv0 + 1));
+    g.add(caixa(1.2, 2, .1, M.porta, a - 1.6, 1, -b - .1), caixa(1.4, 2.05, .06, M.escuro, a - 3.2, 1.03, -b - .1), caixa(1.5, 2.1, .1, M.cinza, -4.75, 1.05, -b - .12), caixa(4.6, .1, 1.1, M.concreto, -3.4, .02, -b - .6));
+    { const ra = caixa(1.6, .14, 2.8, M.concreto, a - .85, -.34, zv0 - 1.2); ra.rotation.x = -.27; g.add(ra); }
+    // escada de três degraus: fecha com o muro menor de um lado e com a árvore do outro
+    { const dg = mat({ map: rep(reboco(), .7, .7), color: 0x9b7f6c }); for (let i = 0; i < 3; i++) g.add(caixa(1.7, 1.2, .52 + .02 * i, dg, .08, -.68 - (2 - i) * .22, -9.83 + i * .5)); }
     { const l = []; for (let i = 0; i < 90; i++) { const c = .35 + r2() * .4; l.push(new T.PlaneGeometry(.07, c).translate(0, c / 2, 0).rotateX((r2() - .5) * .3).rotateY(r2() * 6.28).translate(a + .25 + r2() * .45, -.02, -b + .2 + r2() * (d - 1.2))); } g.add(malha(mergeGeometries(l), liso(0x5f7f45, { side: T.DoubleSide })), caixa(.18, .5, d - .9, pd, a + .85, -.18, -.05)); } // espadas-de-são-jorge ao pé da empena
     return g;
   },
