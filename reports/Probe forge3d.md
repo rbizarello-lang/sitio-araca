@@ -40,4 +40,6 @@ Saída:
 
 ## Render do sítio
 
+> Atualização de 28/12/2026: o JSON da planta já está no repositório e há imagens em `renders/`, feitas com cotas estimadas. O parágrafo abaixo vale para 01/10/2026.
+
 Continua impossível por falta do JSON da planta. Não há arquivo de dados da planta neste projeto (nenhum `*dados*.json`; em `files/` só estão `versoes-importadas.json` e `vistas.json`). Nenhum JPEG novo foi gerado.

@@ -174,9 +174,9 @@ def test_cenario_na_grade_sintetica():
     )
     novo = cenarios.aplicar_operacoes(base, cenario["operacoes"])
     assert base == original and novo[0]["nivel"] == 9
-    tabela = cenarios.tabela_cenario(corte, agua, 0, None, True)
+    tabela = cenarios.tabela_cenario(corte, agua, None, None, True)
     assert tabela["ressalva"] == "volume na superfície interpolada"
-    assert cenarios.tabela_cenario(corte, agua, 0, None, False)["ressalva"] is None
+    assert cenarios.tabela_cenario(corte, agua, None, None, False)["ressalva"] is None
     rampa = np.array([[2.0, 1.0, 0.0]])
     direcao = cenarios.direcao_maior_descida(rampa, 1.0)
     assert list(direcao[0, :2]) == [2, 2]

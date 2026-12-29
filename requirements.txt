@@ -1,0 +1,8 @@
+# Para rodar files/sitio_forge3d.py e os testes: pip install -r requirements.txt
+# O mínimo é o que já importou no computador do projeto em 01/10/2026 (files/versoes-importadas.json).
+numpy>=2.4
+pillow>=12.3
+forge3d>=1.40
+# Só para o acabamento do fundo da imagem. Sem ele o quadro sai, sem a sombra em volta do bloco.
+opencv-python>=4.10
+pytest>=9
