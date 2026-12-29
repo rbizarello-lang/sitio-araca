@@ -4,7 +4,13 @@ Planta, maquete e estudos do Sítio Araçá, em Ijuí (RS).
 
 **Nada aqui foi medido em campo.** As 30 cotas do relevo, a escala e o norte da planta são estimativas. Serve para estudar ideias, não para obra, divisa, licença nem compra de material.
 
-## Qual arquivo usar
+## Comece por aqui
+
+**A versão atual do sítio é a maquete interativa**, que abre no navegador. O código está na pasta `app/` do [PR 1](https://github.com/rbizarello-lang/sitio-araca/pull/1), ainda fora da `master`. Ela parte da planta abaixo e acrescenta o que as fotos de dezembro de 2026 mostraram.
+
+O que está na `master` é a base: a planta de outubro e o programa que gera imagens a partir dela.
+
+## Qual arquivo usar na base
 
 | O quê | Arquivo |
 |---|---|
@@ -15,8 +21,6 @@ Planta, maquete e estudos do Sítio Araçá, em Ijuí (RS).
 | Conferência dos dados | `files/validacao.py` |
 | Câmeras das vistas | `files/vistas.json` |
 | Imagens atuais | `renders/` |
-
-A maquete interativa, que abre no navegador, está em revisão no [PR 1](https://github.com/rbizarello-lang/sitio-araca/pull/1), na pasta `app/`. Ela parte da mesma planta e acrescenta o que as fotos de dezembro de 2026 mostraram.
 
 Não use como fonte:
 
