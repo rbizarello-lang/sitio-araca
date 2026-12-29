@@ -3,7 +3,7 @@ import * as T from 'three';
 import { sitio, L, P, NX, NZ, DX, DZ, alturas, altura, afastar, sorte, limitar } from './base.js';
 import { ondas } from './texturas.js';
 
-export const uChao = { curvas: { value: 0 }, declive: { value: 0 }, mFoto: { value: 0 }, foto: { value: null }, masc: { value: null }, frio: { value: 0 } };
+export const uChao = { curvas: { value: 0 }, declive: { value: 0 }, mFoto: { value: 0 }, foto: { value: null }, masc: { value: null }, frio: { value: 0 }, refeita: { value: 1 }, faixas: { value: sitio.refeita.map(q => new T.Vector4(...q)) } };
 const RUIDO = `float hh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
   float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y);}`;
 
@@ -18,7 +18,7 @@ export function criarTerreno(cena, tex) {
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, uChao);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;varying vec3 vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP=position;vN2=normal;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vN2;uniform float curvas,declive,mFoto,frio;uniform sampler2D foto,masc;${RUIDO}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vP;varying vec3 vN2;uniform float curvas,declive,mFoto,frio,refeita;uniform vec4 faixas[2];uniform sampler2D foto,masc;${RUIDO}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 mk=texture2D(masc,vMapUv).rgb;float dist=length(vViewPosition);
         float g1=nn(vP.xz*3.1),g2=nn(vP.xz*13.),g3=nn(vP.xz*47.);
@@ -31,7 +31,11 @@ export function criarTerreno(cena, tex) {
         diffuseColor.rgb=mix(diffuseColor.rgb,rampa,declive*.88);
         float w1=fwidth(vP.y),c1=1.-smoothstep(.7,1.6,abs(fract(vP.y-.5)-.5)/max(w1,1e-5));
         float w5=w1/5.,c5=1.-smoothstep(1.3,2.6,abs(fract(vP.y/5.-.5)-.5)/max(w5,1e-5));
-        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.98,.95,.84),vec3(.16,.07,.03),declive),curvas*max(c1*.55*smoothstep(.5,.12,w1),c5*.95));`);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.98,.95,.84),vec3(.16,.07,.03),declive),curvas*max(c1*.55*smoothstep(.5,.12,w1),c5*.95));
+        // faixa da foto refeita por aproximação: hachura leve e contorno tracejado, só de longe
+        vec2 fa=abs(vP.xz-(faixas[0].xy+faixas[0].zw)*.5)-(faixas[0].zw-faixas[0].xy)*.5,fb=abs(vP.xz-(faixas[1].xy+faixas[1].zw)*.5)-(faixas[1].zw-faixas[1].xy)*.5;
+        float fd=min(max(fa.x,fa.y),max(fb.x,fb.y)),fl=vP.x+vP.z,fh=smoothstep(.36,.42,abs(fract(fl/5.)-.5)),fc=(1.-smoothstep(.45,.75,abs(fd+.6)))*step(.35,fract(fl/4.));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.93,.70),refeita*smoothstep(70.,140.,dist)*(fd<0.?max(fh*.10,fc*.42):0.));`);
   };
   const chao = new T.Mesh(geo, mat); chao.receiveShadow = true; chao.castShadow = true; chao.frustumCulled = false; cena.add(chao);
 

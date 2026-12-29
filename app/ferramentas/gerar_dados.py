@@ -27,6 +27,11 @@ CELULA = 0.5  # m, resolução de desenho
 rng = np.random.default_rng(342)
 
 
+# Nota "Imagem refeita" da planta: os botões do app de mapas cobriam a faixa da direita, preenchida por cópia.
+# A planta só guarda um ponto. O contorno foi estimado aqui pelas texturas que se repetem na imagem (x0, y0, x1, y1 em pixels).
+REFEITA_PX = [(983, 1447, 1137, 1618), (962, 1618, 1132, 2106)]
+
+
 def ruido(forma, passo, oitavas=4):
     """Ruído suave de 0 a 1 com a primeira oitava em `passo` células."""
     soma, peso, total = np.zeros(forma, np.float32), 1.0, 0.0
@@ -302,6 +307,7 @@ def main():
         "calibracao": {k: v for k, v in cal.items() if k != "traco_px"},
         "traco": [[round(v, 2) for v in m(p)] for p in cal["traco_px"]],
         "cotas": [[round(c[0], 2), round(c[1], 2), c[2], c[3]] for c in cotas_m], "objetos": objetos, "medidas": medidas,
+        "refeita": [[round(v, 1) for q in ((a, b), (c, d)) for v in m(q)] for a, b, c, d in REFEITA_PX],
         "itens": itens, "vegetacao": veg,
         "relevo": {"nx": nx, "nz": nz, "min": round(amin, 4), "max": round(amax, 4), "u16": base64.b64encode(q16.tobytes()).decode()},
     }

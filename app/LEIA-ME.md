@@ -59,3 +59,10 @@ O de 24/12/2026 veio de fotos e vídeos do dono, com posições e alturas lidas 
 - `js/especies.js`, `arvores.js`, `formas.js`: portes genéricos, dados das nativas com fontes e os modelos delas.
 - `js/app.js`: modos, painéis e controles.
 - `vendor/`: three.js r170 (licença MIT, em `LICENSE-three.txt`).
+
+## Leitura da maquete
+
+- Lugares tem três vistas do sítio todo (Geral, Lado oposto, De cima) e as vistas de perto.
+- De cima, os nomes viram números com legenda. Construções e áreas têm número; açudes usam a letra A e o número que já têm.
+- "Luz para leitura" (em Sol e estação e na legenda) é uniforme e não segue a hora. Escolher uma hora volta à luz do sol.
+- A hachura leve marca o trecho da foto aérea refeito por aproximação (`REFEITA_PX`, em `ferramentas/gerar_dados.py`). A planta só guarda um ponto; o contorno foi estimado pelas texturas repetidas na imagem.

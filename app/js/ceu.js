@@ -39,7 +39,21 @@ export function criarCeu(cena, render) {
   const pmrem = new T.PMREMGenerator(render);
   let amb = null, foco = { x: 0, z: 0, r: 178 };
 
+  // Luz para leitura: clara, uniforme e quase sem sombra, igual a qualquer hora.
+  function lerNeutra(s, comAmbiente) {
+    u.zenite.value.set(0xc9d3d6); u.horizonte.value.set(0xe6eae6); u.base.value.set(0xdfe3da); u.corSol.value.set(0x000000); u.dir.value.set(-.35, .85, -.4).normalize(); u.noite.value = 0; cena.fog.color.copy(u.horizonte.value);
+    luz.color.set(0xffffff); luz.intensity = 1.7; luz.target.position.set(foco.x, 6, foco.z); luz.position.copy(luz.target.position).addScaledVector(u.dir.value, 260);
+    const c = luz.shadow.camera; c.left = c.bottom = -foco.r; c.right = c.top = foco.r; c.near = 20; c.far = 520; c.updateProjectionMatrix(); luz.shadow.needsUpdate = true;
+    hemi.color.set(0xffffff); hemi.groundColor.set(0xb4b0a0); hemi.intensity = 2.6;
+    if (comAmbiente) { u.nuvem.value = 0; const alvo = pmrem.fromScene(cenaAmb, 0, 0.1, 10); amb?.dispose(); amb = alvo; cena.environment = alvo.texture; }
+    u.nuvem.value = 0; cena.environmentIntensity = .55; render.toneMappingExposure = .92;
+    return { ...s, noite: 0, dia: 1 };
+  }
+
+  const luzes = { leitura: false };
   function atualizar(comAmbiente = true) {
+    if (luzes.leitura) return lerNeutra(sol(tempo.mes, tempo.dia, tempo.hora), comAmbiente);
+    u.nuvem.value = 1;
     const s = sol(tempo.mes, tempo.dia, tempo.hora), e = s.elevacao, d = direcaoSol(s);
     const dia = suave((e + 5) / 13), alto = suave((e - 2) / 26), noite = 1 - suave((e + 9) / 9);
     u.zenite.value.copy(mistura(0x0a1322, mistura(0x4a6286, 0x2b69b8, alto), dia));
@@ -72,7 +86,7 @@ export function criarCeu(cena, render) {
       atualizar(false);
     }
   }
-  return { atualizar, focarSombra, luz, u };
+  return { atualizar, focarSombra, luz, u, luzes };
 }
 
 // Estação do ano: cores e folhagem. Ilustrativo, ainda sem inventário de espécies.
