@@ -78,6 +78,9 @@ export const tabuasVelhas = () => uma('tabuasVelhas', () => tela(512, 256, (g, w
   for (let i = 0; i < 16; i++) { const c = tons[r() * 7 | 0], v = .82 + r() * .3, x = i * 32; g.fillStyle = `rgb(${c.map(k => k * v | 0)})`; g.fillRect(x, 0, 33, h); g.strokeStyle = 'rgba(30,20,14,.2)'; for (let k = 0; k < 6; k++) { const q = x + r() * 32; g.beginPath(); g.moveTo(q, 0); g.lineTo(q + r() * 4 - 2, h); g.stroke(); } g.fillStyle = 'rgba(18,12,8,.85)'; g.fillRect(x, 0, 2, h); }
   grao(g, w, h, 900, .12);
 }));
+export const arame = () => uma('arame', () => tela(128, 128, (g, w, h) => { // tela de galinheiro: losangos de arame sobre fundo transparente
+  g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(176,176,166,.95)'; g.lineWidth = 3; for (let i = -4; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32 - 128, 0); g.lineTo(i * 32, h); g.moveTo(i * 32, 0); g.lineTo(i * 32 - 128, h); g.stroke(); }
+}));
 export const tijolo = (claro = 0) => uma('tijolo' + claro, () => tela(256, 256, (g, w, h) => { // claro: sobra de caiação sobre o tijolo
   const r = sorte(17 + claro * 10); g.fillStyle = claro ? '#b9ad9c' : '#8f8174'; g.fillRect(0, 0, w, h);
   for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) { const v = .75 + r() * .4, c = r() < claro ? [206, 196, 180] : [150, 86, 66]; g.fillStyle = `rgb(${c.map(k => Math.min(255, k * v) | 0)})`; g.fillRect(i * 32 + (j % 2) * 16 + 1, j * 16 + 1, 30, 14); }

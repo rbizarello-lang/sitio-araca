@@ -220,7 +220,7 @@ def main():
     for it in por("patio"):
         gramar |= mascara(it["pts"], f) if it["nome"] in GRAMA_PROJETO else False
     perto = mascara([[-21, 93], [18, 93], [20, 147], [3, 150], [-21, 150]], f)
-    fora = M["construcao"] | mascara(next(i["pts"] for i in por("patio") if i["nome"] == "Curral"), f)
+    fora = M["construcao"] | np.any([mascara(i["pts"], f) for i in por("patio") if i["nome"] in ("Curral", "Cercado do galinheiro")], axis=0)
     tg = np.maximum(borda(gramar, 0.8), terreiro * perto) * (1 - tc) * (1 - borda(patio["concreto"], 0.5)) * ~fora
     sombra = (0.86 + 0.20 * n3 + 0.10 * (grao - 0.5)) * (1 - 0.3 * np.exp(-dc / 0.55))
     Image.fromarray(np.clip(mix(chao, verde * sombra[..., None], tg), 0, 255).astype(np.uint8)).save(DADOS / "solo-projeto.jpg", quality=88, subsampling=0)

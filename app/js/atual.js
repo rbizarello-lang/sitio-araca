@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { sitio, altura, aoLongo, comprimento, sorte } from './base.js';
-import { reboco_velho, descascada, telha, zinco, lajota, tabuas, tabuasVelhas, reboco, tijolo, pedra, cascalho, folhas } from './texturas.js';
+import { reboco_velho, descascada, telha, zinco, lajota, tabuas, tabuasVelhas, reboco, tijolo, pedra, cascalho, folhas, arame } from './texturas.js';
 
 export const mat = o => new T.MeshStandardMaterial({ roughness: .9, envMapIntensity: .55, ...o });
 export const rep = (t, x, y) => { const c = t.clone(); c.repeat.set(x, y); c.needsUpdate = true; return c; };
@@ -211,11 +211,19 @@ export function criarCercas(cena, lista = sitio.itens) {
   const g = new T.Group(), grupos = new Map(); cena.add(g);
   const junta = (m, geo) => { if (!grupos.has(m)) grupos.set(m, []); grupos.get(m).push(geo.index ? geo.toNonIndexed() : geo); };
   const trecho = (a, b, h, e, m, ya = 0, yb = ya) => { const [x0, z0] = a, [x1, z1] = b, c = Math.hypot(x1 - x0, z1 - z0), y0 = altura(x0, z0) + ya, y1 = altura(x1, z1) + yb; junta(m, new T.BoxGeometry(Math.hypot(c, y1 - y0) + .02, h, e).rotateZ(Math.atan2(y1 - y0, c)).rotateY(-Math.atan2(z1 - z0, x1 - x0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); };
+  const mArame = mat({ map: rep(arame(), 1, 1), transparent: true, side: T.DoubleSide, depthWrite: false }), mPe = mat({ map: rep(tabuas(), 1, .5), color: 0xa9735a });
   const passos = (pts, p) => { const c = comprimento(pts), n = Math.max(1, Math.round(c / p)); return Array.from({ length: n + 1 }, (_, i) => aoLongo(pts, Math.min(c * i / n, c - 1e-3))); };
   const poste = ([x, z], h, e, m) => junta(m, new T.BoxGeometry(e, h + .5, e).translate(x, altura(x, z) + h / 2 - .25, z));
   for (const it of lista.filter(i => i.tipo === 'cerca' && i.estilo)) {
     if (it.estilo === 'tabuas') { const p = passos(it.pts, 2.4); p.forEach(q => poste(q, 1.45, .17, M.cinza)); for (let i = 1; i < p.length; i++) { for (const y of [.3, .62, .94, 1.26]) trecho(p[i - 1], p[i], .17, .05, M.cinza, y); trecho(p[i - 1], p[i], .13, .04, M.cinza, i % 2 ? .3 : 1.26, i % 2 ? 1.26 : .3); } }
     if (it.estilo === 'concreto') { const p = passos(it.pts, 2.1); p.forEach(q => poste(q, 1.55, .13, M.concreto)); for (let i = 1; i < p.length; i++) { trecho(p[i - 1], p[i], .55, .16, M.cimento, .05); for (const y of [.55, .85, 1.15, 1.42]) trecho(p[i - 1], p[i], .018, .018, M.ferro, y); } }
+    if (it.estilo === 'galinheiro') { // tela alta em mourões, com uma fiada de tábuas ou alvenaria no pé (vídeos IMG_6632 e IMG_6649)
+      const p = passos(it.pts, 2.1), al = it.altura ?? 1.9; p.forEach(q => poste(q, al + .1, .11, M.cinza));
+      for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], ya = altura(...a), yb = altura(...b), c = Math.hypot(b[0] - a[0], b[1] - a[1]), q = new T.PlaneGeometry(1, 1), n = q.attributes.position, u = q.attributes.uv;
+        for (let k = 0; k < 4; k++) { const t = n.getX(k) + .5, v = n.getY(k) + .5; n.setXYZ(k, a[0] + (b[0] - a[0]) * t, ya + (yb - ya) * t + v * al, a[1] + (b[1] - a[1]) * t); u.setXY(k, t * c / .28, v * al / .28); } q.computeVertexNormals(); junta(mArame, q);
+        if (it.pe) trecho(a, b, it.pe + .2, .1, mPe, it.pe / 2 - .1); }
+      continue;
+    }
     if (it.estilo === 'tela') { const p = passos(it.pts, 1.9); p.forEach((q, i) => poste(q, 1.45, i === 0 || i === p.length - 1 ? .2 : .07, i === 0 || i === p.length - 1 ? M.cinza : M.ferro)); for (let i = 1; i < p.length; i++) { for (const y of [.18, 1.35]) trecho(p[i - 1], p[i], .07, .05, M.ferro, y); for (const y of [.45, .75, 1.05]) trecho(p[i - 1], p[i], .015, .015, M.ferro, y); for (let k = 1; k < 9; k++) { const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k / 9, z = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k / 9; junta(M.ferro, new T.BoxGeometry(.015, 1.2, .015).translate(x, altura(x, z) + .75, z)); } } }
   }
   // quadro de tubo com tela, de a até b, com o pé em ya e altura h
@@ -253,7 +261,8 @@ export function criarCercas(cena, lista = sitio.itens) {
       for (let d = 0; d < c; d += .9) { const [x, z] = aoLongo(it.pts, d), y = altura(x, z), h = it.altura * (.85 + r() * .25); nu.push(new T.IcosahedronGeometry(1, 1).scale(.62, h / 2.35, .6).translate(x, y + h / 2 - .1, z)); for (let k = 0; k < 58; k++) { const a = r() * 6.28, t = r() * .7 + .5, yy = .2 + r() * (h - .1); geos.push(new T.PlaneGeometry(t, t).rotateX(r() * 3).rotateY(r() * 6.28).translate(x + Math.cos(a) * .85, y + yy, z + Math.sin(a) * .95)); } }
       const f = malha(mergeGeometries(geos), mV), no = f.geometry.attributes.normal; for (let i = 0; i < no.count; i++) no.setXYZ(i, no.getX(i) * .3, .9, no.getZ(i) * .3); mV.color.set(0x5f7038); g.add(f, malha(mergeGeometries(nu), liso(0x22331b))); continue; }
     if (it.nivel) { // topo em nível próprio, que desce de uma ponta à outra, com o pé enterrado
-      const p = passos(it.pts, .35), topo = i => it.nivel[0] + (it.nivel[1] - it.nivel[0]) * i / (p.length - 1);
+      const p = passos(it.pts, .35), nv = it.nivel, ac = [0], topo = i => { const d = Math.min(ac.at(-1), ac.at(-1) * i / (p.length - 1)); let k = 1; while (k < ac.length - 1 && ac[k] < d) k++; return nv.length === 2 ? nv[0] + (nv[1] - nv[0]) * i / (p.length - 1) : nv[k - 1] + (nv[k] - nv[k - 1]) * (d - ac[k - 1]) / (ac[k] - ac[k - 1]); };
+      for (let k = 1; k < it.pts.length; k++) ac.push(ac[k - 1] + Math.hypot(it.pts[k][0] - it.pts[k - 1][0], it.pts[k][1] - it.pts[k - 1][1])); // nivel com um valor por ponto acompanha o traçado
       for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]], c = Math.hypot(b[0] - a[0], b[1] - a[1]) + .06, y = (topo(i - 1) + topo(i)) / 2, pe = Math.min(altura(...a), altura(...b)) - .3, h = Math.max(.4, y - pe), poe = (mt, al, e, yy, incl = 0) => junta(mt, new T.BoxGeometry(c, al, e).rotateZ(incl).rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0])).translate((a[0] + b[0]) / 2, yy, (a[1] + b[1]) / 2)); if (it.estilo === 'pedra') { poe(mPedra, h + .04 * Math.sin(i * 2.3), .46, y - h / 2); continue; } poe(mTij, h - .05, .24, y - .05 - h / 2); poe(M.viga, .16, .3, y - .04, Math.atan2(topo(i) - topo(i - 1), c)); }
       if (it.estilo === 'pedra') continue; const F = new T.Shape(it.pts.map(([x, z]) => new T.Vector2(x, z))), ge = new T.ShapeGeometry(F), q = ge.attributes.position; // terra dentro, na mesma descida
       for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getY(i); q.setXYZ(i, x, nivelDe(it, z) - .12, z); } ge.index.array.reverse(); ge.computeVertexNormals(); junta(M.terra, ge);
@@ -286,8 +295,19 @@ export const OBJ = {
   lajota: () => { const o = new T.Group(); o.add(caixa(.44, .03, .46, liso(0xa8694a), 0, .012, 0)); return o; },
   escada() { const o = new T.Group(); for (let i = 0; i < 3; i++) o.add(caixa(1.3, .3 * (i + 1), .4, M.cimento, 0, .15 * (i + 1), .4 - i * .4)); return o; },
   toco() { const t = malha(new T.CylinderGeometry(.3, .38, 1.5, 12), liso(0x5a4a3e)), o = new T.Group(); t.position.y = .7; o.add(t); return o; },
-  // embarcadouro: base de alvenaria na linha da cerca, com dois painéis de tábuas e o vão entre eles (vídeo IMG_6632)
-  embarcadouro() { const o = new T.Group(), base = mat({ map: rep(reboco(), 1.5, .5), color: 0xb3a08c }); o.add(caixa(5.2, 1.5, .22, base, 0, .1, 0), caixa(5.2, 1.5, .18, base, 0, .1, -1.35)); for (const z of [0, -1.35]) for (const [c, l, ys] of [[-1.6, 2, [1.02, 1.42, 1.82]], [1.45, 2.2, [.98, 1.2, 1.46, 1.72, 1.98]]]) { for (const y of ys) o.add(caixa(l, .15, .05, M.cinza, c, y, z + .1)); for (const s of [-1, 1]) o.add(caixa(.13, 2.5, .13, M.cinza, c + s * l / 2, 1.2, z)); } const ra = caixa(5.2, .1, 1.2, base, 0, .5, -.68); ra.rotation.z = .1; o.add(ra, caixa(.1, 4, .1, liso(0xb8b2a4), -2.75, 1.9, 0)); return o; },
+  // embarcadouro: arrimo de alvenaria com um painel de tábuas de cada lado e, no vão, a rampa que entra em ângulo reto e desce para o curral (vídeo IMG_6632)
+  // x corre ao longo do arrimo, z positivo olha para o pátio, onde o caminhão encosta
+  embarcadouro() {
+    const o = new T.Group(), base = mat({ map: rep(reboco(), 1.5, .5), color: 0x857d74 }), tij = mat({ map: rep(tijolo(), .8, .8), color: 0xb08a78 }), t = M.cinza, S = 1.2, F = 3.9, larg = 1.24;
+    o.add(caixa(1.95, S + .5, .26, tij, -1.72, S / 2 - .25, 0), caixa(1.95, .2, .3, base, -1.72, S - .1, 0), caixa(1.95, .2, .3, base, -1.72, .35, 0), caixa(1.95, S + .15, .26, base, 1.72, (S - .35) / 2 - .25, -.05));
+    o.add(caixa(1.5, S + .5, .42, base, 0, S / 2 - .25, .02), caixa(1.62, .2, .52, base, 0, S - .1, .03));
+    for (const [x, h, e] of [[-2.68, 3.7, .11], [-.74, 3.05, .17], [.74, 3.05, .15], [2.68, 3.4, .12]]) o.add(caixa(e, h, e, t, x, h / 2, .1));
+    for (const y of [1.52, 2.0, 2.48]) o.add(caixa(1.98, .16, .05, t, -1.72, y, .2)); for (const y of [1.3, 1.68, 2.08, 2.48]) o.add(caixa(1.98, .16, .05, t, 1.72, y, .2));
+    // corredor: piso inclinado e guardas de tábuas que descem junto
+    const piso = new T.BoxGeometry(larg, 1, F), q = piso.attributes.position; for (let k = 0; k < q.count; k++) { const z = q.getZ(k) - F / 2 - .15, f = -(z + .15) / F, c = S - .05 + (.08 - S + .05) * f; q.setXYZ(k, q.getX(k), q.getY(k) > 0 ? c : -.4, z); } piso.computeVertexNormals(); const pm = new T.Mesh(piso, base); pm.castShadow = pm.receiveShadow = true; o.add(pm);
+    for (const s of [-1, 1]) { const x = s * (larg / 2 + .08); for (const y of [.28, .62, .96, 1.3]) o.add(barra([x, S + y, -.1], [x, .1 + y, -F - .15], .05, t, .16)); for (const f of [.5, 1]) { const y = S + (.1 - S) * f; o.add(caixa(.12, y + 1.75, .12, t, x + s * .07, (y + 1.45) / 2, -.15 - F * f)); } }
+    return o;
+  },
   coberturaBaixa() { const o = new T.Group(); for (const x of [-4.4, -1.5, 1.5, 4.4]) for (const s of [-1, 1]) o.add(caixa(.13, 1.9, .13, M.viga, x, .95, s * 1.2)); o.add(agua(-4.9, 4.9, -1.6, 2.25, 1.6, 1.95, zinco([190, 184, 172]), 2)); return o; },
   esterco() { const o = new T.Group(), t = mat({ map: rep(tijolo(), 2, .5) }); o.add(caixa(5.4, 1.4, .2, t, 0, .2, -1.7), caixa(.2, 1.4, 3.4, t, 2.6, .2, 0), caixa(.2, 1.4, 3.4, t, -2.6, .2, 0), caixa(5, .24, 3.2, M.feno, 0, .12, 0)); return o; },
   banco() { const o = new T.Group(); for (const z of [-.12, .06, .24]) o.add(caixa(1.6, .05, .15, M.viga, 0, .45, z)); for (const y of [.65, .82]) o.add(caixa(1.6, .13, .04, M.viga, 0, y, -.24)); for (const x of [-.65, .65]) o.add(caixa(.07, .45, .45, M.ferro, x, .22, .06), caixa(.07, .9, .06, M.ferro, x, .45, -.22)); return o; },
