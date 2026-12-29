@@ -1,11 +1,11 @@
 // Contas que não podem errar em silêncio: sol, relevo, água e movimento de terra.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { referencia } from './referencia.js';
 import * as B from '../js/base.js';
 
 test('sol confere com os quatro instantes calculados pelo forge3d', () => {
-  const ref = JSON.parse(readFileSync(new URL('../../mapas/sol-sombra.json', import.meta.url)));
+  const ref = JSON.parse(referencia('mapas/sol-sombra.json'));
   for (const i of ref.instantes) {
     const [, mes, dia, h, m] = i.hora_local.match(/-(\d+)-(\d+) (\d+):(\d+)/).map(Number), s = B.sol(mes, dia, h + m / 60, ref.latitude, ref.longitude);
     assert.ok(Math.abs(s.azimute - i.azimute_graus) < 0.3, `${i.nome}: azimute ${s.azimute}`);
@@ -17,7 +17,7 @@ test('sol do meio-dia fica ao norte na cena', () => {
   assert.ok(Math.abs(x - Math.sin(B.NORTE)) < 1e-9 && z < 0);
 });
 test('posição no mundo volta aos vértices do caminho medido', () => {
-  const kml = readFileSync(new URL('../../kml/medida-do-caminho.kml', import.meta.url), 'utf8').match(/<coordinates>([\s\S]*?)<\/coordinates>/)[1].trim().split(/\s+/).map(t => t.split(',').map(Number));
+  const kml = referencia('kml/medida-do-caminho.kml').match(/<coordinates>([\s\S]*?)<\/coordinates>/)[1].trim().split(/\s+/).map(t => t.split(',').map(Number));
   B.sitio.traco.forEach(([x, z], i) => { const [lat, lon] = B.paraGeo(x, z); assert.ok(Math.abs(lat - kml[i][1]) < 2e-6 && Math.abs(lon - kml[i][0]) < 2e-6, `vértice ${i}`); });
 });
 test('nenhuma cota estimada virou medida e o relevo passa perto delas', () => {

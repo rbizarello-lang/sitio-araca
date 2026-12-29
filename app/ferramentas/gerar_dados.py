@@ -1,6 +1,6 @@
 """Prepara os dados do app a partir do JSON exportado da planta e da calibração.
 
-Gera em app/dados: sitio.js (itens, relevo, vegetação), solo.jpg (cor do chão),
+Gera na pasta dados do app: sitio.js (itens, relevo, vegetação), solo.jpg (cor do chão),
 mascaras.png (R capim, G mata, B solo exposto) e foto.jpg (imagem de satélite).
 As versões -projeto de solo e mascaras trocam a terra em volta das casas por grama, menos a pista do acesso e o curral.
 O relevo sai das cotas do JSON, todas estimadas. Nada aqui vira medida.
@@ -19,9 +19,8 @@ from scipy.interpolate import RBFInterpolator
 from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates, zoom
 from scipy.spatial import cKDTree
 
-RAIZ = Path(__file__).resolve().parents[2]
-DADOS = RAIZ / "app/dados"
-EXPORT = RAIZ / "sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json"
+from caminhos import DADOS, planta, referencia
+
 GRAMA_PROJETO = {"Terreiro", "Terreiro da varanda", "Pátio de brita", "Corte de terra da frente", "Canteiro de brita", "Horta entre as casas"}
 CELULA = 0.5  # m, resolução de desenho
 rng = np.random.default_rng(342)
@@ -46,7 +45,7 @@ def ruido(forma, passo, oitavas=4):
 
 
 def main():
-    exportado = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else EXPORT).read_text(encoding="utf-8"))["dados"]
+    exportado = json.loads(Path(sys.argv[1] if len(sys.argv) > 1 else planta()).read_text(encoding="utf-8"))["dados"]
     cal = json.loads((DADOS / "calibracao.json").read_text(encoding="utf-8"))
     sx, sy = cal["escala_x_m_px"], cal["escala_y_m_px"]
     lp, ap = exportado["img"]["w"], exportado["img"]["h"]
@@ -108,7 +107,7 @@ def main():
         return np.asarray(im) > 127
 
     suave = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
-    foto = Image.open(RAIZ / "files/imagem-base.jpg").convert("RGB")
+    foto = Image.open(referencia("files/imagem-base.jpg")).convert("RGB")
     fa = np.asarray(foto).astype(np.float32)
     for a in por("acude"):
         k = mascara(a["pts"])

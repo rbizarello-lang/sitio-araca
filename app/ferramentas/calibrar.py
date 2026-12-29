@@ -10,11 +10,11 @@ Uso: python app/ferramentas/calibrar.py
 """
 import json
 import re
-from pathlib import Path
 
 import numpy as np
 
-RAIZ = Path(__file__).resolve().parents[2]
+from caminhos import DADOS, referencia
+
 M_LON, M_LAT = 97935.0, 110860.0  # metros por grau na latitude -28,45
 
 # vértice do KML -> pixel em limites.pdf rasterizado a 170 dpi (1989 x 1405)
@@ -47,7 +47,7 @@ def aplicar(h, p):
 
 
 def main():
-    texto = (RAIZ / "kml/medida-do-caminho.kml").read_text(encoding="utf-8")
+    texto = referencia("kml/medida-do-caminho.kml").read_text(encoding="utf-8")
     bloco = re.search(r"<coordinates>(.*?)</coordinates>", texto, re.S).group(1)
     geo = np.array([[float(v) for v in t.split(",")[:2]] for t in bloco.split()])
     lon0, lat0 = geo[0]
@@ -88,7 +88,7 @@ def main():
         "erro_maximo_m": round(float(r.max()), 1), "erro_traco_no_pdf_m": round(float(np.sqrt((res_traco ** 2).mean())), 1),
         "pontos": len(base), "traco_px": traco,
     }
-    (RAIZ / "app/dados/calibracao.json").write_text(json.dumps(saida, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    (DADOS / "calibracao.json").write_text(json.dumps(saida, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps({k: v for k, v in saida.items() if k != "traco_px"}, ensure_ascii=False, indent=1))
     print("traço (px da planta):", traco)
 

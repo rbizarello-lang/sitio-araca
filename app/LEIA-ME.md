@@ -40,6 +40,8 @@ python app/ferramentas/gerar_dados.py
 cd app && node --test
 ```
 
+A pasta do app pode ter outro nome ou estar um nível abaixo: os programas e os testes procuram `kml/`, `mapas/`, `files/` e a planta exportada nas pastas acima. Fora da pasta do projeto, eles param e dizem o que falta.
+
 `dados/` é gerado por esses programas: não edite à mão. Os testes conferem sol, norte, volta ao KML, volumes e que nenhuma cota estimada seja promovida a medida.
 
 ## Levantamentos de campo
