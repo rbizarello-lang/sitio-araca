@@ -25,6 +25,16 @@ export const folhas = (tipo = 'folha') => uma('f' + tipo, () => tela(256, 256, (
     }
     g.fillStyle = '#b9b27a'; g.fillRect(w / 2 - 3, 0, 6, w); return;
   }
+  if (tipo === 'videira') { // folhas largas de cinco lobos, com nervuras
+    for (let i = 0; i < 30; i++) { const a = r() * 6.28, d = Math.pow(r(), .6) * 86, x = w / 2 + Math.cos(a) * d, y = w / 2 + Math.sin(a) * d, t = 25 + r() * 13, v = 128 + i / 30 * 70 + r() * 40, L = 40; g.save(); g.translate(x, y); g.rotate(r() * 6.28);
+      g.fillStyle = `rgb(${v * .86 | 0},${v | 0},${v * .6 | 0})`; g.beginPath(); for (let k = 0; k <= L; k++) { const u = k / L * Math.PI * 2, e = t * (.72 + .28 * Math.abs(Math.cos(u * 2.5))) * (Math.abs(u - Math.PI) < .24 ? .5 : 1); g.lineTo(Math.cos(u) * e, Math.sin(u) * e); } g.fill();
+      g.strokeStyle = 'rgba(235,245,190,.5)'; g.lineWidth = 1.1; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(-t * .4, 0); g.lineTo(Math.cos(k * 1.2566) * t * .85, Math.sin(k * 1.2566) * t * .85); g.stroke(); } g.restore(); }
+    return;
+  }
+  if (tipo === 'petalas') { // uma flor de frente; a cor vem do material
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; g.save(); g.translate(w / 2, w / 2); g.rotate(a); const d = g.createLinearGradient(0, 0, w * .46, 0); d.addColorStop(0, '#9a9a9a'); d.addColorStop(1, '#ffffff'); g.fillStyle = d; g.beginPath(); g.ellipse(w * .27, 0, w * .2, w * .125, 0, 0, 7); g.fill(); g.restore(); }
+    g.fillStyle = '#f2c94a'; g.beginPath(); g.arc(w / 2, w / 2, w * .09, 0, 7); g.fill(); return;
+  }
   if (tipo === 'agulha') {
     for (let k = 0; k < 15; k++) {
       const a = r() * 6.28, x = w / 2 + Math.cos(a) * r() * 60, y = w / 2 + Math.sin(a) * r() * 60, b = r() * 6.28;
@@ -54,15 +64,18 @@ export const lavouraTex = tipo => uma('lav' + tipo, () => tela(128, 128, (g, w) 
 }, false));
 
 const grao = (g, w, h, n, f, semente = 4) => { const r = sorte(semente); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(${r() < .5 ? '0,0,0' : '255,255,255'},${r() * f})`; g.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3); } };
-export const telha = () => uma('telha', () => tela(256, 256, (g, w, h) => {
-  const r = sorte(3);
-  for (let j = 0; j < 8; j++) for (let i = 0; i < 12; i++) {
-    const x = i * w / 12, y = j * h / 8, l = .78 + r() * .3, d = g.createLinearGradient(x, 0, x + w / 12, 0), c = k => `rgb(${Math.min(255, 192 * l * k) | 0},${116 * l * k | 0},${82 * l * k | 0})`;
-    d.addColorStop(0, c(.5)); d.addColorStop(.45, c(1.12)); d.addColorStop(1, c(.5)); g.fillStyle = d; g.fillRect(x, y, w / 12 + 1, h / 8 + 1);
-    g.fillStyle = 'rgba(30,10,5,.5)'; g.fillRect(x, y, w / 12 + 1, 4);
-  }
-  grao(g, w, h, 900, .12);
-}));
+export const telha = () => uma('telha', () => { // 24 x 16 telhas, com manchas de limo e fuligem que quebram a repetição
+  const t = tela(512, 512, (g, w, h) => {
+    const r = sorte(3), lx = w / 24, ly = h / 16;
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 24; i++) {
+      const x = i * lx, y = j * ly, l = .74 + r() * .36, q = r() * .16 - .08, d = g.createLinearGradient(x, 0, x + lx, 0), c = k => `rgb(${Math.min(255, 192 * l * k) | 0},${116 * (l + q) * k | 0},${82 * (l + q) * k | 0})`;
+      d.addColorStop(0, c(.5)); d.addColorStop(.45, c(1.12)); d.addColorStop(1, c(.5)); g.fillStyle = d; g.fillRect(x, y, lx + 1, ly + 1);
+      g.fillStyle = `rgba(30,10,5,${.4 + r() * .2})`; g.fillRect(x, y + r() * 2, lx + 1, 4);
+    }
+    for (let i = 0; i < 34; i++) { const x = r() * w, y = r() * h, e = 18 + r() * 60, c = r() < .6 ? '34,26,20' : '120,112,84', a = .05 + r() * .13; for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) { if (x + dx < -e || x + dx > w + e || y + dy < -e * 2 || y + dy > h + e * 2) continue; g.save(); g.translate(x + dx, y + dy); g.scale(1, 1.8); const d = g.createRadialGradient(0, 0, 0, 0, 0, e); d.addColorStop(0, `rgba(${c},${a})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(-e, -e, e * 2, e * 2); g.restore(); } }
+    grao(g, w, h, 2600, .12);
+  }); t.repeat.set(.5, .5); return t; // o dobro do tamanho no mundo, com a telha do mesmo tamanho
+});
 export const zinco = (tom = [186, 190, 190]) => uma('zinco' + tom, () => tela(256, 256, (g, w, h) => {
   for (let i = 0; i < 16; i++) { const d = g.createLinearGradient(i * 16, 0, i * 16 + 16, 0), c = k => `rgb(${tom.map(v => Math.min(255, v * k) | 0)})`; d.addColorStop(0, c(.72)); d.addColorStop(.5, c(1.12)); d.addColorStop(1, c(.72)); g.fillStyle = d; g.fillRect(i * 16, 0, 17, h); }
   const r = sorte(8); for (let i = 0; i < 22; i++) { g.fillStyle = `rgba(126,72,40,${r() * .16})`; g.fillRect(r() * w, r() * h, 6 + r() * 26, 20 + r() * 90); }

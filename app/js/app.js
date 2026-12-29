@@ -228,6 +228,12 @@ const PARADAS = [
   ['Mata do fundo', 'O ponto mais baixo. Se houver um córrego aqui, muda o que pode ser construído por perto. Vale conferir no local.', () => vista(-4, -128, 84, -20, 22)],
 ];
 let parada = 0, relogio = null, tocando = true;
+// Pontos fixos para comparar Hoje, Jacuzzi, Piscina e Sem piscina: não dependem do chão de cada versão
+const COMPARAR = {
+  'Do alto': () => { const e = encaixe(); return [V(-5.2 - 5 * e, 13 + 21 * e, 123 - 15 * e), V(-5.2, 13, 123)]; },
+  'De baixo': () => { const e = encaixe(); return [V(-.5 + 1.4 * e, 14.2 + 2.6 * e, 122.2 - 3.4 * e), V(-7.2, 13, 123.6)]; },
+  'Da calçada': () => [V(-3.5, 15.75, 127.5), V(-8.6, 13, 122.4)],
+};
 function pararPasseio() { clearTimeout(relogio); relogio = null; $('#legenda').hidden = true; foraDoCorte(camadas.entorno); }
 function comecarPasseio() { foraDoCorte(true); tocando = !calmo; irParada(0); }
 function irParada(i) {
@@ -342,7 +348,8 @@ const TELAS = {
     } };
   },
   lugares() {
-    return { html: `<h2>Lugares</h2>${[['O sítio todo', DO_SITIO, 'tres'], ['De perto', Object.keys(VISTAS).filter(n => !DO_SITIO.includes(n)), '']].map(([t, l, k]) => `<h3>${t}</h3><div class="vistas ${k}">${l.map(n => `<button class="bt" id="vs-${Object.keys(VISTAS).indexOf(n)}">${n}</button>`).join('')}</div>`).join('')}<input type="search" id="busca" placeholder="Procurar açude, galpão, mata" aria-label="Procurar lugar"><ul class="lista" id="achados"></ul>`, liga() {
+    return { html: `<h2>Lugares</h2>${[['O sítio todo', DO_SITIO, 'tres'], ['De perto', Object.keys(VISTAS).filter(n => !DO_SITIO.includes(n)), '']].map(([t, l, k]) => `<h3>${t}</h3><div class="vistas ${k}">${l.map(n => `<button class="bt" id="vs-${Object.keys(VISTAS).indexOf(n)}">${n}</button>`).join('')}</div>`).join('')}<h3>Comparar as versões do mesmo ponto</h3><div class="vistas tres">${Object.keys(COMPARAR).map(n => `<button class="bt" data-par="${n}">${n}</button>`).join('')}</div><input type="search" id="busca" placeholder="Procurar açude, galpão, mata" aria-label="Procurar lugar"><ul class="lista" id="achados"></ul>`, liga() {
+      document.querySelectorAll('[data-par]').forEach(b => b.onclick = () => { if (modo !== 'explorar') mudarModo('explorar'); const [p, a] = COMPARAR[b.dataset.par](); voar(p, a, 1.6); dica('Troque a versão embaixo: a vista fica no mesmo ponto.'); });
       Object.entries(VISTAS).forEach(([n, f], i) => $('#vs-' + i).onclick = () => { if (modo !== 'explorar') mudarModo('explorar'); const [p, a] = f(); voar(p, a, 1.6, n === 'De cima' && !leveTela() ? () => abrirPainel('legenda') : undefined); });
       const sem = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), lista = sitio.itens.filter(i => i.nome !== 'Árvore' && !['Jerivá', 'Butiá', 'Cipreste', 'Cipreste novo', 'Arbusto', 'Árvore do pasto'].includes(i.nome)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt', { numeric: true }));
       const mostra = () => { const q = sem($('#busca').value.trim()), r = lista.filter(i => sem(i.nome + ' ' + TIPO[i.tipo]).includes(q)); $('#achados').innerHTML = r.map(i => `<li><button data-id="${i.id}">${esc(i.nome)}<small>${i.pts.length > 2 && !['caminho', 'rede', 'cerca', 'muro'].includes(i.tipo) ? m2(Math.abs(B.area(i.pts))) : ''}</small></button></li>`).join('') || '<li class="leve">Nada com esse nome na planta.</li>'; };
@@ -410,11 +417,13 @@ const rot = $('#rotulos'), ROT = sitio.itens.filter(i => !['arvore', 'cerca', 'r
 // Na vista de cima os nomes viram números, com a legenda no painel. Açudes usam a letra A e o número que já têm.
 const NUM = (() => { let n = 0; const dos = k => ROT.filter(r => (r.i.tipo === 'construcao' ? 'c' : r.i.tipo === 'acude' ? 'a' : 'v') === k); return ['c', 'a', 'v'].flatMap(k => dos(k).sort((p, q) => k === 'a' ? p.i.nome.localeCompare(q.i.nome, 'pt', { numeric: true }) : q.z - p.z).map(r => { r.k = k; r.n = k === 'a' ? (/^Açude (\d+)$/.exec(r.i.nome) ? 'A' + RegExp.$1 : 'T') : String(++n); return r; })); })();
 const grupoNome = r => r.i.tipo === 'construcao' || r.i.tipo === 'acude';
-let deCima = false;
+let deCima = false, botoes = []; // nenhum nome fica atrás de um botão
+const livre = (X, Y, w) => !botoes.some(b => X + w / 2 > b.left - 4 && X - w / 2 < b.right + 4 && Y + 11 > b.top && Y - 11 < b.bottom);
 function mudarCima(v) { deCima = v; rot.classList.toggle('numeros', v); for (const r of ROT) { r.s.textContent = v ? r.n : r.i.nome; r.s.className = v ? 'n ' + r.k : ''; r.sobe = 0; r.s.style.removeProperty('--h'); } if (!v && aberto === 'legenda') { escolhido = null; destacar(); fecharPainel(); } }
 function nomes() {
   const dc = distCam(), cima = ['explorar', 'medir'].includes(modo) && dc > 170 && cam.position.y - orb.target.y > dc * .985; if (cima !== deCima) mudarCima(cima);
   const bl = !(cima && modo === 'explorar' && camadas.nomes && !aberto); if ($('#b-legenda').hidden !== bl) $('#b-legenda').hidden = bl;
+  if (quadros % 30 === 0) botoes = ['#ferramentas', '#topo h1', '#b-dados', '#giro', '#versoes', '#modos', '#bussola', '#painel'].map(q => $(q)).filter(e => e && !e.hidden).map(e => e.getBoundingClientRect()).filter(b => b.width);
   const ver = camadas.nomes && modo !== 'medir', W = innerWidth, H = innerHeight, tomado = [], geral = modo !== 'caminhar' && dc > 260, lim = modo === 'caminhar' ? 70 : 520; rot.style.opacity = ver ? 1 : 0; if (!ver) return;
   const poe = (r, X, Y, ok) => { if (ok) r.s.style.transform = `translate(${X.toFixed(1)}px,${Y.toFixed(1)}px) translate(-50%,-50%)`; if (r.ok !== ok) { r.s.style.visibility = ok ? 'visible' : 'hidden'; r.ok = ok; } };
   const naTela = r => { aux.set(r.x, altura(r.x, r.z) + (cima ? 0 : r.y), r.z); const d = aux.distanceTo(cam.position); aux.project(cam); return [(aux.x + 1) / 2 * W, (1 - aux.y) / 2 * H, d, aux.z < 1]; };
@@ -426,7 +435,7 @@ function nomes() {
   rot.classList.toggle('longe', geral); const letra = geral && leveTela() ? 6.6 : 7.4, ordem = geral ? [...ROT.filter(r => r.i.tipo === 'construcao'), ...ROT.filter(r => r.i.tipo === 'acude'), ...ROT.filter(r => !grupoNome(r))] : ROT;
   for (const r of ordem) {
     const [X, Y0, d, frente] = naTela(r), w = r.i.nome.length * letra + 12, minimo = grupoNome(r) ? (geral ? 1200 : r.i.tipo === 'construcao' ? 190 : 300) : lim;
-    const cabe = Y => X > w / 2 - 4 && X < W - w / 2 + 4 && Y > 60 && Y < H - 90 && !tomado.some(t => Math.abs(t[0] - X) < (t[2] + w) / 2 && Math.abs(t[1] - Y) < (t[3] + 18) / 2) && !tomado.some(t => Y < Y0 && Math.abs(t[0] - X) < t[2] / 2 + 3 && t[1] > Y && t[1] - t[3] / 2 < Y0);
+    const cabe = Y => X > w / 2 - 4 && X < W - w / 2 + 4 && Y > 14 && Y < H - 30 && livre(X, Y, w) && !tomado.some(t => Math.abs(t[0] - X) < (t[2] + w) / 2 && Math.abs(t[1] - Y) < (t[3] + 18) / 2) && !tomado.some(t => Y < Y0 && Math.abs(t[0] - X) < t[2] / 2 + 3 && t[1] > Y && t[1] - t[3] / 2 < Y0);
     let sobe = 0, ok = frente && d < (geral && grupoNome(r) ? minimo : Math.min(lim, minimo));
     if (ok) { const op = geral && grupoNome(r) ? [r.sobe || 0, 0, 20, 40, 60, 80, 100] : [0]; sobe = op.find(k => cabe(Y0 - k)); ok = sobe !== undefined; }
     if (ok) { tomado.push([X, Y0 - sobe, w, 18]); if (sobe) tomado.push([X, Y0 - sobe / 2, 4, sobe]); if (r.sobe !== sobe) { r.sobe = sobe; r.s.style.setProperty('--h', sobe ? sobe - 7 + 'px' : '0px'); } }
@@ -477,7 +486,7 @@ const inc = criarIncluir({ refazer: refazerObras, destacar, abrir: () => modo ==
 ajustar(); carregar(); mudarTempo(); trocarVersao('hoje', true); mudarEstacao(); aplicarCamadas();
 { const [p, a] = VISTAS.Geral(); cam.position.copy(p); orb.target.copy(a); cam.lookAt(a); }
 mudarModo('explorar'); if (innerWidth > 1000) abrirPainel('lugares');
-window.maquete = { trocarVersao, entre, quadro, mudarModo, abrirPainel, VISTAS, voar, cam, orb, tempo, mudarTempo, mudarEstacao, camadas, aplicarCamadas, projeto, refazerObras, render, vista, irAte, item, escolher, get modo() { return modo; }, get contas() { return contas; }, get tiradas() { return tiradas; }, comecarCaminhada, PARADAS, irParada, andar, inc, girarCam, gira, dedo: () => umDedo };
+window.maquete = { trocarVersao, entre, quadro, mudarModo, abrirPainel, VISTAS, COMPARAR, luzLeitura, voar, cam, orb, tempo, mudarTempo, mudarEstacao, camadas, aplicarCamadas, projeto, refazerObras, render, vista, irAte, item, escolher, get modo() { return modo; }, get contas() { return contas; }, get tiradas() { return tiradas; }, comecarCaminhada, PARADAS, irParada, andar, inc, girarCam, gira, dedo: () => umDedo };
 ligarNuvem(mudou => { if (mudou) { inc.obra = null; refazerObras(); destacar(); } if (mudou && modo === 'projetar') abrirPainel('projetar'); else if ($('#nuvem') && nuvem.estado === 'salvo') $('#nuvem').textContent = 'Guardado na sua conta. Abre igual no celular e no computador.'; }, () => !!arrasto);
 const teste = location.hash === '#teste'; quadro(performance.now(), .016); $('#espera').classList.add('fim'); setTimeout(() => $('#espera').remove(), 900);
 if (!teste) render.setAnimationLoop(t => quadro(t));

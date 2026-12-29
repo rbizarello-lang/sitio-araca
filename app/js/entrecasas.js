@@ -61,7 +61,8 @@ export const aguaEm = (v, x, z) => v === 'piscina' ? noRet(x, z, PISCINA.x0, PIS
 // ---------- peças ----------
 const mPedra = mat({ map: rep(pedra(), .5, .5) }), mGrama = mat({ color: 0x7d9a45, map: rep(capim(), 1, 1) }), mVelho = mat({ map: rep(pedra(), .35, .5), color: 0x9a8f7c }), mFerrugem = liso(0x5f3a30, { roughness: .7 });
 const mPiso = mat({ map: rep(lajota(true), .62, .62), roughness: .8 }), mLajota = mat({ map: rep(lajota(), 1, 1), roughness: .5 }), mAzul = liso(0x7fc7d6, { roughness: .35 }), mTabua = mat({ map: rep(tabuas(), .5, .5), color: 0xb98f63 });
-const mFolha = mat({ map: folhas('arbusto'), alphaTest: .35, side: T.DoubleSide, color: 0x9ab865 }), mCapim = mat({ map: capim(), alphaTest: .4, side: T.DoubleSide, color: 0x9fb65c }), mParra = mat({ map: folhas('arbusto'), alphaTest: .35, side: T.DoubleSide, color: 0xa9c86a });
+const mFolha = mat({ map: folhas('arbusto'), alphaTest: .35, side: T.DoubleSide, color: 0x9ab865 }), mCapim = mat({ map: capim(), alphaTest: .4, side: T.DoubleSide, color: 0x9fb65c }), mParra = mat({ map: folhas('videira'), alphaTest: .4, side: T.DoubleSide, color: 0xb4d06f });
+const petalas = {}, mPetala = c => petalas[c] ??= mat({ map: folhas('petalas'), alphaTest: .4, side: T.DoubleSide, color: c });
 mGrama.map = null;
 
 // Junta as peças soltas de um grupo por material: menos trabalho para o celular
@@ -110,10 +111,10 @@ function espalhar(g, pts, n, semente, { alto = .5, folha = .5, flores = null, fl
   for (let i = 0, k = 0; i < n && k < n * 8; k++) {
     const x = x0 + r() * lx, z = z0 + r() * lz; if (!dentro(pts, x, z) || fora?.(x, z)) continue; i++; const h = alto * (.5 + r() * .9), l = h * (.9 + r() * .6), e = r() < folha ? a : b, yy = y ?? altura(x, z);
     for (let q = 0; q < 3; q++) e.push(new T.PlaneGeometry(l, h).translate(0, h * .46, 0).rotateX((r() - .5) * .5).rotateY(q * 1.05 + r()).translate(x, yy, z));
-    if (flores && r() < floridas) { const c = flores[i % flores.length]; if (!f.has(c)) f.set(c, []); for (let q = 0; q < 4; q++) f.get(c).push(new T.IcosahedronGeometry(.035 + r() * .025, 0).translate(x + (r() - .5) * l * .8, yy + h * (.7 + r() * .3), z + (r() - .5) * l * .8)); }
+    if (flores && r() < floridas) { const c = flores[Math.floor(2 + 1.6 * Math.sin(x * 1.15 + semente) + 1.6 * Math.cos(z * 1.5 + x * .4) + 9 * flores.length) % flores.length]; if (!f.has(c)) f.set(c, []); for (let q = 0; q < 5; q++) { const e = .075 + r() * .05; f.get(c).push(new T.PlaneGeometry(e, e).rotateX(-.9 + (r() - .5) * .9).rotateY(r() * 6.28).translate(x + (r() - .5) * l * .8, yy + h * (.72 + r() * .3), z + (r() - .5) * l * .8)); } } // a cor muda por mancha, não de planta em planta
   }
   const cima = q => { const no = q.attributes.normal; for (let i = 0; i < no.count; i++) no.setXYZ(i, no.getX(i) * .3, .95, no.getZ(i) * .3); return q; };
-  if (a.length) g.add(malha(cima(mergeGeometries(a)), m1)); if (b.length) g.add(malha(cima(mergeGeometries(b)), mCapim)); for (const [c, l] of f) g.add(malha(mergeGeometries(l), liso(c)));
+  if (a.length) g.add(malha(cima(mergeGeometries(a)), m1)); if (b.length) g.add(malha(cima(mergeGeometries(b)), mCapim)); for (const [c, l] of f) g.add(malha(cima(mergeGeometries(l)), mPetala(c)));
 }
 const tubo = (x, y, z, r, h, m) => { const q = malha(new T.CylinderGeometry(r, r, h, 12), m); q.position.set(x, y + h / 2, z); return q; };
 
@@ -138,7 +139,7 @@ function muretaDoCaminho(g, de, ate = 4.75, solta = true) {
 }
 // Os dois degraus velhos e a soleira, no fim da linha do beco: ficam em "Hoje" e na proposta com piscina
 function degraus(g) {
-  const q = new T.Group(), T0 = [[.62, 0, 1.12, .17], [.17, .1, 1.05, .37]]; for (const [z, x, w, y] of T0) q.add(caixa(w, .1, .46, mLajeV, x, y - .05, -z), caixa(w - .08, y, .4, mVelho, x, y / 2 - .06, -z)); q.add(caixa(1.15, .07, .75, mLajeV, .1, .645, .5)); q.add(caixa(1.2, .72, .22, mBarro, .02, .26, .2)); for (let i = 0; i < 5; i++) q.add(caixa(.2, .09, .12, liso([0xb0654a, 0xa8765a][i % 2]), -.36 + i * .23, .62, .08)); q.position.set(-5, 11.35, LINHA - .1); g.add(q);
+  const q = new T.Group(), T0 = [[.62, 0, 1.12, .22], [.17, .1, 1.05, .45]]; for (const [z, x, w, y] of T0) q.add(caixa(w, .1, .46, mLajeV, x, y - .05, -z), caixa(w - .08, y, .4, mVelho, x, y / 2 - .06, -z)); q.add(caixa(1.15, .07, .75, mLajeV, .1, .645, .5)); q.add(caixa(1.2, .72, .22, mBarro, .02, .26, .2)); for (let i = 0; i < 5; i++) q.add(caixa(.2, .09, .12, liso([0xb0654a, 0xa8765a][i % 2]), -.36 + i * .23, .62, .08)); q.position.set(-5, 11.35, LINHA - .1); g.add(q);
 }
 // Parreira de esteios roliços com pé de cimento
 function parreira(g) {
@@ -146,14 +147,15 @@ function parreira(g) {
   for (const x of px) for (const l of [0, L]) { const z = pz(x) + l, b = altura(x, z); g.add(tubo(x, b - .2, z, .08, Y - b + .2, esteio), tubo(x, b - .1, z, .13, .28, M.branco)); }
   const rolo = (a, b, e) => { const q = malha(new T.CylinderGeometry(e, e, Math.hypot(b[0] - a[0], b[2] - a[2]), 8).rotateZ(Math.PI / 2), esteio); q.position.set((a[0] + b[0]) / 2, a[1], (a[2] + b[2]) / 2); q.rotation.y = -Math.atan2(b[2] - a[2], b[0] - a[0]); g.add(q); };
   for (const l of [0, .65, 1.3, 1.95, L]) rolo([-4.35, Y + .06, pz(-4.35) + l], [4.85, Y + .06, pz(4.85) + l], l % L ? .03 : .065); for (const x of px) rolo([x, Y - .04, pz(x) - .25], [x, Y - .04, pz(x) + L + .25], .07);
-  const parra = []; for (let i = 0; i < 700; i++) { const x = -4.5 + r() * 9.35, z = pz(x) + r() * (L + .4) - .2, t = .34 + r() * .32, cai = r() < .2 ? r() * .6 : 0; parra.push(new T.PlaneGeometry(t, t).rotateX(-1.2 + (r() - .5) * 1.4).rotateY(r() * 6.28).translate(x, Y + .12 + r() * .28 - cai, z)); } const no = mergeGeometries(parra), nn = no.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, nn.getX(i) * .4, .9, nn.getZ(i) * .4); g.add(malha(no, mParra));
+  const parra = []; for (let i = 0; i < 700; i++) { const x = -4.5 + r() * 9.35, z = pz(x) + r() * (L + .4) - .2, t = .32 + r() * .28, cai = r() < .2 ? r() * .6 : 0; parra.push(new T.PlaneGeometry(t, t).rotateX(-1.2 + (r() - .5) * 1.4).rotateY(r() * 6.28).translate(x, Y + .12 + r() * .28 - cai, z)); } const no = mergeGeometries(parra), nn = no.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, nn.getX(i) * .4, .9, nn.getZ(i) * .4); g.add(malha(no, mParra));
   for (const [x, l] of [[-3.05, 2.7], [-.35, .05], [2.2, .05]]) { const z = pz(x) + l, b = altura(x, z), p = [[x, b, z], [x + .16, b + .7, z + .1], [x - .05, b + 1.4, z + .02], [x + .22, Y, z + .2]]; for (let i = 1; i < 4; i++) g.add(barra(p[i - 1], p[i], .05, liso(0x54412f))); } // troncos torcidos
+  const uva = [liso(0x4d2c58, { roughness: .45 }), liso(0x86994a, { roughness: .45 })], bagas = [[], []]; for (let i = 0; i < 16; i++) { const x = -4.1 + i * .55 + r() * .3, z = pz(x) + .3 + r() * 2, y = Y - .06 - r() * .06; for (let k = 0; k < 20; k++) { const h = k / 20, e = .055 * (1 - h * .8), a = k * 2.4; bagas[i % 3 ? 0 : 1].push(new T.SphereGeometry(.0165, 7, 5).translate(x + Math.cos(a) * e, y - h * .19, z + Math.sin(a) * e)); } } bagas.forEach((l, i) => g.add(malha(mergeGeometries(l), uva[i]))); // cachos
 }
 // Folhagem de folhas largas e prateadas (maranta) e touceiras de dracena, do lado de cima da mureta
 function folhagens(g, pts, n, semente) {
   const r = sorte(semente), prata = [], verde = [], xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
   for (let i = 0, k = 0; i < n && k < n * 9; k++) { const x = Math.min(...xs) + r() * (Math.max(...xs) - Math.min(...xs)), z = Math.min(...zs) + r() * (Math.max(...zs) - Math.min(...zs)); if (!dentro(pts, x, z)) continue; i++; const b = altura(x, z), dr = r() < .3;
-    for (let q = 0; q < (dr ? 16 : 7); q++) { const a = r() * 6.28, c = dr ? .75 + r() * .4 : .34 + r() * .14, f = new T.CircleGeometry(.5, 6).scale(dr ? .09 : .36 * c / .4, c, 1).translate(0, c * .5, 0).rotateX(dr ? .35 + r() * .5 : .75 + r() * .45).rotateY(a).translate(x + Math.sin(a) * .06, b + (dr ? .15 + r() * .5 : .12 + r() * .4), z + Math.cos(a) * .06); (dr ? verde : prata).push(f); } }
+    for (let q = 0; q < (dr ? 16 : 7); q++) { const a = r() * 6.28, c = dr ? .75 + r() * .4 : .34 + r() * .14, f = new T.CircleGeometry(.5, 14).scale(dr ? .09 : .36 * c / .4, c, 1).translate(0, c * .5, 0).rotateX(dr ? .35 + r() * .5 : .75 + r() * .45).rotateY(a).translate(x + Math.sin(a) * .06, b + (dr ? .15 + r() * .5 : .12 + r() * .4), z + Math.cos(a) * .06); (dr ? verde : prata).push(f); } }
   if (prata.length) g.add(malha(mergeGeometries(prata), liso(0x8fae92, { side: T.DoubleSide, roughness: .6 }))); if (verde.length) g.add(malha(mergeGeometries(verde), liso(0x476f35, { side: T.DoubleSide, roughness: .6 })));
 }
 const MURETA_O = [[-16.5, 138.6], [-16.7, 129.4], [-16, 127], [-12.2, 119.5]];
@@ -358,3 +360,6 @@ export function criarEntreCasas(cena) { // cada versão é montada na primeira v
   return { grupo: g, get versao() { return versao; }, get mudas() { return VERSOES[versao].mudas; }, get agua() { return prontas[versao]?.userData.agua ?? []; },
     mostrar(v) { versao = v; prontas[v] ??= g.add(v === 'hoje' ? comoHoje() : v === 'piscina' ? comPiscina() : v === 'jacuzzi' ? comJacuzzi() : semPiscina()).children.at(-1); for (const [k, q] of Object.entries(prontas)) q.visible = k === v; } };
 }
+
+// Para a planta cotada (ferramentas/planta-cotada.mjs), que desenha com os mesmos números da maquete
+export const DESENHO = { PRONTO, CURVO, S_NOVO, LR, TERRACO, MEIO, JAC, ORQ, BANCO, NIVEL, LINHA, EIXO, MEIA, MURETA_O, noCurvo, eixoCurvo };
