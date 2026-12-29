@@ -3,6 +3,7 @@
 O pacote separa o que antes vivia num arquivo único:
 
 - `caminhos`: raiz do pacote de arquivos e o registo de vistas.
+- `validacao`: confere a planta e os parâmetros, com o nome do elemento errado.
 - `cotas`: separação por fonte, resumo, pré-checagem e superfície.
 - `malha`: triangulação de Delaunay, interpolação e grade.
 - `modelo`: terreno, açudes, construções, copas e DSM.
@@ -42,7 +43,7 @@ from .malha import (
     malha_de_pontos,
     triangulos_delaunay,
 )
-from .modelo import distancia_ate_borda, mascara_poligono, montar_modelo
+from .modelo import distancia_ate_borda, distancia_ate_mascara, mascara_poligono, montar_modelo
 from .render import (
     _compor_fundo,
     carregar_vistas,
@@ -50,9 +51,11 @@ from .render import (
     pose_camera,
     renderizar,
 )
+from .validacao import DadosInvalidos, validar_planta
 
 __all__ = [
     "CONFIANCA",
+    "DadosInvalidos",
     "EXAGERO_PADRAO",
     "RAIZ",
     "ROTULO_FONTE",
@@ -65,6 +68,7 @@ __all__ = [
     "desenhar_norte",
     "diagnostico_relevo",
     "distancia_ate_borda",
+    "distancia_ate_mascara",
     "exagero_efetivo",
     "formatar_diagnostico",
     "fonte",
@@ -84,4 +88,5 @@ __all__ = [
     "separar_cotas",
     "superficie_das_cotas",
     "triangulos_delaunay",
+    "validar_planta",
 ]

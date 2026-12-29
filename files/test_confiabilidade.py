@@ -12,11 +12,12 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cenarios
+import rodar_testes
 import sitio_forge3d as sitio
-import validacao
+from sitio_araca import caminhos, modelo, render, validacao
 
 RAIZ = Path(__file__).resolve().parent.parent
-PLANTA = RAIZ / "sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json"
+PLANTA = caminhos.estado_padrao()
 IMAGEM = RAIZ / "files/imagem-base.jpg"
 NAN = float("nan")
 
@@ -122,7 +123,7 @@ def gravar(tmp_path, st):
 
 @pytest.mark.parametrize("opcao", [
     ["--resolucao", "0"], ["--resolucao", "nan"], ["--exagero", "-1"], ["--largura", "0"],
-    ["--quadros", "0"], ["--blocos", "-2"], ["--data", "2026-13-01"], ["--hora", "25:00"],
+    ["--altura", "x"], ["--lat", "95"], ["--lon", "nan"], ["--quadros", "0"], ["--blocos", "-2"], ["--data", "2026-13-01"], ["--hora", "25:00"],
 ])
 def test_argumento_ruim_para_antes_da_conta(tmp_path, capsys, opcao):
     with pytest.raises(SystemExit):
@@ -130,41 +131,48 @@ def test_argumento_ruim_para_antes_da_conta(tmp_path, capsys, opcao):
     assert opcao[0] in capsys.readouterr().err
 
 
-def test_json_quebrado_ou_ausente_tem_mensagem(tmp_path):
+def rodar(capsys, *argumentos):
+    """Código de saída e o que foi para a tela de erro."""
+    codigo = sitio.main([str(a) for a in argumentos])
+    return codigo, capsys.readouterr().err
+
+
+def test_json_quebrado_ou_ausente_tem_mensagem(tmp_path, capsys):
     ruim = tmp_path / "ruim.json"
     ruim.write_text("{", encoding="utf-8")
-    with pytest.raises(SystemExit, match="não é um JSON"):
-        sitio.main([str(ruim), str(IMAGEM)])
-    with pytest.raises(SystemExit, match="não encontrado"):
-        sitio.main([str(tmp_path / "nada.json"), str(IMAGEM)])
+    codigo, texto = rodar(capsys, ruim, IMAGEM)
+    assert codigo == 2 and "não é válido" in texto
+    codigo, texto = rodar(capsys, tmp_path / "nada.json", IMAGEM)
+    assert codigo == 2 and "não encontrado" in texto
 
 
-def test_dado_invalido_sai_com_o_elemento(tmp_path):
+@pytest.mark.parametrize("extra", [[], ["--diagnostico"]])
+def test_dado_invalido_sai_com_o_elemento(tmp_path, capsys, extra):
     st = planta()
     del st["cotas"][3]["z"]
-    with pytest.raises(SystemExit, match="c4"):
-        sitio.main([gravar(tmp_path, st), str(IMAGEM)])
+    codigo, texto = rodar(capsys, gravar(tmp_path, st), IMAGEM, *extra)
+    assert codigo == 2 and "c4" in texto
+
+
+def test_renderizar_valida_a_planta(tmp_path):
+    st = planta()
+    st["itens"][0]["pts"] = [[1, 1]]
+    _, vistas = sitio.carregar_vistas()
+    with pytest.raises(validacao.DadosInvalidos, match="Tanque"):
+        sitio.renderizar(st, IMAGEM, vistas["geral"], 10, 10, 1.0, 1.0, "2026-01-01", "12:00", 64, 1,
+                         tmp_path / "q.jpg")
 
 
 # ---------- terreno vazio ----------
-def test_so_estimadas_para_e_explica(tmp_path):
+def test_so_estimadas_para_e_explica(tmp_path, capsys):
     st = planta()
     for c in st["cotas"]:
         c["fonte"] = "estimada"
     saida = tmp_path / "quadro.jpg"
-    with pytest.raises(SystemExit) as erro:
-        sitio.main([gravar(tmp_path, st), str(IMAGEM), "--saida", str(saida)])
-    texto = str(erro.value)
-    assert "4 estimadas" in texto and "0 medidas" in texto and "--usar-estimadas" in texto
+    codigo, texto = rodar(capsys, gravar(tmp_path, st), IMAGEM, "--saida", saida)
+    assert codigo == 2
+    assert "4 estimadas" in texto and "0 medida" in texto and "--usar-estimadas" in texto
     assert not saida.exists()
-
-
-def test_cotas_alinhadas_tem_motivo_proprio():
-    st = planta()
-    st["cotas"] = [{"x": i, "y": i, "z": 1, "fonte": "medida"} for i in range(4)]
-    modelo = sitio.montar_modelo(st, 1.0, 1.0)
-    with pytest.raises(sitio.TerrenoVazio, match="mesma linha"):
-        sitio.exigir_terreno(modelo["Z"], st["cotas"])
 
 
 def test_medida_vence_estimada_no_mesmo_ponto():
@@ -175,15 +183,29 @@ def test_medida_vence_estimada_no_mesmo_ponto():
     assert [a["fonte"] for a in anotacoes] == ["estimada"]
 
 
+@pytest.mark.parametrize("melhor,pior", [("medida", "gps"), ("gps", "foto"), ("mapa", "estimada"), ("foto", None)])
+def test_no_mesmo_ponto_vale_a_origem_mais_confiavel(melhor, pior):
+    cotas = planta()["cotas"]
+    cotas[0]["fonte"] = melhor
+    cotas = [{"x": 0, "y": 0, "z": 50, "fonte": pior}] + cotas
+    antes = copy.deepcopy(cotas)
+    X, Y = np.meshgrid([0.5, 1.5], [0.5, 1.5])
+    Z, _ = sitio.superficie_das_cotas(cotas, 1.0, X, Y, usar_estimadas=True)
+    assert abs(float(Z[0, 0]) - 0.25) < 1e-6
+    assert cotas == antes
+
+
 # ---------- açudes sem nível ----------
 def test_acude_sem_nivel_aparece_no_diagnostico():
     st = planta()
     st["itens"].append({"id": "a2", "nome": "Com nível", "tipo": "acude", "pts": [[1, 1], [2, 1], [2, 2]], "nivel": 1})
     antes = copy.deepcopy(st)
-    d = sitio.diagnostico(st)
+    d = sitio.diagnostico_relevo(st)
     assert [a["id"] for a in d["acudes_sem_nivel"]] == ["a1"]
     assert d["acudes_sem_nivel"][0]["prof"] == 1.5
     assert st == antes
+    texto = sitio.formatar_diagnostico(d)
+    assert "1 açude sem nível" in texto and "Tanque" in texto and "Com nível" not in texto
 
 
 def test_faixa_avisa_dos_acudes_sem_nivel():
@@ -191,6 +213,15 @@ def test_faixa_avisa_dos_acudes_sem_nivel():
     assert "8 açudes sem nível informado: espelho não desenhado." in linhas
     um = sitio.linhas_faixa("f", None, "2026-01-01", "12:00", 1, 1, 0, 0, n_sem_nivel=1)
     assert "1 açude sem nível informado: espelho não desenhado." in um
+
+
+def test_arquivo_de_anotacoes_lista_os_acudes_sem_nivel(tmp_path):
+    st = planta()
+    saida = tmp_path / "quadro.jpg"
+    render._gravar_anotacoes(saida, sitio.montar_modelo(st, 1.0, 1.0), st, "2026-01-01", "12:00", 1.0, 1.0,
+                             False, "geral", (10, 10))
+    gravado = json.loads(saida.with_suffix(".anotacoes.json").read_text(encoding="utf-8"))
+    assert [a["id"] for a in gravado["acudes_sem_nivel"]] == ["a1"]
 
 
 # ---------- distância ----------
@@ -205,15 +236,15 @@ def test_distancia_e_euclidiana(semente):
     rng = np.random.default_rng(semente)
     mask = rng.random((23, 31)) < 0.02
     mask[3, 4] = True
-    assert np.allclose(sitio.distancia_ate(mask, 0.5), forca_bruta(mask, 0.5), atol=1e-9)
+    assert np.allclose(modelo.distancia_ate_mascara(mask, 0.5), forca_bruta(mask, 0.5), atol=1e-9)
 
 
 def test_distancia_nao_depende_do_opencv(monkeypatch):
     mask = np.zeros((41, 41), bool)
     mask[20, 20] = True
-    com = sitio.distancia_ate(mask, 1.0)
+    com = modelo.distancia_ate_mascara(mask, 1.0)
     monkeypatch.setitem(sys.modules, "cv2", None)
-    sem = sitio.distancia_ate(mask, 1.0)
+    sem = modelo.distancia_ate_mascara(mask, 1.0)
     assert np.array_equal(com, sem)
     assert abs(sem[0, 0] - 20 * np.sqrt(2)) < 1e-9
 
@@ -223,11 +254,27 @@ def test_distancia_confere_com_opencv_exato():
     mask = np.random.default_rng(1).random((60, 45)) < 0.01
     mask[0, 0] = True
     ref = cv2.distanceTransform((~mask).astype(np.uint8), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
-    assert np.allclose(sitio.distancia_ate(mask, 1.0), ref, atol=1e-3)
+    assert np.allclose(modelo.distancia_ate_mascara(mask, 1.0), ref, atol=1e-3)
+
+
+def test_distancia_com_limite_e_a_exata_cortada():
+    mask = np.random.default_rng(3).random((40, 50)) < 0.01
+    mask[5, 5] = True
+    assert np.allclose(modelo.distancia_ate_mascara(mask, 0.5, limite_m=2.2), np.minimum(forca_bruta(mask, 0.5), 2.2))
+
+
+@pytest.mark.parametrize("limite", [None, 3.0])
+def test_distancia_ate_borda_e_exata_dentro_e_fora(limite):
+    ii, jj = np.indices((50, 60))
+    mask = np.abs(ii - 24) + np.abs(jj - 30) < 15  # losango: a borda inclinada expõe a aproximação
+    certo = np.where(mask, forca_bruta(~mask, 0.5), forca_bruta(mask, 0.5))
+    if limite:
+        certo = np.minimum(certo, limite)
+    assert np.allclose(modelo.distancia_ate_borda(mask, 0.5, limite_m=limite), certo, atol=1e-5)
 
 
 def test_distancia_sem_alvo_e_infinita():
-    assert np.isinf(sitio.distancia_ate(np.zeros((3, 4)), 1.0)).all()
+    assert np.isinf(modelo.distancia_ate_mascara(np.zeros((3, 4)), 1.0)).all()
 
 
 # ---------- drenagem ----------
@@ -341,23 +388,46 @@ def ler_planta():
 def test_planta_do_sitio_e_valida_e_continua_estimada():
     st = ler_planta()
     validacao.validar_planta(st)
-    d = sitio.diagnostico(st)
-    assert d["cotas"] == {"medidas": 0, "estimadas": 30, "sem_fonte": 0}
+    d = sitio.diagnostico_relevo(st)
+    assert d["resumo"]["medidas"] == 0 and d["resumo"]["estimadas"] == 30
     assert len(d["acudes_sem_nivel"]) == 8
 
 
 def test_planta_do_sitio_para_sem_a_opcao():
     st = ler_planta()
-    modelo = sitio.montar_modelo(st, 1.0, 1.0)
-    with pytest.raises(sitio.TerrenoVazio):
-        sitio.exigir_terreno(modelo["Z"], st["cotas"])
-    com = sitio.montar_modelo(st, 1.0, 1.0, usar_estimadas=True)
-    sitio.exigir_terreno(com["Z"], st["cotas"], usar_estimadas=True)
+    assert not sitio.diagnostico_relevo(st)["ok"]
+    assert sitio.diagnostico_relevo(st, usar_estimadas=True)["ok"]
 
 
-def test_conferir_mostra_o_diagnostico_sem_forge3d(monkeypatch, capsys):
+def test_diagnostico_sem_argumento_acha_a_planta_e_dispensa_forge3d(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "forge3d", None)
-    sitio.main([str(PLANTA), "--conferir"])
+    assert sitio.main(["--diagnostico"]) == 2
     texto = capsys.readouterr().out
-    assert "0 medidas, 30 estimadas" in texto
-    assert "Açude 1" in texto and "Terreno vazio" in texto
+    assert "30 estimadas" in texto and "Açude 1" in texto and "render bloqueado" in texto
+
+
+@pytest.mark.parametrize("pasta", ["sitio-araca-projeto", "sitio-araca-projeto/sitio-araca-projeto"])
+def test_acha_a_planta_nas_duas_organizacoes(tmp_path, pasta):
+    """No computador a pasta é simples; no GitHub ela veio repetida."""
+    arquivo = tmp_path / pasta / "exportacoes" / "sitio-araca-dados.json"
+    arquivo.parent.mkdir(parents=True)
+    arquivo.write_text("{}", encoding="utf-8")
+    assert caminhos.estado_padrao(tmp_path) == arquivo
+
+
+# ---------- rodar_testes.py ----------
+def test_rodar_testes_conta_pulado_e_falha(tmp_path, monkeypatch, capsys):
+    (tmp_path / "test_exemplo_a.py").write_text(
+        "import unittest\ndef test_pula():\n    raise unittest.SkipTest('falta X')\ndef test_ok():\n    pass\n")
+    (tmp_path / "test_exemplo_b.py").write_text("import pytest\ndef test_com_fixture(tmp_path):\n    assert False\n")
+    monkeypatch.setattr(rodar_testes, "PASTAS", [tmp_path])
+    monkeypatch.syspath_prepend(str(tmp_path))
+    assert rodar_testes.main(["test_exemplo_a"]) == 0
+    texto = capsys.readouterr().out
+    assert "falta X" in texto and "1 pulado" in texto
+    assert rodar_testes.main(["test_exemplo_b"]) == 1
+    monkeypatch.setitem(sys.modules, "pytest", None)
+    capsys.readouterr()
+    assert rodar_testes.main(["test_exemplo_b"]) == 0
+    texto = capsys.readouterr().out
+    assert "pip install pytest" in texto and "todos os testes passaram" not in texto

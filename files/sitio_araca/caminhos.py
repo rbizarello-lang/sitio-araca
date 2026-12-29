@@ -10,19 +10,22 @@ PROJETO = RAIZ.parent
 VISTAS_PATH = RAIZ / "vistas.json"
 EXAGERO_PADRAO = 1.5
 
-# padrões da linha de comando: dá para rodar o diagnóstico sem argumento nenhum
-DADOS_PADRAO = PROJETO / "sitio-araca-projeto" / "exportacoes" / "sitio-araca-dados.json"
-DADOS_ALTERNATIVOS = (PROJETO / "sitio-araca-projeto" / "forge3d" / "sitio-araca-dados.json",
-                      RAIZ / "versoes-importadas.json")
+# Padrões da linha de comando: dá para rodar o diagnóstico sem argumento nenhum.
+# No computador a pasta do pacote é simples; no GitHub ela veio repetida.
+_PACOTE = Path("sitio-araca-projeto")
+_DADOS = Path("exportacoes") / "sitio-araca-dados.json"
+CANDIDATOS_DADOS = (
+    _PACOTE / _DADOS,
+    _PACOTE / _PACOTE / _DADOS,
+    _PACOTE / "forge3d" / "sitio-araca-dados.json",
+)
 IMAGEM_PADRAO = RAIZ / "imagem-base.jpg"
 
 
-def estado_padrao():
+def estado_padrao(projeto=PROJETO):
     """Primeiro JSON de planta que existir, na ordem de preferência."""
-    for caminho in (DADOS_PADRAO, *DADOS_ALTERNATIVOS):
-        if caminho.is_file():
-            return caminho
-    return DADOS_PADRAO
+    candidatos = [Path(projeto) / c for c in CANDIDATOS_DADOS]
+    return next((c for c in candidatos if c.is_file()), candidatos[0])
 
 
 def imagem_padrao():

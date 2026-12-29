@@ -13,7 +13,7 @@ import math
 
 import numpy as np
 
-from validacao import exigir_finito, exigir_positivo
+from sitio_araca.validacao import exigir_finito, exigir_positivo
 
 ROTULO_INTERPOLADO = "volume na superfície interpolada"
 # São duas contas diferentes: como o terreno nasce das cotas e como o volume é somado.

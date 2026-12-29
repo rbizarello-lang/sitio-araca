@@ -16,9 +16,9 @@ O que está na `master` é a base: a planta de outubro e o programa que gera ima
 |---|---|
 | **Planta, versão principal** | `sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json` |
 | Imagem aérea da planta | `files/imagem-base.jpg` (1170 × 2106 px) |
-| Programa que gera a imagem 3D | `files/sitio_forge3d.py` |
+| Programa que gera a imagem 3D | `files/sitio_forge3d.py`, com o código em `files/sitio_araca/` |
 | Contas de cenário (água, corte e aterro, descida) | `files/cenarios.py` |
-| Conferência dos dados | `files/validacao.py` |
+| Conferência dos dados | `files/sitio_araca/validacao.py` |
 | Câmeras das vistas | `files/vistas.json` |
 | Imagens atuais | `renders/` |
 
@@ -39,24 +39,26 @@ pip install -r requirements.txt
 **1. Conferir a planta.** Não precisa de placa de vídeo:
 
 ```
-python files/sitio_forge3d.py sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json --conferir
+python files/sitio_forge3d.py --diagnostico
 ```
 
-Mostra quantas cotas são medidas, o que falta e quais açudes não têm nível.
+Mostra quantas cotas são medidas, o que falta e quais açudes não têm nível. Hoje termina em "render bloqueado", porque não há cota medida. Sem indicar arquivo, o programa usa a planta e a imagem aérea da tabela acima.
 
 **2. Gerar a imagem.** Hoje só funciona com a opção de estimadas, porque não há cota medida:
 
 ```
-python files/sitio_forge3d.py sitio-araca-projeto/sitio-araca-projeto/exportacoes/sitio-araca-dados.json files/imagem-base.jpg --usar-estimadas --vista geral --saida geral.jpg
+python files/sitio_forge3d.py --usar-estimadas --vista geral --saida geral.jpg
 ```
 
-Sem `--usar-estimadas`, o programa para e explica quais cotas faltam. Outras vistas: `construcoes` e `"geral sem exagero"`. Se aparecer "did not converge", aumente `--quadros`. O forge3d precisa de placa de vídeo ou, no Linux, do pacote `mesa-vulkan-drivers`.
+Sem `--usar-estimadas`, o programa para e explica quais cotas faltam. Outras vistas: `construcoes` e `"geral sem exagero"`. Se o programa disser que não convergiu, aumente `--quadros` (o mínimo é 32; use 64 ou mais). O forge3d precisa de placa de vídeo ou, no Linux, do pacote `mesa-vulkan-drivers`.
 
 **3. Rodar os testes:**
 
 ```
-python -m pytest files
+python files/rodar_testes.py
 ```
+
+Dois testes comparam este programa com o código-fonte da planta. Ele não está no GitHub, então aqui os dois aparecem como pulados. Na pasta completa do computador, eles rodam.
 
 ## O que é estimado
 
@@ -79,7 +81,7 @@ Não é detalhe. Pela segunda escala, o recorte passa de 117 × 211 m para 147 �
 ## Regras dos dados
 
 - `fonte: "medida"` só entra em cota que alguém mediu. Estimada nunca vira medida.
-- Quando houver medida e estimativa no mesmo ponto, vale a medida.
+- Quando houver mais de uma cota no mesmo ponto, vale a de origem mais confiável: medida, depois GPS ou mapa, depois foto, depois estimada.
 - O nível e o fundo de açude não são deduzidos da foto.
 - O exagero vertical muda só o desenho. Volume e declividade usam a cota sem exagero.
 - O volume tem duas contas: o terreno é uma malha de triângulos entre as cotas; o volume é a soma, célula a célula, da altura × área. O resultado traz o tamanho da célula e quantas ficaram sem dado.

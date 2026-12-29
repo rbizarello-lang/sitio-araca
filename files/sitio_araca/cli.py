@@ -1,5 +1,6 @@
 """Linha de comando do render e do diagnóstico de relevo."""
 import argparse
+import datetime
 import json
 import sys
 from pathlib import Path
@@ -13,6 +14,40 @@ from .render import (
     exagero_efetivo,
     renderizar,
 )
+from .validacao import exigir_finito, exigir_positivo, validar_planta
+
+
+def _positivo(tipo):
+    def ler(texto):
+        try:
+            valor = tipo(texto)
+            exigir_positivo("o valor", valor)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"precisa ser um número maior que zero; veio {texto!r}")
+        return valor
+    return ler
+
+
+def _graus(limite):
+    def ler(texto):
+        try:
+            valor = exigir_finito("o valor", float(texto))
+        except ValueError:
+            valor = None
+        if valor is None or abs(valor) > limite:
+            raise argparse.ArgumentTypeError(f"precisa ficar entre -{limite} e {limite} graus; veio {texto!r}")
+        return valor
+    return ler
+
+
+def _no_formato(formato, exemplo):
+    def ler(texto):
+        try:
+            datetime.datetime.strptime(texto, formato)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"use uma data ou hora real, como {exemplo}; veio {texto!r}")
+        return texto
+    return ler
 
 
 def construir_parser(por_nome):
@@ -24,17 +59,17 @@ def construir_parser(por_nome):
     ap.add_argument("imagem", nargs="?", default=str(imagem_padrao()),
                     help="imagem base em JPEG/PNG (padrão: files/imagem-base.jpg)")
     ap.add_argument("--vista", choices=sorted(por_nome), default="geral")
-    ap.add_argument("--largura", type=int, default=1080)
-    ap.add_argument("--altura", type=int, default=1350)
-    ap.add_argument("--resolucao", type=float, default=0.2, help="metros por célula do desenho, não acurácia")
-    ap.add_argument("--exagero", type=float, default=None, help="só do relevo; omissão usa 1,5, ou o fator gravado na vista")
-    ap.add_argument("--data", default="2026-09-28")
-    ap.add_argument("--hora", default="15:00", help="hora local (UTC-3)")
-    ap.add_argument("--quadros", type=int, default=96, help=f"amostras por pixel; mínimo {QUADROS_MINIMOS}")
-    ap.add_argument("--blocos", type=int, default=2)
+    ap.add_argument("--largura", type=_positivo(int), default=1080)
+    ap.add_argument("--altura", type=_positivo(int), default=1350)
+    ap.add_argument("--resolucao", type=_positivo(float), default=0.2, help="metros por célula do desenho, não acurácia")
+    ap.add_argument("--exagero", type=_positivo(float), default=None, help="só do relevo; omissão usa 1,5, ou o fator gravado na vista")
+    ap.add_argument("--data", type=_no_formato("%Y-%m-%d", "2026-09-28"), default="2026-09-28")
+    ap.add_argument("--hora", type=_no_formato("%H:%M", "15:00"), default="15:00", help="hora local (UTC-3)")
+    ap.add_argument("--quadros", type=_positivo(int), default=96, help=f"amostras por pixel; mínimo {QUADROS_MINIMOS}")
+    ap.add_argument("--blocos", type=_positivo(int), default=2)
     ap.add_argument("--saida", default="sitio-forge3d.jpg")
-    ap.add_argument("--lat", type=float, default=-28.39, help="latitude do sítio, para o sol")
-    ap.add_argument("--lon", type=float, default=-53.92, help="longitude do sítio, para o sol")
+    ap.add_argument("--lat", type=_graus(90), default=-28.39, help="latitude do sítio, para o sol")
+    ap.add_argument("--lon", type=_graus(180), default=-53.92, help="longitude do sítio, para o sol")
     ap.add_argument(
         "--usar-estimadas",
         action="store_true",
@@ -59,6 +94,7 @@ def _ler_estado(caminho):
     st = bruto.get("dados", bruto) if isinstance(bruto, dict) else bruto
     if not isinstance(st, dict) or "cotas" not in st:
         raise ValueError("o arquivo não parece ser uma exportação da planta: falta a lista de cotas.")
+    validar_planta(st)
     return st
 
 

@@ -28,6 +28,9 @@ CONFIANCA = {
     None: "nenhuma",
 }
 
+# No mesmo ponto vale a origem mais confiável, não a que veio antes na lista.
+_ORDEM_CONFIANCA = ("alta", "média", "baixa", "nenhuma")
+
 FONTES_REAIS = ("medida", "gps", "mapa", "foto")
 
 
@@ -170,6 +173,8 @@ def superficie_das_cotas(cotas, escala, X, Y, usar_estimadas=False):
             })
             continue
         validas.append((cota, ponto))
+    # A ordenação é estável: entre origens de mesma confiança, fica a primeira da lista.
+    validas.sort(key=lambda par: _ORDEM_CONFIANCA.index(confianca_da_fonte(par[0].get("fonte"))))
     if not validas:
         return np.full(X.shape, np.nan), anotacoes
     xy = np.array([[p[0] * escala, p[1] * escala] for _, p in validas], dtype=float)
@@ -190,6 +195,19 @@ def superficie_das_cotas(cotas, escala, X, Y, usar_estimadas=False):
                 "z": cota.get("z"),
             })
     return malha_de_pontos(xy, z, X, Y), anotacoes
+
+
+def acudes_sem_nivel(itens):
+    """Açudes desenhados na planta sem o nível da água. O nível não é deduzido da foto nem da profundidade."""
+    return [
+        {"id": it.get("id"), "nome": it.get("nome"), "prof": it.get("prof")}
+        for it in itens or []
+        if it.get("tipo") == "acude" and it.get("pts") and it.get("nivel") in (None, "")
+    ]
+
+
+def aviso_acudes_sem_nivel(quantos):
+    return f"{quantos} açude{'s' if quantos != 1 else ''} sem nível informado: espelho não desenhado."
 
 
 def norte_do_arquivo(st):
@@ -317,7 +335,9 @@ def diagnostico_relevo(st, usar_estimadas=False):
         usar_estimadas=usar_estimadas,
     )
     norte, informado = norte_do_arquivo(st)
+    sem_nivel = acudes_sem_nivel(st.get("itens"))
     rel.update({
+        "acudes_sem_nivel": sem_nivel,
         "nome": st.get("nome"),
         "local": st.get("local"),
         "img": [largura, altura],
@@ -367,4 +387,7 @@ def formatar_diagnostico(diag):
         linhas.append("BLOQUEIO: " + b)
     for a in diag["avisos"]:
         linhas.append("aviso: " + a)
+    if diag["acudes_sem_nivel"]:
+        nomes = ", ".join(str(a["nome"] or a["id"]) for a in diag["acudes_sem_nivel"])
+        linhas.append(f"aviso: {aviso_acudes_sem_nivel(len(diag['acudes_sem_nivel']))} São: {nomes}")
     return "\n".join(linhas)

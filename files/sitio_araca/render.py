@@ -12,6 +12,7 @@ from PIL import Image, ImageFilter
 
 from .caminhos import EXAGERO_PADRAO, VISTAS_PATH
 from .cotas import (
+    acudes_sem_nivel,
     diagnostico_relevo,
     formatar_diagnostico,
     norte_do_arquivo,
@@ -20,6 +21,7 @@ from .cotas import (
 )
 from .faixa import compor_faixa, linhas_faixa
 from .modelo import montar_modelo
+from .validacao import validar_planta
 
 QUADROS_MINIMOS = 32
 
@@ -106,6 +108,7 @@ def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hor
     if int(blocos) < 1:
         raise ValueError("--blocos precisa ser 1 ou mais.")
 
+    validar_planta(st)
     rel = preflight_cotas(
         st.get("cotas") or [], img_w=(st.get("img") or {}).get("w"),
         img_h=(st.get("img") or {}).get("h"), escala=st.get("escala"),
@@ -181,7 +184,7 @@ def renderizar(st, imagem, vista, largura, altura, resolucao, exagero, data, hor
     n_sem = sum(1 for a in modelo["anotacoes"] if a["motivo"] == "sem fonte")
     linhas = linhas_faixa(
         st.get("nome"), st.get("local"), data, hora, exagero, resolucao, n_est, n_sem,
-        usar_estimadas=usar_estimadas, resumo=resumo,
+        usar_estimadas=usar_estimadas, resumo=resumo, n_sem_nivel=len(acudes_sem_nivel(st.get("itens"))),
     )
     if plano_fora:
         linhas.append(
@@ -216,6 +219,7 @@ def _gravar_anotacoes(saida, modelo, st, data, hora, exagero, resolucao, usar_es
         "usar_estimadas": bool(usar_estimadas),
         "cotas": modelo["resumo"],
         "cota_minima_usada_m": modelo["Zref"],
+        "acudes_sem_nivel": acudes_sem_nivel(st.get("itens")),
         "anotacoes": modelo["anotacoes"],
     }, ensure_ascii=False, indent=2), encoding="utf-8")
 

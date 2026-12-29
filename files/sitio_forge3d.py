@@ -29,7 +29,7 @@ from sitio_araca.caminhos import EXAGERO_PADRAO, RAIZ, VISTAS_PATH
 from sitio_araca.cli import main as _cli_main
 from sitio_araca.faixa import FONTES, FONTES_NEGRITO, _altura, _quebrar
 from sitio_araca.malha import _bary, _circunferencia
-from sitio_araca.modelo import INCL, _amostra, _chamfer
+from sitio_araca.modelo import INCL, _amostra
 from sitio_araca.render import QUADROS_MINIMOS, RelevoBloqueado
 
 

@@ -10,6 +10,7 @@ from PIL import Image, ImageDraw
 
 from .cotas import resumo_cotas, superficie_das_cotas
 from .malha import grade_da_imagem
+from .validacao import exigir_positivo, validar_planta
 
 # Inclinação do telhado em relação à meia-largura. Só desenho.
 INCL = {"ceramica": 0.5, "metal": 0.22, "fibrocimento": 0.26}
@@ -22,74 +23,54 @@ def mascara_poligono(pts, k, ny, nx):
     return np.array(m, dtype=np.uint8)
 
 
-def _erodir(mask):
-    """Erosão 4-vizinha, sem deslocar a máscara original."""
-    er = mask.copy()
-    er[1:, :] &= mask[:-1, :]
-    er[:-1, :] &= mask[1:, :]
-    er[:, 1:] &= mask[:, :-1]
-    er[:, :-1] &= mask[:, 1:]
-    return er
+def distancia_ate_mascara(mask, res, limite_m=None):
+    """Distância euclidiana exata, em metros, até o centro da célula marcada mais próxima.
+
+    Só numpy: o resultado não muda conforme o OpenCV esteja ou não instalado.
+    `limite_m` corta a conta: além dele, o valor devolvido é o próprio limite.
+    Sem célula marcada e sem limite, a distância é infinita.
+    """
+    positivo = np.asarray(mask) > 0
+    ny, nx = positivo.shape
+    teto = np.inf if limite_m is None else float(limite_m) / float(res)
+    coluna = np.where(positivo, 0.0, np.inf)
+    for i in range(1, ny):
+        coluna[i] = np.minimum(coluna[i], coluna[i - 1] + 1)
+    for i in range(ny - 2, -1, -1):
+        coluna[i] = np.minimum(coluna[i], coluna[i + 1] + 1)
+    d2 = np.minimum(coluna, teto) ** 2
+    base = d2.copy()
+    for passo in range(1, nx):
+        if passo * passo >= d2.max():
+            break
+        np.minimum(d2[:, passo:], base[:, :-passo] + passo * passo, out=d2[:, passo:])
+        np.minimum(d2[:, :-passo], base[:, passo:] + passo * passo, out=d2[:, :-passo])
+    return np.sqrt(d2) * float(res)
 
 
 def distancia_ate_borda(mask, res, limite_m=None):
-    """Distância, em metros, até a borda da máscara (célula com vizinho fora dela).
+    """Distância, em metros, até a borda da máscara, dos dois lados dela.
 
-    `limite_m` satura a conta: só o que está perto da borda é calculado com precisão.
-    Isso mantém o custo baixo mesmo sem OpenCV, porque a conta roda no recorte da
-    borda em vez da imagem inteira. Fora do alcance, o valor devolvido é `limite_m`.
+    Fora da máscara, até a célula de dentro mais próxima; dentro, até a de fora.
+    `limite_m` satura a conta, que então roda só no recorte em volta da máscara.
     """
     m = np.asarray(mask) > 0
     if not m.any() or m.all():
         return np.full(m.shape, float(limite_m) if limite_m else 0.0, dtype=np.float32)
-    borda = m & ~_erodir(m)
-    ys, xs = np.nonzero(borda)
-    pad = 0 if limite_m is None else int(np.ceil(float(limite_m) / float(res))) + 1
-    y0, y1 = max(0, int(ys.min()) - pad), min(m.shape[0], int(ys.max()) + pad + 1)
-    x0, x1 = max(0, int(xs.min()) - pad), min(m.shape[1], int(xs.max()) + pad + 1)
-    recorte = borda[y0:y1, x0:x1]
-    d = _distancia_ao_ponto(recorte) * float(res)
-    # A borda pertence à máscara. Dentro dela, a distância antiga era até a
-    # primeira célula de fora, uma célula além da borda; somar `res` preserva isso.
-    d = np.where(m[y0:y1, x0:x1], d + float(res), d)
+    y0, y1, x0, x1 = 0, m.shape[0], 0, m.shape[1]
     if limite_m is not None:
-        d = np.minimum(d, float(limite_m))
-    out = np.full(m.shape, float(limite_m) if limite_m else float(d.max() if d.size else 0.0), dtype=np.float32)
-    out[y0:y1, x0:x1] = d.astype(np.float32)
+        ys, xs = np.nonzero(m)
+        pad = int(np.ceil(float(limite_m) / float(res))) + 1
+        y0, y1 = max(0, int(ys.min()) - pad), min(y1, int(ys.max()) + pad + 1)
+        x0, x1 = max(0, int(xs.min()) - pad), min(x1, int(xs.max()) + pad + 1)
+    dentro = m[y0:y1, x0:x1]
+    out = np.full(m.shape, float(limite_m) if limite_m else 0.0, dtype=np.float32)
+    out[y0:y1, x0:x1] = np.where(
+        dentro,
+        distancia_ate_mascara(~dentro, res, limite_m),
+        distancia_ate_mascara(dentro, res, limite_m),
+    )
     return out
-
-
-def _distancia_ao_ponto(mask):
-    """Distância em células até a célula mais próxima em que a máscara é verdadeira."""
-    positivo = (np.asarray(mask) > 0).astype(np.uint8)
-    try:
-        import cv2
-        return cv2.distanceTransform(1 - positivo, cv2.DIST_L2, 5)
-    except ImportError:
-        return _chamfer(positivo)
-
-
-def _chamfer(mask):
-    inf = 1e6
-    d = np.where(mask > 0, 0.0, inf)
-    ny, nx = d.shape
-    for i in range(ny):
-        for j in range(nx):
-            v = d[i, j]
-            if i:
-                v = min(v, d[i - 1, j] + 1)
-            if j:
-                v = min(v, d[i, j - 1] + 1)
-            d[i, j] = v
-    for i in range(ny - 1, -1, -1):
-        for j in range(nx - 1, -1, -1):
-            v = d[i, j]
-            if i + 1 < ny:
-                v = min(v, d[i + 1, j] + 1)
-            if j + 1 < nx:
-                v = min(v, d[i, j + 1] + 1)
-            d[i, j] = v
-    return d
 
 
 def _amostra(Z, px, py, resolucao, escala):
@@ -102,6 +83,8 @@ def _amostra(Z, px, py, resolucao, escala):
 
 def montar_modelo(st, resolucao, exagero, usar_estimadas=False):
     """Separa Z de terreno do volume de vista. Não inventa nível de açude."""
+    validar_planta(st)
+    exigir_positivo("exagero vertical", exagero)
     W, H = st["img"]["w"], st["img"]["h"]
     esc = st["escala"]
     X, Y, k, nx, ny = grade_da_imagem(W, H, esc, resolucao)

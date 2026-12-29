@@ -6,7 +6,6 @@ corrigido aqui: dado que falta continua faltando, e estimada não vira medida.
 import math
 from collections import Counter
 
-FONTES_CONHECIDAS = ("medida", "estimada")
 MINIMO_DE_PONTOS = {
     "mata": 3, "lavoura": 3, "pasto": 3, "horta": 3, "pomar": 3, "acude": 3, "construcao": 3,
     "caminho": 2, "cerca": 2, "rede": 2,

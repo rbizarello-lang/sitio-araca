@@ -4,7 +4,7 @@ import os
 
 from PIL import Image, ImageDraw, ImageFont
 
-from .cotas import resumo_cotas, resumo_em_texto
+from .cotas import aviso_acudes_sem_nivel, resumo_em_texto
 
 FONTES = [
     os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "arial.ttf"),
@@ -23,7 +23,7 @@ FONTES_NEGRITO = [
 
 
 def linhas_faixa(nome, local, data, hora, exagero, resolucao, n_estimada, n_sem_fonte,
-                 usar_estimadas=False, resumo=None):
+                 usar_estimadas=False, resumo=None, n_sem_nivel=0):
     """Faixa do quadro. Não afirma o texto lido nos JPEG antigos.
 
     `resumo` é o dicionário de `resumo_cotas`; quando vem, a faixa mostra a
@@ -53,6 +53,8 @@ def linhas_faixa(nome, local, data, hora, exagero, resolucao, n_estimada, n_sem_
             outras = sum(resumo["por_fonte"][k] for k in ("gps", "mapa", "foto"))
             if outras:
                 linhas.append("Só cota medida entra na superfície; as de GPS, mapa e foto ficam anotadas.")
+    if n_sem_nivel:
+        linhas.append(aviso_acudes_sem_nivel(n_sem_nivel))
     return linhas
 
 

@@ -5,13 +5,15 @@ triângulos têm de devolver o mesmo Z. É o único caso em que as duas
 implementações precisam concordar exatamente; fora dele, os métodos divergem
 de propósito (a planta suaviza, o render triangula).
 
-Requer Node.js. Sem node, o teste diz que pulou e não falha.
+Requer Node.js. Sem node, ou sem o código-fonte da planta (que não está no
+GitHub), o teste é marcado como pulado e não falha.
 """
 import json
 import shutil
 import subprocess
 import sys
 import tempfile
+import unittest
 from pathlib import Path
 
 import numpy as np
@@ -19,6 +21,7 @@ import numpy as np
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import sitio_forge3d as sitio
+from sitio_araca.caminhos import estado_padrao
 
 HARNESS = AQUI / "paridade_relevo.js"
 CANDIDATOS_JS = [
@@ -57,11 +60,9 @@ def _plano():
 def test_paridade_num_plano():
     relevo_js = _achar_relevo_js()
     if relevo_js is None:
-        print("paridade pulada: 03-relevo.js não encontrado")
-        return
+        raise unittest.SkipTest("03-relevo.js não encontrado")
     if shutil.which("node") is None:
-        print("paridade pulada: node não instalado")
-        return
+        raise unittest.SkipTest("node não instalado")
     cotas, _ = _plano()
     estado = {"escala": 1.0, "cotas": cotas, "norte": 0}
     amostras = [(x, y) for x in (5, 25, 45, 65) for y in (5, 25, 45, 65)]
@@ -86,12 +87,10 @@ def test_paridade_com_estado_real_sem_gravar_nada():
     """Com o JSON real, confere que a planta lê as mesmas 30 cotas e o mesmo envelope."""
     relevo_js = _achar_relevo_js()
     if relevo_js is None or shutil.which("node") is None:
-        print("paridade real pulada: falta node ou a fonte da planta")
-        return
-    exportacoes = AQUI.parent / "sitio-araca-projeto" / "exportacoes" / "sitio-araca-dados.json"
+        raise unittest.SkipTest("falta node ou a fonte da planta")
+    exportacoes = estado_padrao()
     if not exportacoes.is_file():
-        print("paridade real pulada: exportação não encontrada")
-        return
+        raise unittest.SkipTest("exportação não encontrada")
     st = json.loads(exportacoes.read_text(encoding="utf-8"))
     st = st.get("dados", st)
     cotas = st["cotas"]
@@ -108,9 +107,13 @@ def test_paridade_com_estado_real_sem_gravar_nada():
 
 
 def main():
-    test_paridade_num_plano()
-    test_paridade_com_estado_real_sem_gravar_nada()
-    print("paridade ok")
+    try:
+        test_paridade_num_plano()
+        test_paridade_com_estado_real_sem_gravar_nada()
+    except unittest.SkipTest as motivo:
+        print("paridade pulada:", motivo)
+    else:
+        print("paridade ok")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 """Triangulação, interpolação e grade do plano local da planta."""
 import numpy as np
 
+from .validacao import DadosInvalidos, exigir_positivo
+
 
 def _circunferencia(a, b, c):
     ax, ay = a
@@ -129,9 +131,13 @@ def area_do_fecho(pontos_xy):
 
 def grade_da_imagem(largura_px, altura_px, escala, resolucao):
     """Célula em metros. O índice da grade segue pixel × escala, no plano da planta."""
+    exigir_positivo("resolução", resolucao)
+    exigir_positivo("escala", escala)
     k = resolucao / escala
     nx = int(round(largura_px / k))
     ny = int(round(altura_px / k))
+    if nx < 2 or ny < 2:
+        raise DadosInvalidos(f"resolução de {resolucao:g} m deixa a grade com {nx} x {ny} células; use um valor menor")
     xs = (np.arange(nx) + 0.5) * resolucao
     ys = (np.arange(ny) + 0.5) * resolucao
     X, Y = np.meshgrid(xs, ys)
