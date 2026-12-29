@@ -165,11 +165,26 @@ export const MODELOS = {
     const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); ge.computeVertexNormals(); const mt = mat({ map: telha(), color: 0x9a8c84, side: T.DoubleSide }); g.add(malha(ge, mt));
     for (const p of c) g.add(barra(p, p[0] < 0 ? e : f, .14, mt)); for (const [p, q] of [[c[0], c[1]], [c[1], c[2]], [c[2], c[3]], [c[3], c[0]]]) g.add(barra(p, q, .1, M.barrado)); return g;
   },
+  // o galinheiro: frente de tábuas com porta em Z entre duas telas, empena larga à frente e base de tijolo (vídeo IMG_6632)
   cabana({ w, d, h }) {
-    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + 1.1, mt = mat({ map: rep(tabuasVelhas(), .3, .28), color: 0xd6c6b4 });
-    g.add(caixa(w + .4, 1, d + .4, M.cimento, 0, -.42, 0)); for (const s of [-1, 1]) g.add(parede([[-b, 0], [b, 0], [b, h], [0, topo], [-b, h]], s > 0 ? [vao(-b + 1.1, 1, 1.1, 1), vao(b - .9, 1, 1, 1)] : [], mt, 'z', s * a), parede([[-a, 0], [a, 0], [a, h], [-a, h]], [], mt, 'x', s * b));
-    g.add(caixa(.1, 2, .9, M.porta, a + .06, 1, .15), barra([a + .13, .1, -.25], [a + .13, 1.9, .55], .09, liso(0xc3a27c), .04), caixa(a, 1.9, d - .5, M.escuro, 0, 1.1, 0));
-    g.add(agua(-a - .5, a + .6, 0, topo + .08, b + .5, h - .25, telha(), 1.6), agua(-a - .5, a + .6, 0, topo + .08, -b - .5, h - .25, telha(), 1.6), caixa(.12, .9, d + .3, mat({ map: rep(tabuas(), .6, .4), color: 0xdcd6cc }), a + .3, h + .15, 0)); for (const z of [-b + 1.1, b - .9]) g.add(caixa(.03, 1.05, 1.05, M.tela, a + .1, 1.55, z)); const ra = caixa(2.4, .16, d * .7, M.concreto, a + 1.3, -.1, 0); ra.rotation.z = -.1; g.add(ra); return g;
+    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + .85, mt = mat({ map: rep(tabuasVelhas(), .3, .28), color: 0xd6c6b4 }), cla = mat({ map: rep(tabuasVelhas(), .35, .3), color: 0xffffff, emissive: 0x3c3a37 }), sa = liso(0x8a7362), por = liso(0xa07a5c);
+    const base = mat({ map: rep(tijolo(), 1, 1), color: 0x9a8478 });
+    g.add(caixa(w + .06, 1.5, d + .06, base, 0, -.73, 0), caixa(w - .1, .04, d - .1, M.concreto, 0, .04, 0));
+    // z positivo fica à esquerda de quem olha a frente
+    g.add(parede([[-b, 0], [b, 0], [b, h], [0, topo], [-b, h]], [], mt, 'z', -a), parede([[-a, 0], [a, 0], [a, h], [-a, h]], [], mt, 'x', b), parede([[-a, 0], [a, 0], [a, h], [-a, h]], [], mt, 'x', -b));
+    const fr = caixa(.08, h, d, mt, a - .04, h / 2, 0); g.add(fr);
+    const janela = (x, z, l, solta) => {
+      g.add(caixa(.03, 1.05, l, M.escuro, x + .01, 1.42, z), caixa(.03, .36, l, M.escuro, x + .01, .5, z), caixa(.05, solta ? .95 : .5, l + .06, M.tela, x + .04, solta ? 1.5 : 1.72, z));
+      for (const y of [.28, .72, .86, 1.98]) g.add(caixa(.07, .07, l + .14, sa, x + .03, y, z)); for (const s of [-1, 1]) g.add(caixa(.07, 1.74, .07, sa, x + .03, 1.13, z + s * (l / 2 + .04)));
+    };
+    janela(a, b - .62, .82, true); janela(a, -b + .66, .95, false);
+    const pz = .22; g.add(caixa(.05, 1.98, .7, M.escuro, a + .02, 1, pz)); for (const y of [.06, 1, 1.94]) g.add(caixa(.06, .1, .74, por, a + .06, y, pz)); for (const s of [-1, 1]) g.add(caixa(.06, 1.98, .09, por, a + .06, 1, pz + s * .35));
+    g.add(barra([a + .07, .1, pz + .3], [a + .07, .95, pz - .3], .09, por, .04), barra([a + .07, 1.05, pz + .3], [a + .07, 1.9, pz - .3], .09, por, .04));
+    for (const z of [-b + .06, b - .06]) g.add(caixa(.14, h, .14, sa, a, h / 2, z));
+    g.add(caixa(1.3, .95, .04, M.tela, a - .85, 1.5, -b - .05));
+    g.add(agua(-a - .4, a + .65, 0, topo + .1, b + .45, h - .2, telha(), 1.6), agua(-a - .4, a + .65, 0, topo + .1, -b - .45, h - .2, telha(), 1.6));
+    const em = parede([[-b - .35, h - .52], [b + .35, h - .52], [b + .35, h - .12], [0, topo], [-b - .35, h - .12]], [], cla, 'z', a + .52); g.add(em);
+    const ra = caixa(1.9, .14, d - .1, M.concreto, a + .95, -.12, 0); ra.rotation.z = -.13; g.add(ra, caixa(1.7, .9, d - .3, base, a + .85, -.65, 0)); return g;
   },
   // Cobertura clara em arco, comprida em z
   telado({ w, d, h }, fechado = false) {
