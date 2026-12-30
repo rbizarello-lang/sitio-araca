@@ -1,0 +1,734 @@
+{
+ "origem": "Fotos e vídeos do dono em 25/12/2026, IMG_6641 a IMG_6662. Posições e medidas lidas nas imagens, com a câmera resolvida pela casa: tudo estimado, nada medido.",
+ "coordenadas": "metros da planta: x cresce para a direita, z cresce para a estrada, y para cima; piso da casa em y = 14",
+ "medidas": [
+  [
+   "Anexo novo, do piso de baixo ao beiral",
+   "5,2 a 5,5 m",
+   "0,2 m",
+   "Mesma conta"
+  ],
+  [
+   "Desnível do chão ao longo do anexo novo",
+   "2,6 m",
+   "0,2 m",
+   "Mesma conta, da porta de baixo ao canto da frente"
+  ],
+  [
+   "Janelas de cima do anexo novo, altura",
+   "1,15 m",
+   "0,1 m",
+   "Mesma conta"
+  ],
+  [
+   "Janela de baixo, do lado do acesso",
+   "1,9 × 1,0 m",
+   "0,1 m",
+   "Mesma conta"
+  ],
+  [
+   "Largura da calçada de lajota",
+   "1,2 m",
+   "0,15 m",
+   "Quatro lajotas de uns 30 cm nas fotos IMG_6641 e IMG_6642"
+  ],
+  [
+   "Calçada ao longo dos fundos da casa",
+   "10,5 m",
+   "1 m",
+   "Do canto oeste até a laje de concreto, IMG_6641"
+  ],
+  [
+   "Da calçada ao pé do anexo antigo",
+   "2,4 m",
+   "0,4 m",
+   "Outra leitura, só pela IMG_6641, dá de 1,7 a 2,0 m"
+  ],
+  [
+   "Inclinação média entre as casas",
+   "25%",
+   "5%",
+   "2,4 m em 9,5 m. No pior pedaço, logo abaixo da calçada, chega a uns 40%"
+  ],
+  [
+   "Horta, da calçada à mureta de baixo",
+   "6,8 m",
+   "1 m",
+   "Vídeo IMG_6653 e foto aérea"
+  ],
+  [
+   "Mureta de baixo, vista do beco",
+   "0,8 m",
+   "0,2 m",
+   "Vídeo IMG_6653"
+  ],
+  [
+   "Beco entre a mureta e o anexo antigo",
+   "0,75 m",
+   "0,15 m",
+   "Vídeo IMG_6653; o dono disse em 26/12/2026 que é menor que o 1 m lido antes"
+  ],
+  [
+   "Pátio curvo, que desce do nível da calçada até o anexo novo",
+   "1,0 m",
+   "0,3 m",
+   "Mureta em cunha nos vídeos IMG_6653, 0 a 2 s, e foto IMG_6641. Dá uns 16% de inclinação"
+  ],
+  [
+   "Mureta do lado oeste",
+   "0,7 m",
+   "0,2 m",
+   "Vídeo IMG_6643"
+  ],
+  [
+   "Gradil sobre a mureta oeste",
+   "1,0 m",
+   "0,2 m",
+   "Vídeo IMG_6643"
+  ],
+  [
+   "Portãozinho de ferro, largura",
+   "1,0 m",
+   "0,15 m",
+   "IMG_6656, pelos tijolos da borda"
+  ],
+  [
+   "Barranco da frente, a oeste",
+   "0,6 m",
+   "0,15 m",
+   "Vídeos IMG_6644 e IMG_6662"
+  ],
+  [
+   "Mureta do caminho da parreira",
+   "0,65 a 0,3 m",
+   "0,2 m",
+   "Vídeos IMG_6653 e IMG_6665: baixa em direção ao portãozinho"
+  ],
+  [
+   "Piso da varanda da casa antiga, acima do chão",
+   "0,55 m",
+   "0,1 m",
+   "Três degraus no vídeo IMG_6653, 12 s"
+  ],
+  [
+   "Mureta da varanda da casa antiga",
+   "1,35 m do chão",
+   "0,2 m",
+   "Vídeo IMG_6653, 12 s"
+  ],
+  [
+   "Subida do caminho até a trilha",
+   "0,65 m",
+   "0,15 m",
+   "Dois degraus e a soleira, de 17 a 22 cm cada, no vídeo IMG_6665, 2 a 4 s"
+  ],
+  [
+   "Barranco da frente, junto da brita",
+   "0,2 m",
+   "0,1 m",
+   "IMG_6661"
+  ]
+ ],
+ "remover": [
+  "c44"
+ ],
+ "cotas_trocar": [],
+ "cotas": [
+  {
+   "pt": [
+    -52,
+    128,
+    12.6
+   ],
+   "motivo": "campo aberto além da cerca do pasto, IMG_6648"
+  }
+ ],
+ "chao": [
+  {"nome": "pé do muro de pedra", "pts": [[-2.23, 102.14], [-4.15, 101.13], [-5.74, 100.14], [-7.84, 99.14], [-9.84, 97.94], [-11.86, 96.88], [-14.59, 96.39], [-14.18, 94.13], [-11.14, 94.69], [-8.72, 95.93], [-6.75, 97.11], [-4.64, 98.12], [-3.01, 99.14], [-1.16, 100.11]], "perfil": [[94, 10.74], [97, 10.7], [101.5, 10.74]], "borda": 0.1},
+  {"nome": "vão entre os galpões", "pts": [[-12.7, 74.8], [-7.95, 74.8], [-7.8, 91.5], [-12.5, 91.5]], "perfil": [[74.8, 9.9], [80, 10.12], [86, 10.24], [91.5, 10.36]], "borda": 0.5},
+  {"nome": "frente do Galpão 1", "pts": [[-28.6, 86.3], [-12.6, 83.4], [-12.6, 91], [-27, 91]], "perfil": [[83.4, 10.2], [91, 10.34]], "borda": 0.6},
+  {
+   "nome": "horta",
+   "pts": [
+    [-16, 128],
+    [-12.2, 119.3],
+    [-5.6, 119.3],
+    [-5.6, 121.6],
+    [-1.9, 121.6],
+    [-1.9, 128]
+   ],
+   "perfil": [
+    [119.3, 11.93],
+    [121.6, 12.08],
+    [124.4, 12.75],
+    [126, 13.4],
+    [127.2, 13.7]
+   ],
+   "borda": 0.3
+  },
+  {
+   "nome": "trilha até o piso curvo",
+   "pts": [
+    [-5.7, 119.35],
+    [0, 119.35],
+    [0, 123.7],
+    [-1.9, 123.7],
+    [-3.4, 123],
+    [-5.7, 121.4]
+   ],
+   "perfil": [
+    [119.3, 11.93],
+    [120.6, 12.08],
+    [122, 12.42],
+    [123.4, 12.7]
+   ],
+   "borda": 0.3
+  },
+  {
+   "nome": "canteiro da parreira",
+   "pts": [
+    [-0.2, 119.35],
+    [4.8, 119.35],
+    [4.8, 122.8],
+    [3.3, 124.8],
+    [1.8, 123.8],
+    [-0.2, 123.7]
+   ],
+   "perfil": [
+    [119.3, 11.85],
+    [121.6, 12.02],
+    [123.2, 12.35],
+    [124.6, 12.55]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "pátio em rampa",
+   "pts": [
+    [-3.0, 125],
+    [-2.1, 125],
+    [-2.1, 126.9],
+    [-3.0, 126.9]
+   ],
+   "perfil": [
+    [125, 13.47],
+    [126.9, 13.76]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "pátio em rampa",
+   "pts": [
+    [-2.1, 123.7],
+    [-1.2, 123.7],
+    [-1.2, 126.9],
+    [-2.1, 126.9]
+   ],
+   "perfil": [
+    [123.7, 13.08],
+    [126.9, 13.56]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "pátio em rampa",
+   "pts": [
+    [-1.2, 123.7],
+    [-0.3, 123.7],
+    [-0.3, 126.9],
+    [-1.2, 126.9]
+   ],
+   "perfil": [
+    [123.7, 12.91],
+    [126.9, 13.39]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "pátio em rampa",
+   "pts": [
+    [-0.3, 123.7],
+    [0.6, 123.7],
+    [0.6, 126.9],
+    [-0.3, 126.9]
+   ],
+   "perfil": [
+    [123.7, 12.77],
+    [126.9, 13.25]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "pátio em rampa",
+   "pts": [
+    [0.6, 123.7],
+    [1.5, 123.7],
+    [1.5, 126.9],
+    [0.6, 126.9]
+   ],
+   "perfil": [
+    [123.7, 12.64],
+    [126.9, 13.12]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "pátio em rampa",
+   "pts": [
+    [1.5, 124.4],
+    [2.4, 124.4],
+    [2.4, 126.9],
+    [1.5, 126.9]
+   ],
+   "perfil": [
+    [124.4, 12.61],
+    [126.9, 12.99]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "pátio em rampa",
+   "pts": [
+    [2.4, 124.4],
+    [3.3, 124.4],
+    [3.3, 126.9],
+    [2.4, 126.9]
+   ],
+   "perfil": [
+    [124.4, 12.52],
+    [126.9, 12.9]
+   ],
+   "borda": 0.2
+  },
+  {
+   "nome": "calçada dos fundos",
+   "pts": [
+    [-12.7, 127.05],
+    [3.3, 127.05],
+    [3.3, 128.4],
+    [-12.7, 128.4]
+   ],
+   "perfil": [
+    [127, 13.92],
+    [128.4, 13.92]
+   ],
+   "borda": 0.12
+  },
+  {
+   "nome": "faixa oeste",
+   "pts": [
+    [-16.2, 127.2],
+    [-12.7, 127.2],
+    [-12.7, 138.6],
+    [-15.6, 138.6]
+   ],
+   "perfil": [
+    [127.2, 13.6],
+    [131.5, 13.8],
+    [138, 13.96]
+   ],
+   "borda": 0.3
+  },
+  {
+   "nome": "beco",
+   "pts": [
+    [-12.4, 118.3],
+    [-5.6, 118.3],
+    [-5.6, 119.15],
+    [-12.4, 119.15]
+   ],
+   "perfil": [
+    [118.3, 11.2],
+    [119.2, 11.2]
+   ],
+   "borda": 0.12
+  },
+  {
+   "nome": "caminho da parreira",
+   "pts": [
+    [-5.6, 116.6],
+    [5, 116.6],
+    [5, 119.15],
+    [-5.6, 119.15]
+   ],
+   "perfil": [
+    [116.6, 11.3],
+    [119.15, 11.35]
+   ],
+   "borda": 0.12
+  },
+  {
+   "nome": "gramado da frente",
+   "pts": [
+    [-14.8, 145.1],
+    [-3, 145],
+    [3, 146.4],
+    [3, 149.5],
+    [-16, 149.5]
+   ],
+   "perfil": [
+    [145, 14.45],
+    [149.5, 14.8]
+   ],
+   "borda": 1.0
+  },
+  {
+   "nome": "corte da frente",
+   "pts": [
+    [-15.2, 138.7],
+    [1.4, 138.7],
+    [1.4, 144.6],
+    [-3, 144.3],
+    [-13.4, 144.4],
+    [-15.2, 143.2]
+   ],
+   "perfil": [
+    [138.7, 13.97],
+    [144.4, 13.95]
+   ],
+   "borda": 0.5
+  },
+  {"nome": "gramado de cima do muro de pedra", "pts": [[-1.1, 102.6], [-2.1, 102.3], [-4.1, 101.2], [-5.7, 100.2], [-7.8, 99.2], [-9.9, 98.1], [-11.8, 97.1], [-14.5, 96.6], [-17.4, 96.6], [-20, 97.5], [-26, 100.5], [-26, 104.5], [-8.4, 104.5], [-7.4, 109.5], [5, 109], [5, 104.2], [-0.9, 104.2]], "perfil": [[96, 11.4], [110, 11.45]], "borda": 0.3},
+  {"nome": "subida entre as árvores e a casinha verde", "pts": [[-9.4, 104.5], [-13, 104.5], [-13, 113.3], [-9.4, 113.3]], "perfil": [[104.5, 11.86], [107, 11.94], [110, 12.03], [113.3, 12.1]], "borda": 2.2},
+  {"nome": "lado oeste da casinha verde", "pts": [[-13.4, 113.3], [-11.7, 113.3], [-11.7, 118.2], [-13.4, 118.2]], "perfil": [[113.3, 12.1], [118.2, 11.35]], "borda": 0.8},
+  {"nome": "subida ao lado do galinheiro", "pts": [[-15.4, 104.5], [-22, 104.5], [-22, 117.5], [-15.4, 117.5]], "perfil": [[104.5, 12.22], [110, 12.26], [117.5, 12.32]], "borda": 3},
+  {"nome": "começo da subida do gramado", "pts": [[-8.6, 99.7], [-10.4, 98.3], [-12, 97.4], [-13, 97.4], [-13, 106], [-8.6, 106]], "perfil": [[98, 11.55], [102, 11.8], [106, 11.9]], "borda": 1.4},
+  {"nome": "gramado que sobe até o galinheiro", "pts": [[-11.6, 97.4], [-14.6, 96.6], [-18, 96.8], [-21, 97.9], [-21, 105], [-14.8, 105], [-12, 102]], "perfil": [[96.5, 11.7], [98.5, 11.85], [100, 12.05], [102, 12.25], [105, 12.22]], "borda": 1.4},
+  {"nome": "descida a oeste do gradil", "pts": [[-19, 117], [-15.4, 117.6], [-16.3, 126.6], [-16.9, 129.4], [-16.8, 140], [-19, 140]], "perfil": [[117, 12.32], [119.5, 12.4], [123, 12.66], [126.5, 13.03], [130, 13.35], [134, 13.65], [140, 14.05]], "borda": 3.5}
+ ],
+ "alterar": {
+  "i04": {
+   "pts": [
+    [-73, 106],
+    [-48, 97],
+    [-41, 92],
+    [-34, 92.5],
+    [-27, 96],
+    [-26.6, 107],
+    [-31, 113],
+    [-47.5, 117],
+    [-73, 117.5]
+   ],
+   "notas": "Arvoredo atrás do galinheiro e das bananeiras. A oeste do pasto, as fotos de 25/12/2026 mostram campo aberto."
+  },
+  "i31": {
+   "nome": "Anexo antigo",
+   "modelo": "anexo",
+   "altura": 2.6,
+   "piso": 11.3,
+   "telhado": "ceramica",
+   "paredes": "alvenaria",
+   "notas": "Paredes verde-água, com a pintura antiga descascada, barrado vermelho e telhado de quatro águas. Visto em 25/12/2026.",
+   "pts": [
+    [-11.5, 113.4],
+    [-6.5, 113.4],
+    [-6.5, 118.4],
+    [-11.5, 118.4]
+   ]
+  },
+  "i33": {
+   "nome": "Anexo novo",
+   "pts": [
+    [3.34, 124.2],
+    [8.64, 124.2],
+    [8.64, 134.7],
+    [3.34, 134.7]
+   ],
+   "notas": "Construção em obra, encostada na casa: um piso no nível da casa e outro embaixo. Tamanho tirado do vão da porta de baixo, que o dono mediu com 1,25 m por 2,25 m em 25/12/2026. Uso e acabamento ainda por definir."
+  },
+  "c37": {
+   "pts": [
+    [-6.4, 106],
+    [-4.6, 104],
+    [-3.6, 101.4],
+    [-5.5, 100],
+    [-7.6, 99],
+    [-9.6, 97.7],
+    [-11.7, 96.6],
+    [-14.5, 96.1],
+    [-17.4, 96.1],
+    [-17.4, 98.3],
+    [-15.2, 98.4],
+    [-15.3, 105.6],
+    [-17, 108.8],
+    [-22, 108.8],
+    [-22, 121],
+    [-17.4, 121],
+    [-12.6, 117.6],
+    [-12.4, 112],
+    [-7.4, 110]
+   ]
+  },
+  "c38": {
+   "pts": [
+    [-19.8, 149],
+    [-21.6, 123],
+    [-16.8, 123],
+    [-16.6, 138.6],
+    [-15.4, 143.4],
+    [-13.4, 144.7],
+    [-3, 144.6],
+    [1.6, 144.9],
+    [4, 145.2],
+    [10.8, 146.9],
+    [10.8, 148.4],
+    [8.1, 153.0],
+    [2, 151.4]
+   ]
+  },
+  "c03": {
+   "pts": [
+    [0.6, 143.8],
+    [0.6, 139.3],
+    [3, 138.7],
+    [9.2, 138.6],
+    [10.5, 139.4],
+    [12.2, 141.6],
+    [11.6, 146.6],
+    [4, 145]
+   ]
+  },
+  "c41": {
+   "pts": [
+    [9.85, 132.5],
+    [9.85, 125.4],
+    [9.6, 123.8],
+    [8.9, 121.8],
+    [7.9, 119.9],
+    [6.7, 118.5],
+    [5.7, 117.8],
+    [5.1, 117.6]
+   ],
+   "notas": "Fiada de tijolo a cerca de 1 m da construção branca, que faz a curva até o portãozinho. Vista em 25/12/2026."
+  },
+  "c42": {
+   "nome": "Passagem de brita",
+   "pts": [
+    [9.6, 125.1],
+    [9.4, 123.8],
+    [8.7, 121.9],
+    [7.7, 120.1],
+    [6.6, 118.7],
+    [5.6, 118],
+    [5.1, 117.8],
+    [5.1, 123.6],
+    [7.6, 124.0]
+   ],
+   "notas": "Brita entre a construção branca e o portãozinho de ferro. Vista em 25/12/2026."
+  },
+  "i32": {
+   "pts": [
+    [-12.7, 128.2],
+    [3.3, 128.2],
+    [3.3, 137.4],
+    [-12.7, 137.4]
+   ]
+  }
+ },
+ "itens": [
+  {
+   "id": "d01",
+   "tipo": "patio",
+   "nome": "Horta entre as casas",
+   "so": "hoje",
+   "piso_de": "terra",
+   "pts": [
+    [-15, 126.9],
+    [-12.2, 119.3],
+    [4.8, 119.3],
+    [4.8, 122.8],
+    [2, 124],
+    [0, 124],
+    [0, 126.9]
+   ],
+   "notas": "Horta e mato em declive, com varal, entre a calçada da casa e a mureta de baixo. Desce uns 1,8 m em 7 m, estimado pelos vídeos de 25/12/2026."
+  },
+  {
+   "id": "d02",
+   "tipo": "patio",
+   "nome": "Beco do anexo antigo",
+   "piso_de": "terra",
+   "pts": [
+    [-12.2, 118.4],
+    [-5.6, 118.4],
+    [-5.6, 116.7],
+    [5.2, 116.7],
+    [5.2, 119.2],
+    [-12.2, 119.2]
+   ],
+   "notas": "Passagem entre a mureta e o anexo antigo, que segue sob a parreira até o portãozinho de ferro. Vista em 25/12/2026."
+  },
+  {
+   "id": "d03",
+   "tipo": "patio",
+   "nome": "Faixa do gradil",
+   "piso_de": "gramado",
+   "pts": [
+    [-16.6, 126.4],
+    [-13.6, 126.4],
+    [-13.6, 138.8],
+    [-13.9, 141.4],
+    [-16.4, 138.8]
+   ]
+  },
+  {
+   "id": "d04",
+   "tipo": "patio",
+   "nome": "Corte de terra da frente",
+   "piso_de": "terra",
+   "pts": [
+    [-15.4, 138.7],
+    [1.4, 138.7],
+    [1.4, 144.7],
+    [-3, 144.6],
+    [-13.4, 144.7],
+    [-15.4, 143.4]
+   ],
+   "notas": "Terra cortada no nível da casa. O barranco até o gramado tem uns 0,6 m a oeste e 0,2 m junto da brita, estimado pelas fotos de 25/12/2026."
+  },
+  {
+   "id": "d05",
+   "tipo": "lavoura",
+   "nome": "Campo a oeste",
+   "pts": [
+    [-73, 118.5],
+    [-48.5, 118],
+    [-48.5, 149],
+    [-73, 149]
+   ],
+   "limpa_mata": true,
+   "notas": "Lavoura vista além da cerca do pasto em 25/12/2026. Se é do sítio ou do vizinho, falta confirmar."
+  },
+  {
+   "id": "d06",
+   "tipo": "cerca",
+   "nome": "Cerca do campo a oeste",
+   "pts": [
+    [-47.6, 118],
+    [-47.4, 149.4]
+   ]
+  },
+  {
+   "id": "d05",
+   "tipo": "patio",
+   "nome": "Laje da frente",
+   "piso_de": "concreto",
+   "pts": [
+    [-1.5, 137.4],
+    [3.3, 137.4],
+    [3.3, 134.7],
+    [8.8, 134.7],
+    [8.8, 138.5],
+    [-1.5, 138.5]
+   ],
+   "notas": "Laje clara em frente ao anexo novo e à ponta da casa, na mesma linha. Vista nos vídeos IMG_6605 e IMG_6606, de 24/12/2026."
+  }
+ ],
+ "arvores": [
+  [
+   "Laranjeira da mureta",
+   -18.4,
+   127.6,
+   4.6,
+   2.2,
+   5
+  ],
+  [
+   "Palmeira-leque",
+   -18.4,
+   120.4,
+   11.5,
+   1.6,
+   15
+  ],
+  [
+   "Araucária do pasto",
+   -46.2,
+   141.0,
+   9.0,
+   2.6,
+   2
+  ],
+  [
+   "Araucária do pasto",
+   -46.0,
+   134.5,
+   8.0,
+   2.4,
+   2
+  ],
+  [
+   "Araucária do pasto",
+   -46.4,
+   128.0,
+   9.6,
+   2.7,
+   2
+  ],
+  [
+   "Arbusto da mureta",
+   -18.0,
+   124.2,
+   2.6,
+   1.4,
+   6
+  ],
+  [
+   "Arbusto da mureta",
+   -17.6,
+   122.2,
+   3.0,
+   1.5,
+   6
+  ],
+  [
+   "Arbusto da mureta",
+   -16.0,
+   121.4,
+   2.8,
+   1.5,
+   6
+  ],
+  [
+   "Arbusto da mureta",
+   -14.8,
+   119.6,
+   3.0,
+   1.5,
+   6
+  ],
+  [
+   "Bananeira",
+   -16.6,
+   118.4,
+   3.6,
+   1.9,
+   12
+  ],
+  [
+   "Bananeira",
+   -14.6,
+   117.0,
+   3.2,
+   1.8,
+   12
+  ],
+  [
+   "Arbusto do portãozinho",
+   7.4,
+   114.4,
+   2.4,
+   1.2,
+   6
+  ],
+  [
+   "Arbusto do portãozinho",
+   7.8,
+   117.6,
+   2.0,
+   1.1,
+   6
+  ]
+ ],
+ "objetos": []
+}
