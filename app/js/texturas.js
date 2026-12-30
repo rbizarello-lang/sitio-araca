@@ -153,3 +153,10 @@ export const respingo = () => uma('respingo', () => tela(512, 128, (g, w, h) => 
   for (let i = 0; i < 120; i++) { const x = r() * w, a = 8 + r() * 34, y = h - r() * r() * h * .75, c = g.createRadialGradient(x, y, 0, x, y, a), k = r() < .7 ? '62,54,46' : '120,82,60'; c.addColorStop(0, `rgba(${k},${.08 + r() * .2})`); c.addColorStop(1, `rgba(${k},0)`); g.fillStyle = c; g.fillRect(x - a, y - a, a * 2, a * 2); }
   g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.4, 'rgba(0,0,0,.7)'); q.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
 }));
+// Veio de madeira gasta em tons de cinza claro: a cor de cada tábua vem do vértice
+export const veio = () => uma('veio', () => tela(256, 256, (g, w, h) => {
+  const r = sorte(52); g.fillStyle = '#cfcfcf'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 150; i++) { const x = r() * w, v = r() < .6 ? 60 + r() * 60 : 235, q = r() * 5 - 2.5; g.strokeStyle = `rgba(${v},${v},${v},${.1 + r() * .3})`; g.lineWidth = .6 + r() * 2.2; for (const d of [-w, 0, w]) { g.beginPath(); g.moveTo(x + d, 0); g.bezierCurveTo(x + d + q, h * .3, x + d - q, h * .7, x + d, h); g.stroke(); } }
+  for (let i = 0; i < 9; i++) { g.fillStyle = 'rgba(40,34,30,.5)'; g.beginPath(); g.ellipse(r() * w, r() * h, 2 + r() * 2, 4 + r() * 4, 0, 0, 7); g.fill(); }
+  grao(g, w, h, 1400, .12);
+}));
