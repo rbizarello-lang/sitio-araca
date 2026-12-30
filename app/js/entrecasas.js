@@ -158,7 +158,7 @@ function folhagens(g, pts, n, semente) {
     for (let q = 0; q < (dr ? 16 : 7); q++) { const a = r() * 6.28, c = dr ? .75 + r() * .4 : .34 + r() * .14, f = new T.CircleGeometry(.5, 14).scale(dr ? .09 : .36 * c / .4, c, 1).translate(0, c * .5, 0).rotateX(dr ? .35 + r() * .5 : .75 + r() * .45).rotateY(a).translate(x + Math.sin(a) * .06, b + (dr ? .15 + r() * .5 : .12 + r() * .4), z + Math.cos(a) * .06); (dr ? verde : prata).push(f); } }
   if (prata.length) g.add(malha(mergeGeometries(prata), liso(0x8fae92, { side: T.DoubleSide, roughness: .6 }))); if (verde.length) g.add(malha(mergeGeometries(verde), liso(0x476f35, { side: T.DoubleSide, roughness: .6 })));
 }
-const MURETA_O = [[-16.5, 138.6], [-16.7, 129.4], [-16, 127], [-12.2, 119.5]];
+const MURETA_O = [[-14.7, 136.2], [-15.3, 132.6], [-16, 127], [-12.2, 119.5]];
 function permanente() {
   const g = new T.Group(), r = sorte(41);
   // mureta de baixo e beco de pedra na frente do anexo antigo
@@ -166,13 +166,13 @@ function permanente() {
   pedrasDoBeco(g, -12, -5.7);
   // mureta oeste com gradil, da quebra perto dos ciprestes até o canto do anexo antigo
   const topoO = (x, z) => z > 126.9 ? 14.18 + (z - 127) * .012 : 12.35 + (z - 119.5) * .244; muro(g, MURETA_O, topoO, .2, mVelho, M.muro); gradil(g, MURETA_O, (x, z) => topoO(x, z) + .05);
-  g.add(caixa(.34, 1.5, .34, mVelho, -16.5, 14.1, 138.8));
+  g.add(caixa(.34, 1.5, .34, mVelho, -14.7, 14.1, 136.3));
   // portãozinho de ferro com volutas, pilar antigo e mureta clara até o anexo novo
   const X = 5, z0 = EIXO - .5, z1 = EIXO + .5, y = altura(X, EIXO); for (const z of [z0, z1]) g.add(caixa(.06, 2.1, .06, mFerrugem, X, y + 1, z)); for (const h of [.06, .82, 1.72]) g.add(barra([X, y + h, z0], [X, y + h, z1], .035, mFerrugem));
   for (let i = 1; i < 8; i++) { const z = z0 + (z1 - z0) * i / 8; g.add(caixa(.016, 1.75, .016, mFerrugem, X, y + .9, z)); const l = losango(X, y + 1.83, z, .045); l.rotation.y = Math.PI / 2; g.add(l); } for (let i = 0; i < 8; i++) voluta(g, [X, z0 + (z1 - z0) * i / 8], [X, z0 + (z1 - z0) * (i + 1) / 8], y + 1.14, y + 1.5, i % 2); for (let i = 0; i < 11; i++) { const z = z0 + (z1 - z0) * (i + .5) / 11; g.add(caixa(.012, .8, .012, mFerrugem, X, y + .42, z)); const l = losango(X, y + .88, z, .03); l.rotation.y = Math.PI / 2; g.add(l); }
   // ao norte do portãozinho: pilar rosado em degrau e muro velho escuro com plantas; ao sul: a mureta clara do anexo novo; soleira de tijolo
   const rosa = mat({ map: rep(reboco(), .4, .8), color: 0xc48f86 }); g.add(caixa(.42, 1.75, .5, rosa, X, y + .6, z0 - .3), caixa(.36, 1.35, .5, rosa, X, y + .4, z0 - .75), caixa(.3, 1.5, .6, mVelho, X, y + .45, z0 - 1.25), caixa(.36, .07, .65, M.cimento, X, y + 1.23, z0 - 1.25));
-  g.add(parede([[z1 + .05, y - .3], [125.95, y - .3], [125.95, y + 2.1], [122.65, y + 1.15], [z1 + .05, y + 1.05]], [], PINTURA, 'z', X, .22), caixa(.5, 1.05, 1.1, PINTURA, X + .3, y + .3, z1 + .6)); for (let i = 0; i < 9; i++) g.add(caixa(.24, .07, .1, liso(0xa8614a), X + .12, y + .03, z0 + .06 + i * .11));
+  g.add(parede([[z1 + .05, y - .3], [124.15, y - .3], [124.15, y + 1.65], [122.65, y + 1.15], [z1 + .05, y + 1.05]], [], PINTURA, 'z', X, .22), caixa(.5, 1.05, 1.1, PINTURA, X + .3, y + .3, z1 + .6)); for (let i = 0; i < 9; i++) g.add(caixa(.24, .07, .1, liso(0xa8614a), X + .12, y + .03, z0 + .06 + i * .11));
   espalhar(g, ret(4.1, 119.5, 4.8, 121.8), 26, 57, { alto: .8, folha: .9 });
   const vaso = (x, z, e) => { const q = malha(new T.CylinderGeometry(.24, .16, .42, 14), liso(0x9c5637)); q.scale.setScalar(e); q.position.set(x, altura(x, z) + .21 * e, z); g.add(q); }; vaso(4.4, 117.1, .8);
   // moitas ao lado da passagem de brita
@@ -226,8 +226,8 @@ function comoHoje() {
 
 // ---------- propostas ----------
 // Frente da casa: piso intertravado no lugar da brita e pergolado de alumínio (pedido do dono em 26/12/2026). Tamanho, cor e posição são sugestão
-const FRENTE = [[-2.9, 141.5], [1.6, 141.5], [1.6, 140.6], [9.2, 140.6], [11.7, 141.8], [11.9, 146.7], [7.6, 146.3], [3.4, 145.4], [-2.9, 144.7]];
-const PERGOLA = { x0: -2.4, x1: 2.4, z0: 141.3, z1: 143.9, y: 16.75 }; // paralelo à casa e fora da frente da garagem, a pedido do dono
+const FRENTE = [[-2.9, 138.7], [8.9, 138.7], [9.4, 137.95], [11.2, 139.2], [12, 141.8], [11.9, 146.7], [7.6, 146.3], [3.4, 145.4], [-2.9, 144.7]];
+const PERGOLA = { x0: -2.4, x1: 2.4, z0: 138.9, z1: 141.5, y: 16.75 }; // paralelo à casa e fora da frente da garagem, a pedido do dono
 function frente(g) {
   const alu = liso(0x4a4d50, { roughness: .38, metalness: .55 }), { x0, x1, z0, z1, y } = PERGOLA, guia = [...FRENTE, FRENTE[0]];
   g.add(tapete(FRENTE, mat({ map: intertravado(), roughness: .85 }), { dy: .07, esc: .8 }));

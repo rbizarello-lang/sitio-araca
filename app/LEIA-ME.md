@@ -68,3 +68,7 @@ O de 24/12/2026 veio de fotos e vídeos do dono, com posições e alturas lidas 
 - De cima, os nomes viram números com legenda. Construções e áreas têm número; açudes usam a letra A e o número que já têm.
 - "Luz para leitura" (em Sol e estação e na legenda) é uniforme e não segue a hora. Escolher uma hora volta à luz do sol.
 - A hachura leve marca o trecho da foto aérea refeito por aproximação (`REFEITA_PX`, em `ferramentas/gerar_dados.py`). A planta só guarda um ponto; o contorno foi estimado pelas texturas repetidas na imagem.
+
+## Corrigir uma medida
+
+As dimensões principais (casa, anexo novo, portão, canteiro, Galpão 2) ficam em `ferramentas/medidas.json`, cada uma com valor, margem, fonte e origem. Troque o valor e a fonte, rode `python3 app/ferramentas/gerar_dados.py` na raiz do repositório e a peça se ajusta na maquete, junto com o que está encostado nela. As que têm `espera` ainda pedem ajuste à mão. `testes/medidas.test.js` confere se cada peça tem o tamanho da sua medida.

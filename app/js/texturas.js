@@ -140,3 +140,16 @@ export const descascada = () => uma('descascada', () => tela(256, 128, (g, w, h)
   const r = sorte(71); g.fillStyle = '#7d2c30'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 520; i++) { const x = r() * w, y = r() * h, forte = x > w * .55 ? 1 : .35; g.fillStyle = `rgba(${r() < .6 ? '205,132,130' : '158,40,36'},${(.25 + r() * .6) * forte})`; g.beginPath(); g.ellipse(x, y, 1 + r() * 9 * forte, 1 + r() * 5, r() * 3, 0, 7); g.fill(); } grao(g, w, h, 500, .12);
 }));
+
+// Tijolo amarelado de obra, com a massa cinza sobrando nas juntas
+export const tijoloObra = () => uma('tijoloObra', () => tela(256, 256, (g, w, h) => {
+  const r = sorte(91), nl = 8, nc = 4, al = h / nl, la = w / nc; g.fillStyle = '#8f8c86'; g.fillRect(0, 0, w, h); grao(g, w, h, 2600, .16);
+  for (let j = 0; j < nl; j++) for (let i = 0; i < nc; i++) { const c = [[158, 104, 62], [146, 88, 54], [166, 120, 74], [128, 78, 52]][r() * 4 | 0], x = i * la + (j % 2 ? la / 2 : 0), k = .85 + r() * .25; g.fillStyle = `rgb(${c.map(v => v * k | 0)})`; const x0 = x + 4 + r() * 5, y0 = j * al + 5 + r() * 4, l = la - 9 - r() * 7, a = al - 10 - r() * 5; for (const d of [0, -w]) g.fillRect(x0 + d, y0, l, a); }
+  for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(150,148,142,${.35 + r() * .4})`; g.fillRect(r() * w, r() * h, 5 + r() * 22, 2 + r() * 6); } grao(g, w, h, 1800, .12);
+}));
+// Respingo de terra e limo no pé da parede: transparente em cima, sujo embaixo
+export const respingo = () => uma('respingo', () => tela(512, 128, (g, w, h) => {
+  const r = sorte(37); g.clearRect(0, 0, w, h); const f = g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, 'rgba(84,70,58,0)'); f.addColorStop(.65, 'rgba(84,70,58,.1)'); f.addColorStop(1, 'rgba(70,58,50,.55)'); g.fillStyle = f; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 120; i++) { const x = r() * w, a = 8 + r() * 34, y = h - r() * r() * h * .75, c = g.createRadialGradient(x, y, 0, x, y, a), k = r() < .7 ? '62,54,46' : '120,82,60'; c.addColorStop(0, `rgba(${k},${.08 + r() * .2})`); c.addColorStop(1, `rgba(${k},0)`); g.fillStyle = c; g.fillRect(x - a, y - a, a * 2, a * 2); }
+  g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.4, 'rgba(0,0,0,.7)'); q.addColorStop(1, 'rgba(0,0,0,1)'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over';
+}));

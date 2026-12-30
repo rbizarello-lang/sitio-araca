@@ -20,6 +20,7 @@ from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinat
 from scipy.spatial import cKDTree
 
 from caminhos import DADOS, planta, referencia
+from medidas import aplicar as aplicar_medidas, ler as ler_medidas
 
 GRAMA_PROJETO = {"Terreiro", "Terreiro da varanda", "Pátio de brita", "Corte de terra da frente", "Canteiro de brita", "Horta entre as casas"}
 CELULA = 0.5  # m, resolução de desenho
@@ -84,6 +85,11 @@ def main():
         objetos += campo["objetos"]
         chaos += campo.get("chao", [])
         medidas += campo.get("medidas", [])
+    principais = ler_medidas()
+    aplicar_medidas(itens, principais)
+    for i in itens:
+        if "comprimento" in i:
+            ajustar_comprimento(i)
     por = lambda *t: [i for i in itens if i["tipo"] in t]
 
     # ---------- relevo ----------
@@ -305,7 +311,7 @@ def main():
         "largura": round(larg, 2), "profundidade": round(prof, 2), "imagem": [lp, ap],
         "calibracao": {k: v for k, v in cal.items() if k != "traco_px"},
         "traco": [[round(v, 2) for v in m(p)] for p in cal["traco_px"]],
-        "cotas": [[round(c[0], 2), round(c[1], 2), c[2], c[3]] for c in cotas_m], "objetos": objetos, "medidas": medidas,
+        "cotas": [[round(c[0], 2), round(c[1], 2), c[2], c[3]] for c in cotas_m], "objetos": objetos, "medidas": medidas, "principais": principais,
         "refeita": [[round(v, 1) for q in ((a, b), (c, d)) for v in m(q)] for a, b, c, d in REFEITA_PX],
         "itens": itens, "vegetacao": veg,
         "relevo": {"nx": nx, "nz": nz, "min": round(amin, 4), "max": round(amax, 4), "u16": base64.b64encode(q16.tobytes()).decode()},

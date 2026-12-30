@@ -84,7 +84,7 @@ export function criarConstrucoes(cena) {
   const grupo = new T.Group(); cena.add(grupo);
   for (const it of sitio.itens.filter(i => i.tipo === 'construcao')) {
     const q = doPoligono(it.pts), uso = it.telhado === 'plastico' ? 'estufa' : /^Casa( \d)?$/.test(it.nome) ? 'casa' : 'galpao';
-    const g = it.modelo ? MODELOS[it.modelo]({ ...q, h: it.altura }) : predio({ ...q, h: it.altura, telhado: it.telhado, paredes: it.paredes, uso });
+    const g = it.modelo ? MODELOS[it.modelo]({ ...q, h: it.altura, medidas: it.medidas }) : predio({ ...q, h: it.altura, telhado: it.telhado, paredes: it.paredes, uso });
     g.position.set(q.x, (it.piso ?? altura(q.x, q.z)) + .12, q.z); g.rotation.y = q.giro; g.userData.item = it; g.traverse(o => { o.userData.dono = g; }); grupo.add(g);
   }
   return grupo;
