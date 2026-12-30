@@ -115,8 +115,10 @@ export const MODELOS = {
     return g;
   },
   // Galpão com frente aberta para o curral (sul) e cobertura baixa adiante
-  galpaoAberto({ w, d, h }) {
-    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + 1.7, mt = mat({ map: rep(tabuasVelhas(), .2, .16), side: T.DoubleSide, color: 0xb9a28e }), fibro = zinco([190, 180, 162]), z0 = b - 2.6;
+  // Depósito atrás do curral: frente aberta com esteios, virada para o mesmo lado dos dois galpões (dito pelo dono, visto ao fundo no vídeo IMG_6632)
+  deposito: q => MODELOS.galpaoAberto({ ...q, sobe: 1.05 }),
+  galpaoAberto({ w, d, h, sobe = 1.7 }) {
+    const g = new T.Group(), a = w / 2, b = d / 2, topo = h + sobe, mt = mat({ map: rep(tabuasVelhas(), .2, .16), side: T.DoubleSide, color: 0xb9a28e }), fibro = zinco([190, 180, 162]), z0 = b - 2.6;
     g.add(caixa(w + .1, 1, d + .1, M.cimento, 0, -.48, 0), parede([[-b, 0], [z0, 0], [z0, h], [(z0 - b) / 2, topo], [-b, h]], [], mt, 'z', a), parede([[-b, 0], [z0, 0], [z0, h], [(z0 - b) / 2, topo], [-b, h]], [], mt, 'z', -a), parede([[-a, 0], [a, 0], [a, h], [-a, h]], [], mt, 'x', -b), parede([[-a, 0], [a, 0], [a, h], [-a, h]], [0, 1, 2, 3].map(i => vao(-a + w * (i + .5) / 4, .9, w / 4 - .7, 1.5)), mt, 'x', z0));
     const cz = (z0 - b) / 2; g.add(agua(-a - .7, a + .5, cz, topo + .08, z0 + .5, h - .1, fibro, 2), agua(-a - .7, a + .5, cz, topo + .08, -b - .6, h - .1, fibro, 2), agua(-a - .3, a + .3, z0, h - .15, b + .7, h - .75, fibro, 2));
     for (let i = 0; i <= 6; i++) { const x = -a + .1 + (w - .2) * i / 6; g.add(caixa(.16, h - .6, .16, M.viga, x, (h - .6) / 2, b)); } for (const y of [.35, .75, 1.15]) g.add(caixa(w, .16, .05, M.cinza, 0, y, b + .1));
@@ -393,7 +395,13 @@ export const OBJ = {
     for (const s of [-1, 1]) { const x = s * (larg / 2 + .08); for (const y of [.28, .62, .96, 1.3]) o.add(barra([x, S + y, -.1], [x, .1 + y, -F - .15], .05, t, .16)); for (const f of [.5, 1]) { const y = S + (.1 - S) * f; o.add(caixa(.12, y + 1.75, .12, t, x + s * .07, (y + 1.45) / 2, -.15 - F * f)); } }
     return o;
   },
-  coberturaBaixa() { const o = new T.Group(); for (const x of [-4.4, -1.5, 1.5, 4.4]) for (const s of [-1, 1]) o.add(caixa(.13, 1.9, .13, M.viga, x, .95, s * 1.2)); o.add(agua(-4.9, 4.9, -1.6, 2.25, 1.6, 1.95, zinco([190, 184, 172]), 2)); return o; },
+// Corredor coberto entre o Galpão 1 e o Depósito: telha baixa de zinco sobre esteios, aberto dos lados
+  corredorCoberto() {
+    const o = new T.Group(), c = 4.95, z = zinco([190, 184, 172]);
+    for (let i = 0; i < 5; i++) for (const l of [-1, 1]) o.add(caixa(.14, 2.6, .14, M.viga, -c + .25 + (2 * c - .5) * i / 4, .95, l * 1.45));
+    for (const l of [-1, 1]) o.add(caixa(2 * c, .12, .08, M.viga, 0, 2.2, l * 1.45), agua(-c, c, 0, 2.62, l * 1.8, 2.26, z, 2));
+    return o;
+  },
   esterco() { const o = new T.Group(), t = mat({ map: rep(tijolo(), 2, .5) }); o.add(caixa(5.4, 1.4, .2, t, 0, .2, -1.7), caixa(.2, 1.4, 3.4, t, 2.6, .2, 0), caixa(.2, 1.4, 3.4, t, -2.6, .2, 0), caixa(5, .24, 3.2, M.feno, 0, .12, 0)); return o; },
   banco() { const o = new T.Group(); for (const z of [-.12, .06, .24]) o.add(caixa(1.6, .05, .15, M.viga, 0, .45, z)); for (const y of [.65, .82]) o.add(caixa(1.6, .13, .04, M.viga, 0, y, -.24)); for (const x of [-.65, .65]) o.add(caixa(.07, .45, .45, M.ferro, x, .22, .06), caixa(.07, .9, .06, M.ferro, x, .45, -.22)); return o; },
   mesa() { const o = new T.Group(); o.add(caixa(2, .07, .85, M.viga, 0, .76, 0)); for (const z of [-.72, .72]) o.add(caixa(2, .06, .3, M.viga, 0, .45, z)); for (const x of [-.7, .7]) o.add(caixa(.1, .06, 1.6, M.viga, x, .4, 0), barra([x, 0, -.6], [x, .74, -.2], .09, M.viga), barra([x, 0, .6], [x, .74, .2], .09, M.viga)); return o; },
