@@ -199,6 +199,8 @@ def main():
     # terreiro batido junto das construções e caminhos
     dc = distance_transform_edt(~M["construcao"]) * passo
     terreiro = suave(1 - (dc - 0.6 - n2 * 2.0) / 2.4)
+    faixa = np.any([mascara(i["pts"], f) for i in por("patio") if i["nome"] == "Faixa do gradil"], axis=0)  # grama até a calçada, como no vídeo IMG_6643
+    terreiro *= 1 - gaussian_filter(faixa.astype(np.float32), 1)
     chao = mix(chao, terra * 1.02, terreiro * 0.85)
     tc = borda(cam, 1.0)
     trilho = np.abs(distance_transform_edt(cam) * passo - 0.9)

@@ -301,7 +301,7 @@ export function criarCercas(cena, lista = sitio.itens) {
     for (const l of [-.24, .1]) { junta(M.tubo, new T.BoxGeometry(.13, 2.1, .1).translate(...(q => [q[0], altura(...q) + .85, q[1]])(em(e, .02, l)))); junta(M.tubo, new T.BoxGeometry(.12, 1.9, .09).translate(...(q => [q[0], altura(...q) + .75, q[1]])(em(w, 0, l)))); }
     const ped = it.pedestre ? [w[0] - .05, w[1] + .1] : em(w, -.05, .05), fim = it.pedestre || em(w, -1.15, .3); quadro(fim, ped, .12, 1.72, .07); if (!it.pedestre) placa([(ped[0] + fim[0]) / 2, (ped[1] + fim[1]) / 2 + .05], .28, .95);
   }
-  const mPedra = mat({ map: rep(pedra(), .5, .5) }), mTij = mat({ map: rep(tijolo(), .8, .8), color: 0xc9b09a }), mObra = mat({ map: rep(tijoloObra(), .42, 1.35) }), mForma = mat({ map: rep(tabuas(), .3, .25), color: 0xa87850 });
+  const mPedra = mat({ map: rep(pedra(), .5, .5) }), mTij = mat({ map: rep(tijolo(), .8, .8), color: 0xc9b09a }), mObra = mat({ map: rep(tijoloObra(), .42, 1.35) }), mForma = mat({ map: rep(reboco(), .5, .5), color: 0x94785f });
   for (const it of lista.filter(i => i.tipo === 'muro')) {
     if (it.estilo === 'cercaviva') { const c = comprimento(it.pts), r = sorte(77), geos = [], mV = mat({ color: 0xffffff, map: folhas('arbusto'), alphaTest: .3, side: T.DoubleSide, vertexColors: false }), nu = [];
       for (let d = 0; d < c; d += .9) { const [x, z] = aoLongo(it.pts, d), y = altura(x, z), h = it.altura * (.85 + r() * .25); nu.push(new T.IcosahedronGeometry(1, 1).scale(.62, h / 2.35, .6).translate(x, y + h / 2 - .1, z)); for (let k = 0; k < 58; k++) { const a = r() * 6.28, t = r() * .7 + .5, yy = .2 + r() * (h - .1); geos.push(new T.PlaneGeometry(t, t).rotateX(r() * 3).rotateY(r() * 6.28).translate(x + Math.cos(a) * .85, y + yy, z + Math.sin(a) * .95)); } }
