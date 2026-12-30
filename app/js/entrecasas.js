@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { altura, aoLongo, comprimento, sorte, dentro, noPerfil, distSegmento } from './base.js';
-import { capim, folhas, intertravado, lajota, pedra, tijolo, tabuas, reboco } from './texturas.js';
+import { reboco_velho, capim, folhas, intertravado, lajota, pedra, tijolo, tabuas, reboco } from './texturas.js';
 import { M, PINTURA, parede, mat, rep, liso, caixa, malha, barra, OBJ } from './atual.js';
 import { malhaAgua, materialAgua } from './terreno.js';
 
@@ -60,7 +60,7 @@ export const aguaEm = (v, x, z) => v === 'piscina' ? noRet(x, z, PISCINA.x0, PIS
 
 // ---------- peças ----------
 const mPedra = mat({ map: rep(pedra(), .5, .5) }), mGrama = mat({ color: 0x7d9a45, map: rep(capim(), 1, 1) }), mVelho = mat({ map: rep(pedra(), .35, .5), color: 0x9a8f7c }), mFerrugem = liso(0x5f3a30, { roughness: .7 });
-const mPiso = mat({ map: rep(lajota(true), .62, .62), roughness: .8 }), mLajota = mat({ map: rep(lajota(), 1, 1), roughness: .5 }), mAzul = liso(0x7fc7d6, { roughness: .35 }), mTabua = mat({ map: rep(tabuas(), .5, .5), color: 0xb98f63 });
+const mLimo = mat({ map: rep(reboco_velho(), .45, .7), color: 0x9c8a76 }), mPiso = mat({ map: rep(lajota(true), .62, .62), roughness: .8 }), mLajota = mat({ map: rep(lajota(), 1, 1), roughness: .5 }), mAzul = liso(0x7fc7d6, { roughness: .35 }), mTabua = mat({ map: rep(tabuas(), .5, .5), color: 0xb98f63 });
 const mFolha = mat({ map: folhas('arbusto'), alphaTest: .35, side: T.DoubleSide, color: 0x9ab865 }), mCapim = mat({ map: capim(), alphaTest: .4, side: T.DoubleSide, color: 0x9fb65c }), mParra = mat({ map: folhas('videira'), alphaTest: .4, side: T.DoubleSide, color: 0xb4d06f });
 const petalas = {}, mPetala = c => petalas[c] ??= mat({ map: folhas('petalas'), alphaTest: .4, side: T.DoubleSide, color: c });
 mGrama.map = null;
@@ -158,18 +158,18 @@ function folhagens(g, pts, n, semente) {
     for (let q = 0; q < (dr ? 16 : 7); q++) { const a = r() * 6.28, c = dr ? .75 + r() * .4 : .34 + r() * .14, f = new T.CircleGeometry(.5, 14).scale(dr ? .09 : .36 * c / .4, c, 1).translate(0, c * .5, 0).rotateX(dr ? .35 + r() * .5 : .75 + r() * .45).rotateY(a).translate(x + Math.sin(a) * .06, b + (dr ? .15 + r() * .5 : .12 + r() * .4), z + Math.cos(a) * .06); (dr ? verde : prata).push(f); } }
   if (prata.length) g.add(malha(mergeGeometries(prata), liso(0x8fae92, { side: T.DoubleSide, roughness: .6 }))); if (verde.length) g.add(malha(mergeGeometries(verde), liso(0x476f35, { side: T.DoubleSide, roughness: .6 })));
 }
-// reta e paralela à parede da casa, como disse o dono e mostra o vídeo IMG_6643; só dobra depois do canto dos fundos, rumo ao anexo antigo
-const CERCA_X = -15.1, MURETA_O = [[CERCA_X, 133.3], [CERCA_X, 126], [-14.85, 124.75], [-12.2, 119.5]], FRENTE_O = [[CERCA_X, 137.6], [CERCA_X, 134.5]];
+// reta e paralela à parede da casa, como disse o dono e mostram os vídeos IMG_6605 e IMG_6643; só dobra depois do canto dos fundos, rumo ao anexo antigo
+const CERCA_X = -15.1, MURETA_O = [[CERCA_X, 132.4], [CERCA_X, 126], [-14.85, 124.75], [-12.2, 119.5]], FRENTE_O = [[CERCA_X, 137], [CERCA_X, 133.85]];
 function permanente() {
   const g = new T.Group(), r = sorte(41);
   // mureta de baixo e beco de pedra na frente do anexo antigo
   muro(g, [[-12.2, LINHA], [-5.6, LINHA]], () => 12.02, .24, mVelho, mat({ map: rep(tijolo(), .6, .1), color: 0xb9a893 }));
   pedrasDoBeco(g, -12, -5.7);
   // mureta oeste com gradil, da quebra perto dos ciprestes até o canto do anexo antigo
-  const topoO = (x, z) => z > 126.9 ? 14.18 + (z - 127) * .012 : 12.35 + (z - 119.5) * .244; for (const l of [MURETA_O, FRENTE_O]) { muro(g, l, topoO, .2, mVelho, M.muro); gradil(g, l, (x, z) => topoO(x, z) + .05); }
+  const topoO = (x, z) => z > 126.9 ? 14.18 + (z - 127) * .012 : 12.35 + (z - 119.5) * .244; for (const l of [MURETA_O, FRENTE_O]) { muro(g, l, topoO, .2, mLimo, mLimo); gradil(g, l, (x, z) => topoO(x, z) + .05); }
   // portão de ferro cinza entre o pilar velho e o trecho da frente
-  { const fe = liso(0x6d7476), y = altura(CERCA_X, 134) + .06; for (const z of [133.68, 134.4]) g.add(caixa(.05, 1.65, .05, fe, CERCA_X, y + .82, z)); for (const h of [.08, .85, 1.6]) g.add(caixa(.035, .035, .72, fe, CERCA_X, y + h, 134.04)); for (let i = 1; i < 7; i++) g.add(caixa(.014, 1.55, .014, fe, CERCA_X, y + .82, 133.68 + i * .103)); }
-  g.add(caixa(.36, 1.5, .42, mVelho, CERCA_X, 14.1, 133.45));
+  { const fe = liso(0x6d7476), y = altura(CERCA_X, 133.3) + .06; for (const z of [132.84, 133.76]) g.add(caixa(.05, 1.65, .05, fe, CERCA_X, y + .82, z)); for (const h of [.08, .85, 1.6]) g.add(caixa(.035, .035, .92, fe, CERCA_X, y + h, 133.3)); for (let i = 1; i < 9; i++) g.add(caixa(.014, 1.55, .014, fe, CERCA_X, y + .82, 132.84 + i * .102)); }
+  g.add(caixa(.36, 1.5, .42, mLimo, CERCA_X, 14.1, 132.56));
   // portãozinho de ferro com volutas, pilar antigo e mureta clara até o anexo novo
   const X = 5, z0 = EIXO - .5, z1 = EIXO + .5, y = altura(X, EIXO); for (const z of [z0, z1]) g.add(caixa(.06, 2.1, .06, mFerrugem, X, y + 1, z)); for (const h of [.06, .82, 1.72]) g.add(barra([X, y + h, z0], [X, y + h, z1], .035, mFerrugem));
   for (let i = 1; i < 8; i++) { const z = z0 + (z1 - z0) * i / 8; g.add(caixa(.016, 1.75, .016, mFerrugem, X, y + .9, z)); const l = losango(X, y + 1.83, z, .045); l.rotation.y = Math.PI / 2; g.add(l); } for (let i = 0; i < 8; i++) voluta(g, [X, z0 + (z1 - z0) * i / 8], [X, z0 + (z1 - z0) * (i + 1) / 8], y + 1.14, y + 1.5, i % 2); for (let i = 0; i < 11; i++) { const z = z0 + (z1 - z0) * (i + .5) / 11; g.add(caixa(.012, .8, .012, mFerrugem, X, y + .42, z)); const l = losango(X, y + .88, z, .03); l.rotation.y = Math.PI / 2; g.add(l); }
