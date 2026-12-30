@@ -1,0 +1,47 @@
+// Alternativas para a continuação da rampa em S, lado a lado, com comprimento, inclinação e espaço ocupado. É estudo: nada muda na maquete.
+// Uso: sirva a raiz do repositório (python3 -m http.server 8123) e rode: node app/ferramentas/rampa-alternativas.mjs saida.pdf [previa.png]
+// Precisa do Playwright. Todas partem da ponta do concreto pronto e chegam à soleira dos dois degraus velhos, que ficam. Níveis estimados por fotos e vídeos.
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright'), saida = process.argv[2] || 'rampa-alternativas.pdf', base = process.env.MAQUETE || 'http://localhost:8123/app/';
+const I = [-1.2, 124.5, 13.7], F = [[-5.05, 119.95], [-5.05, 119.3, 12.04]];
+const OPCOES = [
+  { id: 'A', nome: 'Traçado de agora', cor: '#8a3324', pts: null, nota: 'Curto e forte. Não mexe no resto do jardim.' },
+  { id: 'B', nome: 'S mais aberto', cor: '#0b5c8a', pts: [I, [-1.95, 123.85], [-2.3, 123.05], [-1.5, 122.4], [-.2, 122.15], [.75, 121.6], [.3, 120.95], [-1.2, 120.75], [-3.2, 120.85], [-4.55, 120.6], ...F], nota: 'Uma curva a mais do lado do anexo novo. Ocupa só parte da encosta plantada.' },
+  { id: 'C', nome: 'Volta do lado do anexo novo', cor: '#3f7a2e', pts: [I, [-1.95, 123.85], [-2.25, 123.15], [-1.4, 122.65], [.5, 122.6], [2.7, 122.6], [3.6, 121.8], [2.7, 120.95], [.5, 120.9], [-2.5, 120.9], [-4.5, 120.65], ...F], nota: 'Toma toda a encosta plantada, e o butiá muda de lugar. A jacuzzi e o gramado ficam como estão.' },
+  { id: 'D', nome: 'Volta pelo gramado do meio', cor: '#7a4a94', pts: [I, [-1.86, 123.95], [-2.75, 123.2], [-3.75, 122.5], [-5, 121.95], [-7, 121.8], [-10.3, 121.8], [-11.1, 121.05], [-10.3, 120.3], [-7.5, 120.25], [-5.7, 120.3], ...F], nota: 'Toma o gramado do varal e o pé do jardim. Na versão com piscina não cabe.' },
+];
+const nav = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), pag = await nav.newPage({ viewport: { width: 400, height: 300 } });
+await pag.goto(base + 'index.html#teste'); await pag.waitForFunction(() => window.maquete && !document.querySelector('#espera'), null, { timeout: 100000 });
+const D = await pag.evaluate(async ([base, op]) => {
+  const { DESENHO: d } = await import(base + 'js/entrecasas.js'), { altura } = await import(base + 'js/base.js'); maquete.trocarVersao('hoje', true);
+  const vias = op.map(o => { const e = d.eixoCurvo(o.pts || d.S_NOVO, 160); let s = 0; const c = e.map((p, i) => s += i ? Math.hypot(p.x - e[i - 1].x, p.z - e[i - 1].z) : 0), y0 = e[0].y, y1 = e.at(-1).y; return e.map((p, i) => { const y = y0 + (y1 - y0) * c[i] / s; return [p.x, p.z, y, p.nx, p.nz, c[i], y - altura(p.x, p.z)]; }); });
+  const { noCurvo, eixoCurvo, ...r } = d; return { ...r, vias };
+}, [base, OPCOES]);
+await pag.close();
+const n = (v, c = 1) => v.toFixed(c).replace('.', ','), h = D.LR / 2;
+const R = OPCOES.map((o, k) => { const v = D.vias[k], c = v.at(-1)[5], q = v[0][2] - v.at(-1)[2], alt = v.map(p => p[6]); return { ...o, v, c, q, i: 100 * q / c, area: c * D.LR, aterro: Math.max(...alt) }; });
+const txt = (x, y, t, o = {}) => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${o.t || 2.7}" fill="${o.c || '#222'}" text-anchor="${o.a || 'middle'}" ${o.b ? 'font-weight="700"' : ''} ${o.g ? `transform="rotate(${o.g} ${x} ${y})"` : ''} paint-order="stroke" stroke="#fff" stroke-width=".9" stroke-linejoin="round">${t}</text>`;
+const quebra = (x, y, larg, t, o = {}) => { const m = larg / ((o.t || 2.9) * .5), L = ['']; for (const p of t.split(' ')) (L.at(-1) + ' ' + p).length > m ? L.push(p) : L[L.length - 1] += (L.at(-1) ? ' ' : '') + p; return L.map((l, i) => txt(x, y + i * (o.t || 2.9) * 1.35, l, { a: 'start', ...o })).join(''); };
+const e = 9.2, painel = (o, ox, oy) => {
+  const X = x => ox + (x + 13.4) * e, Z = z => oy + (z - 116.9) * e, P = (p, f, c = '#222', w = .25, d = '') => `<polygon points="${p.map(q => X(q[0]).toFixed(2) + ',' + Z(q[1]).toFixed(2)).join(' ')}" fill="${f}" stroke="${c}" stroke-width="${w}" ${d && `stroke-dasharray="${d}"`}/>`, C = (p, c, w, d = '') => `<polyline points="${p.map(q => X(q[0]).toFixed(2) + ',' + Z(q[1]).toFixed(2)).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" ${d && `stroke-dasharray="${d}"`}/>`, r = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]], T = (x, z, t, k) => txt(X(x), Z(z), t, k), id = 'r' + o.id;
+  const f = [...o.v.map(q => [q[0] + q[3] * h, q[1] + q[4] * h]), ...o.v.map(q => [q[0] - q[3] * h, q[1] - q[4] * h]).reverse()], J = D.JAC;
+  let s = P(r(-13.4, 119.5, 4.9, 127), '#e3edd3', 'none') + P(D.NIVEL.map(q => [Math.max(q[0], -13.4), q[1]]), '#d3e3bb', '#8aa35a', .15) + P([[-13.4, 123.6], [-4.5, 123.6], [-4.15, 125.1], [-3.55, 125.85], [-3.45, 127.05], [-13.4, 127.05]], '#eadfcd', '#6d7d8a', .6) + P(r(J.x - J.m, J.z - J.m, J.x + J.m, J.z + J.m), '#a9dbe6', '#6d7d8a', .3);
+  s += P(r(-12.7, 127.05, 3.3, 128.2), '#e9e4dc') + P(D.CURVO, '#cfc4b2', '#555', .3) + P(r(3.34, 124.2, 5.5, 128.2), '#fff', 'none') + P(r(3.34, 124.2, 5.5, 128.2), 'url(#h)', '#222', .4) + P(r(-11.5, 116.9, -6.5, 118.4), 'url(#h)', '#222', .4) + P(r(-5.7, 117.45, 5, 119.15), '#efd9c8', '#999', .2) + C([[-12.2, D.LINHA], [-5.6, D.LINHA]], '#555', 1.8) + C([[-4.4, D.LINHA], [4.75, D.LINHA]], '#8a6a55', 1.8) + P(r(-5.6, 118.4, -4.42, 119.45), '#dcc2ac', '#222', .25);
+  s += P(f, o.cor + '55', o.cor, .45) + C(o.v, o.cor, .3, '3 1.2 .6 1.2');
+  for (const t of [.25, .5, .75]) { const i = Math.round(t * 160), q = o.v[i], w = o.v[i + 1], g = Math.atan2(w[1] - q[1], w[0] - q[0]) * 57.296; s += `<path d="M-1.6 -1.5L1.6 0L-1.6 1.5" fill="none" stroke="${o.cor}" stroke-width=".6" transform="translate(${X(q[0])} ${Z(q[1])}) rotate(${g})"/>`; }
+  s += `<circle cx="${X(2.6)}" cy="${Z(123.2)}" r="2.6" fill="${o.id === 'C' ? 'none' : '#6f9a4a'}" stroke="#4c7030" stroke-width=".3" ${o.id === 'C' ? 'stroke-dasharray="1 .7"' : ''}/>` + T(2.6, 123.28, 'butiá', { t: 2.2 });
+  s += T(-9.6, 125.4, 'terraço da casa') + T(-6.5, 125.28, 'jacuzzi') + T(.6, 126, 'concreto já pronto') + T(-8.5, 127.72, 'calçada da casa') + T(4.4, 126.2, 'anexo novo') + T(-9, 117.8, 'anexo antigo') + T(.6, 118.4, 'caminho antigo') + T(-3.35, 118.95, 'dois degraus', { t: 2.3 }) + (o.id === 'D' ? '' : T(-9.5, 121.75, 'gramado do meio'));
+  s += `<rect x="${ox}" y="${oy}" width="${18.9 * e}" height="${11.3 * e}" fill="none" stroke="#777" stroke-width=".3"/>`;
+  return `<g clip-path="url(#${id})"><clipPath id="${id}"><rect x="${ox - .2}" y="${oy - 8}" width="${18.9 * e + .4}" height="${11.3 * e + 8.3}"/></clipPath>${s}</g>` + txt(ox, oy - 2.2, `${o.id}. ${o.nome}`, { a: 'start', b: 1, t: 4.4, c: o.cor }) + txt(ox + 18.9 * e, oy - 2.2, `${n(o.c)} m de rampa, ${n(o.i, 0)}% de inclinação`, { a: 'end', b: 1, t: 4 });
+};
+let S = txt(10, 14, 'Rampa em S: quatro traçados para comparar', { a: 'start', b: 1, t: 6.4 }) + txt(10, 20, `Todos vão da ponta do concreto pronto até os dois degraus velhos, com ${n(D.LR, 2)} m de largura, e descem ${n(R[0].q, 2)} m. Níveis estimados por fotos e vídeos.`, { a: 'start', t: 3.3, c: '#444' });
+const PX = [10, 192], PY = [31, 146]; R.forEach((o, k) => S += painel(o, PX[k % 2], PY[k >> 1]));
+{ // coluna da direita
+  let y = 31; for (const o of R) { S += txt(372, y, `${o.id}`, { a: 'start', b: 1, t: 6, c: o.cor }) + txt(380, y - .5, `ocupa ${n(o.area, 0)} m²`, { a: 'start', b: 1, t: 3.1 }) + quebra(372, y + 5, 39, o.nota, { t: 2.8 }) + txt(372, y + 27, `Aterro de até ${n(o.aterro)} m`, { a: 'start', t: 2.8 }); y += 44; }
+  S += quebra(372, y + 4, 39, 'Referência: a norma de acessibilidade admite até 8,33%, com patamares de descanso. Nenhum traçado aqui inclui patamar.', { t: 2.8 }); }
+{ // perfis sobrepostos, a mesma descida esticada
+  const x0 = 14, y0 = 259, k = 9.2, top = R[0].v[0][2]; S += txt(10, 256, 'As quatro descidas vistas de lado, na mesma escala', { a: 'start', b: 1, t: 3.6 }); R.forEach((o, i) => { const x1 = x0 + o.c * k, y1 = y0 + 2 + o.q * k; S += `<path d="M${x0} ${y0 + 2}L${x1} ${y1}" stroke="${o.cor}" stroke-width=".9" fill="none"/>` + o.id === 'C' ? '' : txt(x1 + 1.5, y1 - 1.2, `${o.id === 'D' ? 'C e D' : o.id}: ${n(o.i, 0)}%`, { a: 'start', b: 1, t: 3.4, c: o.cor }); }); S += `<path d="M${x0} ${y0 + 2 + R[0].q * k}H${x0 + 21 * k}" stroke="#777" stroke-width=".2"/>`; for (let m = 0; m <= 20; m += 5) S += txt(x0 + m * k, y0 + 7 + R[0].q * k, m + ' m', { t: 2.6, c: '#555' }); }
+S += txt(410, 289, 'Tirado da maquete em 30/12/2026. Estudo para comparar, não serve para execução.', { a: 'end', t: 2.8, c: '#555' });
+const html = `<style>@page{size:420mm 297mm;margin:0}body{margin:0;font-family:Arial,Helvetica,sans-serif}svg{display:block;width:420mm;height:297mm}</style><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 297" font-family="Arial,Helvetica,sans-serif"><defs><pattern id="h" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V2" stroke="#b5aea4" stroke-width=".3"/></pattern></defs><rect width="420" height="297" fill="#fff"/>${S}</svg>`;
+const pg = await nav.newPage({ viewport: { width: 1588, height: 1123 }, deviceScaleFactor: 1.4 }); await pg.setContent(html); await pg.pdf({ path: saida, width: '420mm', height: '297mm', printBackground: true }); if (process.argv[3]) await pg.screenshot({ path: process.argv[3] }); await nav.close();
+for (const o of R) console.log(o.id, n(o.c, 2), n(o.i) + '%', n(o.area), 'aterro', n(o.aterro, 2));
